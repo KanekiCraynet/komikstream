@@ -266,6 +266,15 @@ Netlify via `@netlify/vite-plugin-react-router`. `netlify.toml`: build
 
 ## 9. Status terbaru dan utang teknis
 
+Terverifikasi 2026-12-04 pada branch `maintenance-2026-12-04` (di atas main `40adafe7`):
+
+- Type generation: PASS.
+- TypeScript: PASS (0 error).
+- Vitest: PASS — 10 file, 67 tests (baseline 13 + 41 baru: Popular/pagination/search, auth cache, rate limit, webhook replay, Sanka timeout).
+- Production build: PASS — 57 module, server bundle 190.63 kB, `BUILD_EXIT=0`.
+- Runtime smoke (VM, tanpa DB): `/robots.txt` HTTP 200 `text/plain` — route statis menang atas catch-all `:chapterId`. `/sitemap.xml` mencapai loader (500 hanya karena DB tidak tersedia di smoke env).
+- Popular kini data nyata (agregasi History 7/30 hari + Bookmark all-time); katalog/home/chapter/search paginasi server-side; search min. 2 karakter; rate limit in-memory di webhook (60/menit/IP, setelah verifikasi signature) dan subscription create (10/menit/user); `getCurrentUserId` cache 60 detik; progres reader vertical tersimpan via `goTo()` + flush saat unmount.
+
 Terverifikasi 2026-07-31 pada branch ini:
 
 - Type generation: PASS.
@@ -283,15 +292,18 @@ Terverifikasi pada source:
    `getCurrentUserId` + `getSubscriptionStatus` + `History.lastPage`;
    `tier`/`authenticated`/`initialPage` kini nyata. Guest path tetap default.
    Catatan: jalur login belum di-E2E (butuh Clerk keys nyata — lihat Sisa #5).
-3. **Sanka upstream** — seed/fallback reader bergantung pada remote API; timeout,
-   cache, dan sync terjadwal belum ada.
+3. **Sanka upstream** — seed/fallback reader bergantung pada remote API; **timeout 5 detik + guard `json()` sudah ada (Des 2026)**; cache dan sync terjadwal belum ada.
 4. **Branding ganda** — UI "KomikStream", docs lama "KuroManga", paket
    `komikstream-rr7`. Ini dokumentasi historis, bukan blocker runtime.
 5. **`src/` di disk** hanya artefak generate lama; aman dihapus.
 6. **Security/dependency** — sebelum production, rerun `pnpm audit --prod`; audit 2026-07-27 pernah menemukan advisory di React Router dan transitive Prisma dependencies. Jangan mengandalkan angka lama setelah lockfile berubah.
 7. **Migrasi historis destruktif** — `prisma/migrations/2_sprint_4_add_ipaymu_subscription/migration.sql` menghapus tabel/kolom lama. Jangan rewrite migration yang pernah applied; deployment DB membutuhkan forward-only migration dan backup.
-8. **Health diagnostics** — `/api/health` mengekspos uptime/version/DB latency. Kurangi atau lindungi detail sebelum public production.
-9. **Sanka upstream** — loader fallback masih bergantung pada remote API; timeout, cache, telemetry, dan failure policy harus dibuktikan sebelum production.
+8. **Health diagnostics** — ~~`/api/health` mengekspos uptime/version/DB latency. Kurangi atau lindungi detail sebelum public production.~~ **FIXED (Des 2026)** — respons tinggal `status` + `checks.database`.
+9. **Sanka upstream** — loader fallback masih bergantung pada remote API; timeout sudah ada (lihat item 3); cache, telemetry, dan failure policy harus dibuktikan sebelum production.
 10. **Payment E2E** — signed webhook, replay, out-of-order callback, concurrency, dan owner mismatch belum dibuktikan terhadap database disposable.
+11. **Popular** — ~~tab Weekly/Monthly/All-Time menampilkan slice yang sama~~ **FIXED (Des 2026)** — agregasi History/Bookmark nyata; jendela kosong tampil kosong secara jujur. Caveat: `History`/`Bookmark` tanpa index `contentId`/`updatedAt`, groupBy full-scan — butuh index bila tabel membesar.
+12. **Pagination** — ~~katalog/home/chapter/search tanpa pagination server-side~~ **FIXED (Des 2026)** — `?page=`/`?chpage=`/`?latestPage=` server-side; search min. 2 karakter, maks. 100, 20/halaman.
+13. **robots/sitemap** — ~~catch-all `:chapterId` menelan `/robots.txt` dan `/sitemap.xml`~~ **FIXED (Des 2026)** — route statis eksplisit, terverifikasi runtime `/robots.txt` 200.
+14. **Reader progress & auth** — ~~observer melewati jalur simpan, sync tertunda hilang saat unmount; `getCurrentUserId` hit Clerk + upsert tiap request; tanpa rate limit~~ **FIXED sebagian (Des 2026)** — observer lewat `goTo()` + guard halaman-sama + flush unmount (vertical-only; mode horizontal/ltr/rtl belum auto-track saat free-scroll), cache `getCurrentUserId` 60 detik, rate limit in-memory webhook/create. Rate limit tidak shared antar instance; belum ada rate limit di loader chapter.
 
 Status gate terbaru tercatat di awal bagian ini; jangan copy hasil audit lama.
