@@ -50,9 +50,9 @@ Copy `.env.example` → `.env`. Grup wajib/opsional:
 
 - `DATABASE_URL` — PostgreSQL (wajib)
 - `CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` + `CLERK_WEBHOOK_SIGNING_SECRET` — auth (kosong = guest-only)
-- `IPAYMU_VA`, `IPAYMU_API_KEY`, `IPAYMU_URL`, `IPAYMU_SANDBOX` — pembayaran (kosong = langganan disabled)
+- `IPAYMU_VA`, `IPAYMU_API_KEY`, `IPAYMU_SANDBOX` — pembayaran (kosong = langganan disabled)
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — web push (kosong = push disabled)
-- `APP_URL` — dipakai iPaymu return/notify URL (default `http://localhost:3000`)
+- `APP_URL` — dipakai iPaymu return/notify URL (default `http://localhost:3000`; dev server Vite berjalan di `http://localhost:5173`, jadi set `APP_URL` ke URL dev saat menguji pembayaran lokal)
 
 Semua fitur berbayar/auth **fail-safe**: env kosong = fitur mati sopan, bukan crash.
 

@@ -41,8 +41,8 @@
 
 ## Document Conventions (2026-07-31)
 
-- Main repo: `/home/zee/komikstream-rr7`
-- Semua change gate: lint, typecheck, test, build, HMR/dev, screenshot jika pixel/UX.
+- Main repo: direktori repo ini (dulu `/home/zee/komikstream-rr7`, sudah tidak berlaku)
+- Semua change gate: typecheck, test, build, HMR/dev, screenshot jika pixel/UX. (Tidak ada lint — belum ada konfigurasi linter di repo ini.)
 
 ---
 

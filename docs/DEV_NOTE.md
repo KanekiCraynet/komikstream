@@ -1,3 +1,5 @@
+> **HISTORIS — 4 Des 2026.** Dokumen ini dari era KuroManga / Next.js (Jul 2026) dan sudah kedaluwarsa sebagai deskripsi kode. Stack aktif: React Router 7 + Vite 8 + Prisma 7 + Netlify (lihat `docs/ARCHITECTURE.md` dan `docs/MIGRATION_RR7.md`). Jangan implementasi dari dokumen ini; gunakan hanya sebagai catatan intent produk.
+>
 # Development Note
 # KuroManga — Manga Platform Rewrite v2
 
