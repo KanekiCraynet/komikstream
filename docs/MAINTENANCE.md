@@ -1,3 +1,5 @@
+> **KEDALUWARSA SEPENUHNYA — 4 Des 2026.** Dokumen ini mendeskripsikan aplikasi Next.js / `src/app` yang sudah tidak ada (migrasi ke React Router 7 selesai 29 Jul 2026, PR #45). Jangan pakai file ini untuk operasional. Panduan arsitektur dan operasional yang berlaku: `docs/ARCHITECTURE.md`, `docs/MIGRATION_RR7.md`, dan `README.md`.
+>
 # Maintenance Guide
 
 KuroManga v2 maintenance notes for solo ops.

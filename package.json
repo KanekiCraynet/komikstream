@@ -18,22 +18,21 @@
     "@clerk/react-router": "3.5.12",
     "@prisma/adapter-pg": "7.8.0",
     "@prisma/client": "7.8.0",
-    "@react-router/node": "7.18.1",
-    "@react-router/serve": "7.18.1",
+    "@react-router/node": "7.18.5",
+    "@react-router/serve": "7.18.5",
     "embla-carousel-react": "^8.6.0",
     "isbot": "^5.1.36",
     "pg": "^8.22.0",
     "prisma": "7.8.0",
     "react": "19.1.4",
     "react-dom": "19.1.4",
-    "react-router": "7.18.1",
+    "react-router": "7.18.5",
     "svix": "^1.96.1",
-    "web-push": "^3.6.7",
-    "zod": "^4.4.3"
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@netlify/vite-plugin-react-router": "4.0.0",
-    "@react-router/dev": "7.18.1",
+    "@react-router/dev": "7.18.5",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22",
     "@types/pg": "^8.20.0",
@@ -43,7 +42,7 @@
     "dotenv": "^17.4.2",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vite": "^8.1.5",
+    "vite": "^8.3.3",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.10"
   },
@@ -52,7 +51,10 @@
       "fast-uri": "3.1.4",
       "postcss": "8.5.24",
       "valibot": "1.4.2",
-      "@hono/node-server": "2.0.10"
+      "@hono/node-server": "2.1.6",
+      "compression": "1.8.2",
+      "hono": "4.13.16",
+      "morgan": "1.12.1"
     }
   }
 }

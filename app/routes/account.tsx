@@ -1,7 +1,11 @@
 import { Form, redirect } from "react-router";
 import type { Route } from "./+types/account";
 import { prisma } from "~/lib/db.server";
-import { getCurrentUserId } from "~/lib/auth.server";
+import {
+  clerkEnabled,
+  deleteClerkUser,
+  getCurrentUserId,
+} from "~/lib/auth.server";
 import { paymentEnabled } from "~/lib/ipaymu.server";
 import {
   cancelSubscription,
@@ -43,8 +47,50 @@ export async function action(args: Route.ActionArgs) {
     return { ok: true };
   }
   if (intent === "delete-account") {
-    // Cascade: bookmarks + history via onDelete: Cascade in schema
-    await prisma.user.delete({ where: { id: userId } });
+    // Local Prisma id != Clerk id: resolve clerkId first so the Clerk
+    // account can be deleted too. Without this, signing in again would
+    // resurrect the account via the getCurrentUserId upsert.
+    const dbUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { clerkId: true },
+    });
+    if (!dbUser) {
+      return { ok: false, error: "Account not found." };
+    }
+    if (!clerkEnabled) {
+      return {
+        ok: false,
+        error: "Account deletion unavailable: authentication is disabled.",
+      };
+    }
+    if (!dbUser.clerkId) {
+      return {
+        ok: false,
+        error: "Account deletion failed: no linked Clerk account found.",
+      };
+    }
+    // Clerk first, then Prisma. If Clerk deletion fails, keep the local
+    // row so the failure is visible instead of a fake success.
+    try {
+      await deleteClerkUser(dbUser.clerkId);
+    } catch {
+      return {
+        ok: false,
+        error: "Account deletion failed: could not delete the Clerk account.",
+      };
+    }
+    try {
+      // Cascade: bookmarks + history via onDelete: Cascade in schema
+      await prisma.user.delete({ where: { id: userId } });
+    } catch {
+      // Clerk account is already gone but the local row remains: surface
+      // this as an error, never as a successful deletion.
+      return {
+        ok: false,
+        error:
+          "Account deletion partially failed: Clerk account deleted but local data could not be removed. Please contact support.",
+      };
+    }
     throw redirect("/");
   }
   return { ok: false };

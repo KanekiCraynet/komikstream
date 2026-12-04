@@ -10,6 +10,12 @@ export default [
   route("manga", "routes/manga._index.tsx"),
   route("manga/:slug", "routes/manga.$slug.tsx"),
   route("chapter/:chapterId", "routes/chapter.$chapterId.tsx"),
+  // Static segments outrank the dynamic :chapterId below (React Router
+  // ranking: static > dynamic, declaration order only a tie-breaker), so
+  // /robots.txt and /sitemap.xml are never swallowed as chapter ids.
+  // They are still declared before it for readability.
+  route("robots.txt", "routes/robots.txt.ts"),
+  route("sitemap.xml", "routes/sitemap.xml.ts"),
   route(":chapterId", "routes/chapter.$chapterId.tsx", { id: "chapter-short" }),
   route("komik/:id", "routes/komik.$id.tsx"),
   route("search", "routes/search.tsx"),

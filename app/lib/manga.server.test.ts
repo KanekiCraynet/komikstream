@@ -67,4 +67,35 @@ describe("fetchSankaChapter with komikindo shape", () => {
     expect(result?.images).toEqual(["https://cdn/legacy.jpg"]);
     expect(result?.title).toBe("Bacakomik Chapter");
   });
+
+  it("passes an abort signal to fetch", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, title: "T", images: [] }), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    await fetchSankaChapter("test-chapter", "bacakomik");
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("returns null when fetch rejects (timeout/abort)", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new DOMException("The operation timed out", "TimeoutError"),
+    );
+    const result = await fetchSankaChapter("test-chapter", "bacakomik");
+    expect(result).toBeNull();
+  });
+
+  it("returns null when the body is not valid JSON", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("not json at all", {
+        headers: { "content-type": "text/html" },
+      }),
+    );
+    const result = await fetchSankaChapter("test-chapter", "bacakomik");
+    expect(result).toBeNull();
+  });
 });

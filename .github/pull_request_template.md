@@ -13,10 +13,9 @@
 
 ## Testing
 
-- [ ] Unit tests pass (`npm test`)
-- [ ] Lint passes (`npm run lint`)
-- [ ] TypeScript passes (`npm run typecheck`)
-- [ ] Build succeeds (`npm run build`)
+- [ ] Unit tests pass (`pnpm run test`)
+- [ ] TypeScript passes (`pnpm run typecheck`)
+- [ ] Build succeeds (`pnpm run build`)
 - [ ] Tested manually in browser
 
 ## Related Issues
