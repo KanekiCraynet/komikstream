@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
 import { getCover } from "~/components/MangaCard";
 import HeroCarousel from "~/components/HeroCarousel";
@@ -7,20 +7,149 @@ import TrendingRail from "~/components/TrendingRail";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { parseMangaMetadata } from "~/lib/manga-types";
+import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { rankKomikIds, windowStart } from "~/lib/popular";
 
 export const meta: Route.MetaFunction = () => [{ title: "KomikStream — Baca Manga" }];
 
 const LATEST_PAGE_SIZE = 20;
+const POPULAR_LIMIT = 10;
+/** Over-fetch per window so unresolvable contentIds can be dropped and a
+ *  komik read via several chapters still fills 10 ranked slots. */
+const POPULAR_CANDIDATES = 50;
 
-export async function loader({ context }: Route.LoaderArgs) {
-  const manga = await prisma.komik.findMany({
-    include: { komikChapters: { orderBy: { createdAt: "desc" }, take: 3 } },
-    orderBy: { updatedAt: "desc" },
-    take: 60,
-  });
+/** Tab order in the sidebar; index = rankingPeriod state in the component. */
+const POPULAR_PERIODS = [
+  { key: "weekly", label: "Weekly", empty: "Belum ada bacaan dalam 7 hari terakhir." },
+  { key: "monthly", label: "Monthly", empty: "Belum ada bacaan dalam 30 hari terakhir." },
+  { key: "allTime", label: "All Time", empty: "Belum ada bookmark." },
+] as const;
+
+type PopularGroup = { contentId: string; _count: { contentId: number } };
+
+/**
+ * Popular from real data, never from a catalog slice:
+ * - Weekly / Monthly: History reads (contentId = chapterId) whose updatedAt
+ *   falls in the 7 / 30 day window.
+ * - All Time: all Bookmark rows (no window).
+ * contentId is mapped to a komik via KomikChapter.chapterId -> komikId; if
+ * that misses (an old bookmark may store a komik id/slug directly), fall
+ * back to a direct Komik id/slug match. Rows that map to no komik are
+ * dropped. A window with no data returns an empty list — the UI says so
+ * instead of substituting the same slice for every tab.
+ */
+async function loadPopular() {
+  const now = new Date();
+  const [weekly, monthly, allTime] = await Promise.all([
+    prisma.history.groupBy({
+      by: ["contentId"],
+      where: { contentType: "komik", updatedAt: { gte: windowStart(now, 7) } },
+      _count: { contentId: true },
+      orderBy: { _count: { contentId: "desc" } },
+      take: POPULAR_CANDIDATES,
+    }),
+    prisma.history.groupBy({
+      by: ["contentId"],
+      where: { contentType: "komik", updatedAt: { gte: windowStart(now, 30) } },
+      _count: { contentId: true },
+      orderBy: { _count: { contentId: "desc" } },
+      take: POPULAR_CANDIDATES,
+    }),
+    prisma.bookmark.groupBy({
+      by: ["contentId"],
+      where: { contentType: "komik" },
+      _count: { contentId: true },
+      orderBy: { _count: { contentId: "desc" } },
+      take: POPULAR_CANDIDATES,
+    }),
+  ]);
+
+  const contentIds = [
+    ...new Set(
+      [...weekly, ...monthly, ...allTime].map((group) => group.contentId),
+    ),
+  ];
+  const resolve = new Map<string, string>();
+  if (contentIds.length > 0) {
+    const chapters = await prisma.komikChapter.findMany({
+      where: { chapterId: { in: contentIds } },
+      select: { chapterId: true, komikId: true },
+    });
+    for (const chapter of chapters) resolve.set(chapter.chapterId, chapter.komikId);
+    const unresolved = contentIds.filter((id) => !resolve.has(id));
+    if (unresolved.length > 0) {
+      const komiks = await prisma.komik.findMany({
+        where: {
+          OR: [{ id: { in: unresolved } }, { slug: { in: unresolved } }],
+        },
+        select: { id: true, slug: true },
+      });
+      const byIdOrSlug = new Map<string, string>();
+      for (const komik of komiks) {
+        byIdOrSlug.set(komik.id, komik.id);
+        byIdOrSlug.set(komik.slug, komik.id);
+      }
+      for (const id of unresolved) {
+        const hit = byIdOrSlug.get(id);
+        if (hit) resolve.set(id, hit);
+      }
+    }
+  }
+
+  const toCounts = (groups: PopularGroup[]) =>
+    groups.map((group) => ({ contentId: group.contentId, count: group._count.contentId }));
+  const ranked = {
+    weekly: rankKomikIds(toCounts(weekly), (id) => resolve.get(id), POPULAR_LIMIT),
+    monthly: rankKomikIds(toCounts(monthly), (id) => resolve.get(id), POPULAR_LIMIT),
+    allTime: rankKomikIds(toCounts(allTime), (id) => resolve.get(id), POPULAR_LIMIT),
+  };
+  const komikIds = [
+    ...new Set(
+      [...ranked.weekly, ...ranked.monthly, ...ranked.allTime].map((r) => r.komikId),
+    ),
+  ];
+  const rows =
+    komikIds.length > 0
+      ? await prisma.komik.findMany({
+          where: { id: { in: komikIds } },
+          include: {
+            komikChapters: { orderBy: { createdAt: "desc" }, take: 1 },
+          },
+        })
+      : [];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const pick = (list: { komikId: string }[]) =>
+    list
+      .map((entry) => byId.get(entry.komikId))
+      .filter((row): row is (typeof rows)[number] => Boolean(row));
+  return { weekly: pick(ranked.weekly), monthly: pick(ranked.monthly), allTime: pick(ranked.allTime) };
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  // Count first so ?latestPage= can be clamped before the page is fetched;
+  // the heavy queries below then run in parallel.
   const total = await prisma.komik.count();
-  const genres = await listGenres();
-  return { manga, total, genres };
+  const latestPageCount = pageCount(total, LATEST_PAGE_SIZE);
+  const latestPage = parsePage(
+    new URL(request.url).searchParams.get("latestPage"),
+    latestPageCount,
+  );
+  const [manga, latest, genres, popular] = await Promise.all([
+    prisma.komik.findMany({
+      include: { komikChapters: { orderBy: { createdAt: "desc" }, take: 3 } },
+      orderBy: { updatedAt: "desc" },
+      take: 24,
+    }),
+    prisma.komik.findMany({
+      include: { komikChapters: { orderBy: { createdAt: "desc" }, take: 3 } },
+      orderBy: { updatedAt: "desc" },
+      skip: offsetForPage(latestPage, LATEST_PAGE_SIZE),
+      take: LATEST_PAGE_SIZE,
+    }),
+    listGenres(),
+    loadPopular(),
+  ]);
+  return { manga, latest, latestPage, latestPageCount, total, genres, popular };
 }
 
 function labelChapter(id: string) {
@@ -42,15 +171,14 @@ function Stars() {
   );
 }
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { manga, total, genres } = loaderData;
+  const { manga, latest, latestPage, latestPageCount, total, genres, popular } = loaderData;
+  const [searchParams] = useSearchParams();
   const hero = manga.slice(0, 9);
   const trending = manga.slice(9, 24);
-  const popular = manga.slice(0, 10);
   const [rankingPeriod, setRankingPeriod] = useState(0);
-  const [latestPage, setLatestPage] = useState(1);
-  // Reference paginates Latest Updates 20-per-page and caps the strip at 5 pages.
-  const latestPageCount = Math.min(5, Math.ceil(manga.length / LATEST_PAGE_SIZE));
-  const latestFeed = manga.slice((latestPage - 1) * LATEST_PAGE_SIZE, latestPage * LATEST_PAGE_SIZE);
+  const popularLists = [popular.weekly, popular.monthly, popular.allTime];
+  const popularList = popularLists[rankingPeriod] ?? [];
+  const latestFeed = latest;
 
   return (
     <div className="pb-16">
@@ -224,35 +352,33 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {latestPageCount > 1 && (
                 <div className="flex items-center justify-center mt-4">
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
+                    <Link
+                      to={pageHref(searchParams, "latestPage", latestPage - 1)}
                       aria-label="Previous page"
+                      aria-disabled={latestPage === 1}
                       className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-md bg-white/10 transition-all cursor-pointer ${latestPage===1 ? "opacity-25 pointer-events-none" : "hover:bg-white/20"}`}
-                      onClick={() => setLatestPage(Math.max(1, latestPage - 1))}
-                      disabled={latestPage === 1}
                     >
                       <svg className="w-3 h-3 lg:w-4 lg:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m15 18-6-6 6-6" /></svg>
-                    </button>
+                    </Link>
                     {Array.from({ length: latestPageCount }, (_, i) => i + 1).map((pageNum) => (
-                      <button
+                      <Link
                         key={pageNum}
-                        type="button"
+                        to={pageHref(searchParams, "latestPage", pageNum)}
                         aria-label={`Page ${pageNum}`}
+                        aria-current={latestPage === pageNum ? "page" : undefined}
                         className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-md text-xs lg:text-sm font-bold transition-all cursor-pointer ${latestPage===pageNum ? "bg-[#913FE2] text-white" : "bg-white/10 hover:bg-white/20"}`}
-                        onClick={() => setLatestPage(pageNum)}
                       >
                         {pageNum}
-                      </button>
+                      </Link>
                     ))}
-                    <button
-                      type="button"
+                    <Link
+                      to={pageHref(searchParams, "latestPage", latestPage + 1)}
                       aria-label="Next page"
+                      aria-disabled={latestPage === latestPageCount}
                       className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-md bg-white/10 transition-all cursor-pointer ${latestPage===latestPageCount ? "opacity-25 pointer-events-none" : "hover:bg-white/20"}`}
-                      onClick={() => setLatestPage(Math.min(latestPageCount, latestPage + 1))}
-                      disabled={latestPage === latestPageCount}
                     >
                       <svg className="w-3 h-3 lg:w-4 lg:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m9 18 6-6-6-6" /></svg>
-                    </button>
+                    </Link>
                   </div>
                 </div>
               )}
@@ -299,9 +425,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </div>
               <div className="mt-2 h-px w-full bg-[linear-gradient(to_right,transparent,#312f40_5%,#312f40_95%,transparent)] md:hidden" />
             </div>
-            {popular.length ? (
+            {popularList.length ? (
               <ol className="flex min-h-[540px] flex-col gap-3 md:min-h-[620px]">
-                {popular.map((item, index) => {
+                {popularList.map((item, index) => {
                   const meta = parseMangaMetadata(item.chapters);
                   return (
                     <li key={item.id}>
@@ -349,7 +475,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 })}
               </ol>
             ) : (
-              <p className="py-4 text-center text-xs text-white/40">Belum ada data.</p>
+              <p className="py-4 text-center text-xs text-white/40">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p>
             )}
 
             {genres.length > 0 && (
