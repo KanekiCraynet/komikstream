@@ -52,3 +52,16 @@ export async function requireCurrentUserId(args: AuthArgs): Promise<string> {
   if (!id) throw new Error(clerkEnabled ? "UNAUTHORIZED" : "AUTH_DISABLED");
   return id;
 }
+
+/**
+ * Delete a user from Clerk (Backend API). Throws on any failure so callers
+ * never mistake a failed Clerk deletion for a completed account deletion.
+ * No-op is NOT implied: callers must decide what to do when Clerk is
+ * disabled or the user has no Clerk account.
+ */
+export async function deleteClerkUser(clerkId: string): Promise<void> {
+  const clerk = createClerkClient({
+    secretKey: process.env.CLERK_SECRET_KEY,
+  });
+  await clerk.users.deleteUser(clerkId);
+}

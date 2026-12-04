@@ -27,12 +27,21 @@ export async function fetchSankaChapter(
   chapterId: string,
   source: SourceName = "bacakomik",
 ) {
-  const response = await fetch(
-    `${SOURCE_URL[source]}/chapter/${encodeURIComponent(chapterId)}`,
-    { headers: { "user-agent": "KomikStream development reader" } },
-  );
+  let response: Response;
+  try {
+    response = await fetch(
+      `${SOURCE_URL[source]}/chapter/${encodeURIComponent(chapterId)}`,
+      {
+        headers: { "user-agent": "KomikStream development reader" },
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+  } catch {
+    // Network error or 5s timeout: no chapter data.
+    return null;
+  }
   if (!response.ok) return null;
-  const body = (await response.json()) as {
+  let body: {
     success?: boolean;
     title?: string;
     images?: unknown;
@@ -43,6 +52,12 @@ export async function fetchSankaChapter(
       navigation?: { next?: string | null; prev?: string | null };
     };
   };
+  try {
+    body = (await response.json()) as typeof body;
+  } catch {
+    // Malformed / non-JSON body: no chapter data.
+    return null;
+  }
   if (!body.success) return null;
   const data = source === "komikindo" ? body.data : body;
   if (!data) return null;

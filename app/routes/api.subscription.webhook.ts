@@ -3,6 +3,7 @@ import { verifyIpaymuSignature } from "~/lib/ipaymu.server";
 import { prisma } from "~/lib/db.server";
 import {
   activateSubscription,
+  enterGracePeriod,
   expireSubscription,
 } from "~/lib/subscription.server";
 
@@ -44,26 +45,17 @@ export async function action({ request }: Route.ActionArgs) {
   if (statusCode === "1") {
     await activateSubscription(user.id, trxId);
   } else if (statusCode === "6") {
-    const graceUntil = new Date();
-    graceUntil.setDate(graceUntil.getDate() + 3);
-    const existing = await prisma.subscription.findUnique({
-      where: { externalId: trxId },
-      select: { userId: true },
-    });
-    if (existing && existing.userId !== user.id) {
-      return new Response("Subscription owner mismatch", { status: 409 });
+    try {
+      await enterGracePeriod(user.id, trxId);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "SUBSCRIPTION_OWNER_MISMATCH"
+      ) {
+        return new Response("Subscription owner mismatch", { status: 409 });
+      }
+      throw error;
     }
-    await prisma.subscription.upsert({
-      where: { externalId: trxId },
-      update: { status: "grace", graceUntil },
-      create: {
-        userId: user.id,
-        provider: "ipaymu",
-        externalId: trxId,
-        status: "grace",
-        graceUntil,
-      },
-    });
   } else if (["2", "3", "4", "5", "7", "8", "9"].includes(statusCode)) {
     await expireSubscription(trxId);
   } else {
