@@ -57,6 +57,10 @@ jobs:
           CLERK_PUBLISHABLE_KEY: "pk_test_dummy"
           CLERK_SECRET_KEY: "sk_test_dummy"
 
+      # Dummy Clerk keys are intentionally NOT real keys: auth.server.ts
+      # treats a malformed publishable key as "Clerk disabled" (fail-safe),
+      # so the audit runs against the public pages without auth. Do NOT
+      # replace these with real keys — they would be exposed in CI logs.
       - name: Start server
         run: pnpm start &
         env:
