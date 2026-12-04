@@ -26,7 +26,7 @@
     "prisma": "7.8.0",
     "react": "19.1.4",
     "react-dom": "19.1.4",
-    "react-router": "7.18.5",
+    "react-router": "8.5.3",
     "svix": "^1.96.1",
     "web-push": "^3.6.7"
   },
@@ -44,7 +44,7 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.3",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.11"
   },
   "pnpm": {
     "overrides": {
