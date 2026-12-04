@@ -2,6 +2,11 @@ import type { Route } from "./+types/api.subscription.webhook";
 import { verifyIpaymuSignature } from "~/lib/ipaymu.server";
 import { prisma } from "~/lib/db.server";
 import {
+  getClientIp,
+  rateLimitExceededResponse,
+  webhookRateLimiter,
+} from "~/lib/rate-limit.server";
+import {
   activateSubscription,
   enterGracePeriod,
   expireSubscription,
@@ -21,6 +26,17 @@ export async function action({ request }: Route.ActionArgs) {
   if (!verifyIpaymuSignature(raw, signature, va, apiKey)) {
     return new Response("Signature invalid", { status: 401 });
   }
+
+  // Rate limit AFTER signature verification, deliberately: limiting
+  // before it would let anyone forge unsigned requests to exhaust the
+  // per-IP bucket and block iPaymu's genuine retries (a DoS on payment
+  // activation). Signature verification is a cheap HMAC, so checking
+  // it first costs ~nothing. Only authenticated iPaymu traffic reaches
+  // this bucket, which bounds floods of validly-signed replays hitting
+  // the DB. Limit is loose (60/min/IP) vs iPaymu's sparse retries, and
+  // a 429 makes iPaymu retry later — the callback is delayed, not lost.
+  const rateLimit = webhookRateLimiter.check(getClientIp(request));
+  if (!rateLimit.allowed) return rateLimitExceededResponse(rateLimit);
 
   let body: Record<string, unknown>;
   try {

@@ -6,6 +6,7 @@ import {
 } from "@clerk/react-router/server";
 import { redirect, type LoaderFunctionArgs } from "react-router";
 import { prisma } from "~/lib/db.server";
+import { authUserIdCache } from "~/lib/auth-cache";
 
 export { clerkMiddleware, getAuth, rootAuthLoader };
 
@@ -21,11 +22,22 @@ export async function requireAuth(args: LoaderFunctionArgs) {
   return auth;
 }
 
-/** Clerk userId -> local DB user id (upsert, refresh lastSeenAt). Null when guest/disabled. */
+/** Clerk userId -> local DB user id (upsert, refresh lastSeenAt). Null when guest/disabled.
+ *
+ * Short in-process cache (60s, see `auth-cache.ts`): within the TTL a
+ * repeat request returns the cached DB id with NO Clerk API call and
+ * NO upsert. Trade-off: `lastSeenAt` (and an email change) is not
+ * refreshed until the entry expires — acceptable for a "last seen"
+ * timestamp, and the window is only 60s. Failures are never cached,
+ * so a transient Clerk/DB error retries upstream on the next request.
+ */
 export async function getCurrentUserId(args: AuthArgs): Promise<string | null> {
   if (!clerkEnabled) return null;
   const auth = await getAuth(args).catch(() => null);
   if (!auth?.userId) return null;
+
+  const cached = authUserIdCache.get(auth.userId);
+  if (cached) return cached;
 
   let email = `${auth.userId}@clerk.local`;
   try {
@@ -44,6 +56,8 @@ export async function getCurrentUserId(args: AuthArgs): Promise<string | null> {
     create: { clerkId: auth.userId, email },
     select: { id: true },
   });
+  // Cache only after a successful upsert — never cache failures/null.
+  authUserIdCache.set(auth.userId, dbUser.id);
   return dbUser.id;
 }
 
