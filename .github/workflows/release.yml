@@ -137,7 +137,10 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: ".node-version"
-          cache: "pnpm"
+        # NOTE: no `cache: "pnpm"` here — this job never runs `pnpm install`,
+        # so the pnpm store path does not exist and setup-node's post-job
+        # cache save fails with "Path Validation Error", marking the run
+        # failed even though the release itself succeeded (seen 6 Dec 2026).
 
       - name: Configure Git
         run: |
