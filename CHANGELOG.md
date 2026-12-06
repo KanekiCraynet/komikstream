@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+
+## [0.38.0] - 2026-12-06
+
+### Features
+- feat(homepage): align navigation and dynamic genre UX (40adafe)
+- feat: port vertical slice to React Router 7 (0e17ef3)
+- feat(hardening): add launch safeguards and operations docs (8f9781e)
+- feat(account): add auth monetization and notifications (291ca2a)
+- feat(core): rewrite platform around manga reader (2e3be58)
+
+### Bug Fixes
+- fix(lighthouse-ci): treat malformed Clerk publishable key as auth disabled (046901b)
+- fix(security): patch @hono/node-server memory leak advisory (dbaed5e)
+- fix: require auth for subscription status (a8a7cb0)
+- fix: harden reader and account UX (ba8a394)
+- fix: harden subscriptions and remove stale deploys (018e88a)
+
+### Documentation
+- docs: rewrite README for RR7 branch + add migration status doc (ce49884)
+- docs: align operations notes with current deployment (00aee6a)
+
+### Chores
+- chore: remove legacy Next.js app and align CI with RR7 (49a54d8)
+- chore: refresh vulnerable transitive dependencies (522bbe3)
+
+### Other Changes
+- maintenance(docs): update ARCHITECTURE.md section 9 with Dec 2026 status (f917e9b)
+- maintenance(reader/auth): reader progress flush, auth cache, rate limiting (00a5661)
+- maintenance(popular/pagination): real Popular from History/Bookmark, server-side pagination, search min length, robots/sitemap (0544b75)
+- maintenance(security): webhook replay guard, Clerk account deletion, Sanka timeout, health trim (a884cfd)
+- maintenance(deps): bump react-router to 7.18.5, vite to ^8.3.3, security overrides, drop unused zod (5dcbfa7)
+- maintenance(docs): tandai dokumen era Next.js sebagai historis, rapikan drift README/template, tambah security headers (b603d5f)
+- Migration/react router v7 (#45) (3b1069c)
+- merge: remove legacy Next.js app, align CI with RR7 (f851339)
+- build: swap Next 15 toolchain for React Router 7 + Vite (6736a45)
+
