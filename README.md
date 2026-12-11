@@ -1,9 +1,29 @@
 # KomikStream
 
-Platform baca manga: katalog, reader multi-mode, bookmark, riwayat baca,
-langganan premium (bebas iklan), dan web push notification.
+[![CI](https://github.com/KanekiCraynet/komikstream/actions/workflows/ci.yml/badge.svg)](https://github.com/KanekiCraynet/komikstream/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/KanekiCraynet/komikstream/actions/workflows/codeql.yml/badge.svg)](https://github.com/KanekiCraynet/komikstream/actions/workflows/codeql.yml)
+[![Lighthouse CI](https://github.com/KanekiCraynet/komikstream/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/KanekiCraynet/komikstream/actions/workflows/lighthouse.yml)
+[![Release](https://img.shields.io/github/v/release/KanekiCraynet/komikstream)](https://github.com/KanekiCraynet/komikstream/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Platform baca manga, manhwa, dan manhua berbahasa Indonesia: katalog,
+reader multi-mode, bookmark, riwayat baca, langganan premium (bebas
+iklan), dan web push notification.
 
 **Live: [kuromanga.id](https://kuromanga.id)**
+
+## Fitur
+
+- **Katalog & pencarian** — jelajah manga/manhwa/manhua, filter genre,
+  halaman detail + daftar chapter.
+- **Reader multi-mode** — mode baca vertikal/halaman, navigasi chapter,
+  posisi baca tersimpan.
+- **Bookmark & riwayat** — simpan judul, lanjutkan dari chapter terakhir
+  (butuh akun Clerk; guest tetap bisa membaca).
+- **Langganan premium** — bebas iklan via pembayaran iPaymu.
+- **Web push** — notifikasi chapter baru (VAPID).
+- **Fail-safe by design** — env auth/pembayaran/push kosong = fitur mati
+  sopan, aplikasi tetap jalan sebagai guest-only.
 
 > Migrasi **Next.js 15 → React Router 7 selesai**. Semua route sudah diport;
 > `src/` (Next.js legacy) sudah dihapus dari git. Detail: [`docs/MIGRATION_RR7.md`](docs/MIGRATION_RR7.md).
@@ -88,6 +108,17 @@ Indeks lengkap: [`docs/README.md`](docs/README.md).
 - `docs/MAINTENANCE.md` — catatan ops
 - `docs/DEV_NOTE.md`, `docs/DEV_IMPLEMENTATION_PLAN.md` — dev history
 - `docs/UI_UX_ASURASCANS.md` — referensi UI
+
+## Kontribusi
+
+Issue dan PR diterima. Sebelum membuka PR:
+
+1. Jalankan `pnpm run typecheck` dan `pnpm run test` — keduanya harus hijau
+   (CI menjalankan hal yang sama + CodeQL + Lighthouse).
+2. Ikuti pola modul yang ada: route di `app/routes/`, logika server-only
+   di `app/lib/*.server.ts`. Baca [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+   untuk peta modul.
+3. Jangan commit secret — env contoh hanya placeholder (lihat `.env.example`).
 
 ## License
 
