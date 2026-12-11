@@ -3,6 +3,8 @@
 Platform baca manga: katalog, reader multi-mode, bookmark, riwayat baca,
 langganan premium (bebas iklan), dan web push notification.
 
+**Live: [kuromanga.id](https://kuromanga.id)**
+
 > Migrasi **Next.js 15 → React Router 7 selesai**. Semua route sudah diport;
 > `src/` (Next.js legacy) sudah dihapus dari git. Detail: [`docs/MIGRATION_RR7.md`](docs/MIGRATION_RR7.md).
 >
@@ -19,7 +21,7 @@ Arsitektur lengkap + penjelasan tiap modul: [`docs/ARCHITECTURE.md`](docs/ARCHIT
 
 ```bash
 pnpm install
-docker run -d --name komikstream-pg -e POSTGRES_PASSWORD=postgres \
+docker run -d --name komikstream-pg -e POSTGRES_PASSWORD=changeme \
   -p 55432:5432 postgres:16-alpine   # DB lokal
 pnpm run db:push && pnpm run dev     # http://localhost:5173
 ```
@@ -28,7 +30,7 @@ Production run (react-router-serve tidak membaca `.env` — pass inline):
 
 ```bash
 pnpm run build
-DATABASE_URL='postgresql://postgres:***@127.0.0.1:55432/komikstream' pnpm run start
+DATABASE_URL="postgresql://postgres:changeme@localhost:55432/komikstream" pnpm run start
 ```
 
 ## Scripts
@@ -86,3 +88,7 @@ Indeks lengkap: [`docs/README.md`](docs/README.md).
 - `docs/MAINTENANCE.md` — catatan ops
 - `docs/DEV_NOTE.md`, `docs/DEV_IMPLEMENTATION_PLAN.md` — dev history
 - `docs/UI_UX_ASURASCANS.md` — referensi UI
+
+## License
+
+[MIT](LICENSE)
