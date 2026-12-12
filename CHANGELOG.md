@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.38.1] - 2026-12-12
+
+### Bug Fixes
+- fix(health): surface database error code for deploy diagnosis (cc68809)
+
+### Documentation
+- docs: README badges, features, and contributing sections (5189a8f)
+- docs: add MIT license, live link, and placeholder DB credentials in README (b3db602)
+
+### Chores
+- chore(ci): drop pnpm cache from release workflow (c1530c2)
+
+
 ## [0.38.0] - 2026-12-06
 
 ### Features
