@@ -1,4 +1,12 @@
 {
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.kuromanga.id" }],
+      "destination": "https://kuromanga.id/$1",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "headers": [

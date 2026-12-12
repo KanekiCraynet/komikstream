@@ -1,14 +1,14 @@
 import type { Route } from "./+types/robots.txt";
+import { SITE_ORIGIN } from "~/lib/seo";
 
 /**
  * Plain-text robots.txt. Declared as an explicit static route in routes.ts:
  * React Router ranks static segments above the dynamic `:chapterId` route,
  * so /robots.txt is never swallowed by the chapter catch-all (the same
- * holds for /sitemap.xml). Base URL comes from the request origin — no
- * APP_URL dependency.
+ * holds for /sitemap.xml). Sitemap URL uses the canonical origin so the
+ * www duplicate never advertises itself.
  */
-export async function loader({ request }: Route.LoaderArgs) {
-  const origin = new URL(request.url).origin;
+export async function loader(_args: Route.LoaderArgs) {
   const body = [
     "User-agent: *",
     "Allow: /",
@@ -20,13 +20,14 @@ export async function loader({ request }: Route.LoaderArgs) {
     "Disallow: /sign-in",
     "Disallow: /sign-up",
     "",
-    `Sitemap: ${origin}/sitemap.xml`,
+    `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
     "",
   ].join("\n");
   return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=86400",
+      // 1h, not 24h: a stale edge copy once hid robots changes for a day.
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
     },
   });
 }
