@@ -7,9 +7,23 @@ import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, hasGenre, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 
-export function meta() {
-  return [{ title: "Katalog — KuroManga" }];
+export function meta({ data }: Route.MetaArgs) {
+  const genre = data?.genreSlug
+    ? data.genres.find((g) => g.slug === data.genreSlug)?.name
+    : null;
+  return seoMeta({
+    title: genre ? `Manga Genre ${genre} — KuroManga` : "Katalog Manga — KuroManga",
+    description: genre
+      ? `Daftar manga, manhwa, dan manhua genre ${genre} bahasa Indonesia di KuroManga, lengkap dengan chapter terbaru.`
+      : "Jelajahi katalog manga, manhwa, dan manhua bahasa Indonesia di KuroManga. Filter per genre dan baca chapter terbaru.",
+    path: genre ? `/manga?genre=${data!.genreSlug}` : "/manga",
+    jsonLd: breadcrumbJsonLd([
+      { name: "Beranda", path: "/" },
+      { name: "Katalog", path: "/manga" },
+    ]),
+  });
 }
 
 const PAGE_SIZE = 30;

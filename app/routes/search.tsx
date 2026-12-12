@@ -7,11 +7,12 @@ import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination"
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { seoMeta } from "~/lib/seo";
 
 const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 export function meta() {
-  return [{ title: "Cari manga — KuroManga" }];
+  return seoMeta({ title: "Cari manga — KuroManga", noindex: true });
 }
 
 const PAGE_SIZE = 20;

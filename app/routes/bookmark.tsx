@@ -3,6 +3,7 @@ import type { Route } from "./+types/bookmark";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
+import { seoMeta } from "~/lib/seo";
 
 const LIMIT = 20;
 
@@ -11,7 +12,7 @@ export function headers() {
 }
 
 export function meta() {
-  return [{ title: "Bookmark — KuroManga" }];
+  return seoMeta({ title: "Bookmark — KuroManga", noindex: true });
 }
 
 export async function loader(args: Route.LoaderArgs) {

@@ -12,13 +12,14 @@ import {
   getSubscriptionStatus,
 } from "~/lib/subscription.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
+import { seoMeta } from "~/lib/seo";
 
 export function headers() {
   return { "Cache-Control": "private, no-store" };
 }
 
 export function meta() {
-  return [{ title: "Account — KuroManga" }];
+  return seoMeta({ title: "Account — KuroManga", noindex: true });
 }
 
 export async function loader(args: Route.LoaderArgs) {

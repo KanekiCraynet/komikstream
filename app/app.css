@@ -126,3 +126,8 @@ a, button, summary, input {
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes ks-loadbar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}

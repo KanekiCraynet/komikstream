@@ -1,8 +1,9 @@
 import { data } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/terms";
+import { seoMeta } from "~/lib/seo";
 export function meta() {
-  return [{ title: "Terms of Service — KuroManga" }];
+  return seoMeta({ title: "Terms of Service — KuroManga", description: "Ketentuan layanan KuroManga untuk penggunaan situs dan konten.", path: "/terms" });
 }
 
 export default function TermsPage() {

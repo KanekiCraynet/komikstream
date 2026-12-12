@@ -7,6 +7,7 @@ import { getCover, initials } from "~/components/MangaCard";
 import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
 import { assignChapterNumbers, chapterLabel, formatRating } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 
 const CHAPTER_PAGE_SIZE = 30;
 
@@ -73,7 +74,44 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 }
 
 export function meta({ data }: Route.MetaArgs) {
-  return [{ title: data ? `${data.manga.title} | KuroManga` : "Not found" }];
+  if (!data) return seoMeta({ title: "Tidak ditemukan — KuroManga", noindex: true });
+  const { manga, totalChapters } = data;
+  const metadata = mergeMetadata(manga.chapters, manga.genres);
+  const cover = getCover(manga.chapters);
+  const rating = Number(metadata.rating);
+  return seoMeta({
+    title: `${manga.title} — Baca ${totalChapters} Chapter | KuroManga`,
+    description:
+      metadata.synopsis ||
+      `Baca ${manga.title} bahasa Indonesia di KuroManga. ${totalChapters} chapter tersedia, update terbaru dan reader nyaman di semua perangkat.`,
+    path: `/manga/${encodeURIComponent(manga.slug)}`,
+    image: cover,
+    type: "book",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "ComicSeries",
+        name: manga.title,
+        url: `${SITE_ORIGIN}/manga/${encodeURIComponent(manga.slug)}`,
+        inLanguage: "id",
+        ...(cover ? { image: cover } : {}),
+        ...(metadata.synopsis ? { description: metadata.synopsis } : {}),
+        ...(metadata.author ? { author: { "@type": "Person", name: metadata.author } } : {}),
+        ...(metadata.genres?.length
+          ? { genre: metadata.genres.map((g) => g.title ?? g.name).filter(Boolean) }
+          : {}),
+        numberOfIssues: totalChapters,
+        ...(Number.isFinite(rating) && rating > 0
+          ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating, bestRating: 10 } }
+          : {}),
+      },
+      breadcrumbJsonLd([
+        { name: "Beranda", path: "/" },
+        { name: "Katalog", path: "/manga" },
+        { name: manga.title, path: `/manga/${encodeURIComponent(manga.slug)}` },
+      ]),
+    ],
+  });
 }
 
 export default function MangaPage({ loaderData }: Route.ComponentProps) {

@@ -12,8 +12,14 @@ import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, sli
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
 import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating } from "~/lib/chapter-label";
+import { seoMeta, websiteJsonLd } from "~/lib/seo";
 
-export const meta: Route.MetaFunction = () => [{ title: "KuroManga — Baca Manga" }];
+export const meta: Route.MetaFunction = () =>
+  seoMeta({
+    title: "KuroManga — Baca Manga, Manhwa & Manhua Bahasa Indonesia",
+    path: "/",
+    jsonLd: websiteJsonLd(),
+  });
 
 const LATEST_PAGE_SIZE = 9;
 const POPULAR_LIMIT = 10;

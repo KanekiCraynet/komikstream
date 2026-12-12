@@ -1,8 +1,9 @@
 import { data } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/contact";
+import { seoMeta } from "~/lib/seo";
 export function meta() {
-  return [{ title: "Contact — KuroManga" }];
+  return seoMeta({ title: "Contact — KuroManga", description: "Hubungi KuroManga untuk pertanyaan, laporan konten, dan permintaan penghapusan.", path: "/contact" });
 }
 
 export default function ContactPage() {

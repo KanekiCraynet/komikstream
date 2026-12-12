@@ -110,11 +110,6 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </Link>
             </div>
           </div>
-          <aside className="hidden w-60 shrink-0 self-center rounded-xl border border-border bg-surface/90 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
-            <dl className="space-y-4 text-sm">
-              {active.genres?.length ? <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Genre</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{active.genres.slice(0, 4).map((g) => <span key={g} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/75">{g}</span>)}</dd></div> : null}
-            </dl>
-          </aside>
         </div>
 
         <div className="mt-8 flex gap-2.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Pilih unggulan">

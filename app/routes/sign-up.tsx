@@ -1,9 +1,10 @@
 import { SignUp } from "@clerk/react-router";
 import type { Route } from "./+types/sign-up";
 import { clerkEnabled } from "~/lib/auth.server";
+import { seoMeta } from "~/lib/seo";
 
 export function meta() {
-  return [{ title: "Sign up — KuroManga" }];
+  return seoMeta({ title: "Sign up — KuroManga", noindex: true });
 }
 
 export async function loader(_args: Route.LoaderArgs) {

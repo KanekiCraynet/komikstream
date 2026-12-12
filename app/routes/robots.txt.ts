@@ -11,8 +11,14 @@ export async function loader({ request }: Route.LoaderArgs) {
   const origin = new URL(request.url).origin;
   const body = [
     "User-agent: *",
+    "Allow: /",
     "Disallow: /api/",
     "Disallow: /account",
+    "Disallow: /bookmark",
+    "Disallow: /history",
+    "Disallow: /search",
+    "Disallow: /sign-in",
+    "Disallow: /sign-up",
     "",
     `Sitemap: ${origin}/sitemap.xml`,
     "",

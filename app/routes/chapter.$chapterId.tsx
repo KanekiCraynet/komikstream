@@ -9,6 +9,7 @@ import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { metadataChapters } from "~/lib/manga-types";
 import { assignChapterNumbers, chapterLabel } from "~/lib/chapter-label";
+import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 
 /** Prev/next in reading order from the metadata chapter list (newest-first,
  *  so the next chapter to read sits one index lower). */
@@ -111,7 +112,21 @@ export async function loader(args: Route.LoaderArgs) {
 }
 
 export function meta({ data }: Route.MetaArgs) {
-  return [{ title: data ? `${data.mangaTitle ?? "Komik"} ${data.chapterLabelText} | KuroManga` : "Not found — KuroManga" }];
+  if (!data) return seoMeta({ title: "Tidak ditemukan — KuroManga", noindex: true });
+  const title = `${data.mangaTitle ?? "Komik"} ${data.chapterLabelText}`;
+  return seoMeta({
+    title: `${title} — Baca Online | KuroManga`,
+    description: `Baca ${title} bahasa Indonesia online di KuroManga dengan reader vertikal yang nyaman di ponsel dan desktop.`,
+    path: `/${encodeURIComponent(data.chapterId)}`,
+    type: "article",
+    jsonLd: breadcrumbJsonLd([
+      { name: "Beranda", path: "/" },
+      ...(data.mangaTitle && data.detailHref
+        ? [{ name: data.mangaTitle, path: data.detailHref }]
+        : []),
+      { name: data.chapterLabelText, path: `/${encodeURIComponent(data.chapterId)}` },
+    ]),
+  });
 }
 
 export default function ChapterPage({ loaderData }: Route.ComponentProps) {

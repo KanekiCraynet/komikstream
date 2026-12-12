@@ -1,5 +1,7 @@
 import type { Route } from "./+types/sitemap.xml";
 import { prisma } from "~/lib/db.server";
+import { listGenres } from "~/lib/genres.server";
+import { SITE_ORIGIN } from "~/lib/seo";
 
 /**
  * Sitemap: home, /manga, and the 500 most recently updated manga.
@@ -20,16 +22,24 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const origin = new URL(request.url).origin;
+export async function loader(_args: Route.LoaderArgs) {
+  // Canonical origin, not request host: preview/www duplicates must not
+  // leak into the sitemap submitted to search engines.
+  const origin = SITE_ORIGIN;
   const manga = await prisma.komik.findMany({
     select: { slug: true, updatedAt: true },
     orderBy: { updatedAt: "desc" },
     take: MAX_URLS,
   });
+  const genres = await listGenres();
   const urls: { loc: string; lastmod?: string }[] = [
     { loc: `${origin}/` },
     { loc: `${origin}/manga` },
+    ...genres.map((g) => ({ loc: `${origin}/manga?genre=${encodeURIComponent(g.slug)}` })),
+    { loc: `${origin}/contact` },
+    { loc: `${origin}/dmca` },
+    { loc: `${origin}/privacy` },
+    { loc: `${origin}/terms` },
     ...manga.map((item) => ({
       loc: `${origin}/manga/${encodeURIComponent(item.slug)}`,
       lastmod: item.updatedAt.toISOString().slice(0, 10),

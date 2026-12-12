@@ -1,8 +1,9 @@
 import { data } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/dmca";
+import { seoMeta } from "~/lib/seo";
 export function meta() {
-  return [{ title: "DMCA — KuroManga" }];
+  return seoMeta({ title: "DMCA — KuroManga", description: "Kebijakan DMCA KuroManga dan cara mengajukan permintaan penghapusan konten berhak cipta.", path: "/dmca" });
 }
 
 export default function DmcaPage() {
