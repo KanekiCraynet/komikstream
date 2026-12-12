@@ -27,13 +27,13 @@ export const middleware: Route.MiddlewareFunction[] = clerkEnabled
 
 export async function loader(args: Route.LoaderArgs) {
   const genres = await listGenres();
-  if (!clerkEnabled) return { genres, auth: null };
+  if (!clerkEnabled) return { genres, auth: null, clerkProvider: false };
   try {
     const auth = await rootAuthLoader(args);
-    return { genres, auth };
+    return { genres, auth, clerkProvider: true };
   } catch (error) {
     console.error("root: clerk auth loader failed, serving as guest", error);
-    return { genres, auth: null };
+    return { genres, auth: null, clerkProvider: false };
   }
 }
 
@@ -67,10 +67,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  const { genres, auth } = loaderData;
+  const { genres, auth, clerkProvider } = loaderData;
   // auth null ⇒ Clerk disabled (see loader) — decided server-side so the
   // client bundle never imports auth.server.
-  if (!auth) return <SiteFrame genres={genres}><Outlet /></SiteFrame>;
+  if (!clerkProvider || !auth) return <SiteFrame genres={genres}><Outlet /></SiteFrame>;
   return (
     <ClerkProvider loaderData={auth}>
       <SiteFrame genres={genres}><Outlet /></SiteFrame>

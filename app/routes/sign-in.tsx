@@ -1,4 +1,5 @@
 import { SignIn } from "@clerk/react-router";
+import { useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/sign-in";
 import { clerkEnabled } from "~/lib/auth.server";
 import { seoMeta } from "~/lib/seo";
@@ -12,16 +13,17 @@ export async function loader(_args: Route.LoaderArgs) {
 }
 
 export default function SignInPage({ loaderData }: Route.ComponentProps) {
-  if (!loaderData.enabled) {
+  const root = useRouteLoaderData("root") as { clerkProvider?: boolean } | undefined;
+  if (!loaderData.enabled || !root?.clerkProvider) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-muted">Sign-in is currently disabled.</p>
+        <p className="text-muted">Masuk sedang tidak tersedia. Coba lagi nanti.</p>
       </main>
     );
   }
   return (
     <main className="flex min-h-screen items-center justify-center">
-      <SignIn />
+      <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/account" />
     </main>
   );
 }

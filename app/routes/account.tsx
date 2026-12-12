@@ -1,4 +1,4 @@
-import { Form, redirect } from "react-router";
+import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/account";
 import { prisma } from "~/lib/db.server";
 import {
@@ -108,7 +108,11 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
     return (
       <main className="max-w-xl mx-auto p-4">
         <h1 className="text-xl font-bold">Account</h1>
-        <p className="text-muted mt-2">Sign in to manage preferences.</p>
+        <p className="text-muted mt-2">Masuk untuk mengelola bookmark, riwayat, dan preferensi.</p>
+        <div className="mt-4 flex gap-3">
+          <Link to="/sign-in" className="rounded-lg bg-purple px-4 py-2 text-sm font-semibold text-white">Masuk</Link>
+          <Link to="/sign-up" className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold">Daftar</Link>
+        </div>
       </main>
     );
   }

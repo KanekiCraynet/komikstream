@@ -4,6 +4,7 @@ import type { MetaDescriptor } from "react-router";
  *  request host (preview deployments, www) or duplicates get indexed. */
 export const SITE_ORIGIN = "https://kuromanga.id";
 export const SITE_NAME = "KuroManga";
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-default.png`;
 export const SITE_DESCRIPTION =
   "Baca manga, manhwa, dan manhua bahasa Indonesia di KuroManga — update chapter terbaru, katalog lengkap, dan reader nyaman di ponsel maupun desktop.";
 
@@ -31,6 +32,7 @@ type SeoOptions = {
  *  so every route ships the same complete set instead of title-only. */
 export function seoMeta({ title, description, path, image, type = "website", noindex, jsonLd }: SeoOptions): MetaDescriptor[] {
   const desc = truncateDescription(description || SITE_DESCRIPTION);
+  const ogImage = image || DEFAULT_OG_IMAGE;
   const url = path ? `${SITE_ORIGIN}${path}` : undefined;
   const meta: MetaDescriptor[] = [
     { title },
@@ -40,7 +42,7 @@ export function seoMeta({ title, description, path, image, type = "website", noi
     { property: "og:description", content: desc },
     { property: "og:type", content: type },
     { property: "og:locale", content: "id_ID" },
-    { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
+    { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: desc },
   ];
@@ -54,12 +56,15 @@ export function seoMeta({ title, description, path, image, type = "website", noi
       { tagName: "link", rel: "alternate", hrefLang: "x-default", href: url },
     );
   }
-  if (image) {
-    meta.push(
-      { property: "og:image", content: image },
-      { name: "twitter:image", content: image },
-    );
-  }
+  meta.push(
+    { property: "og:image", content: ogImage },
+    { property: "og:image:alt", content: title },
+    { name: "twitter:image", content: ogImage },
+  );
+  if (!image) meta.push(
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+  );
   if (noindex) meta.push({ name: "robots", content: "noindex, nofollow" });
   if (jsonLd) {
     for (const block of Array.isArray(jsonLd) ? jsonLd : [jsonLd]) {
