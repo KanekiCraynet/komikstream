@@ -115,13 +115,13 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               status={meta.status}
               chapterCount={item.metaChapterCount || item._count.komikChapters || undefined}
               genres={extractGenres(item.genres).map((g) => g.name)}
-              eager={index < 12}
+              eager={index < 5}
             />
           );
         })}
       </div>
       {items.length === 0 && (
-        <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
+        <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/65">
           {genreLabel ? `Tidak ada manga yang cocok dengan filter ini.` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link></div>
       )}
       {totalPages > 1 && (

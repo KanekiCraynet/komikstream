@@ -112,7 +112,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
               <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
                 <MobileNavLink to="/">Beranda</MobileNavLink>
                 <MobileNavLink to="/manga">Katalog</MobileNavLink>
-                <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-white/40">Genre</div>
+                <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-white/60">Genre</div>
                 {genres.map((genre) => (
                   <MobileNavLink key={genre.slug} to={`/manga?genre=${genre.slug}`}>{genre.name}</MobileNavLink>
                 ))}
@@ -223,7 +223,7 @@ function BottomNav() {
           const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
           return (
             <Link key={to} to={to} aria-current={active ? "page" : undefined}
-              className={`ks-focus flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${active ? "text-purple-soft" : "text-white/55 active:text-white"}`}>
+              className={`ks-focus flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${active ? "text-purple-soft" : "text-white/75 active:text-white"}`}>
               <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
               {label}
             </Link>
@@ -276,7 +276,7 @@ function SearchOverlay() {
       >
         <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
         <span className="hidden sm:inline">Cari manga…</span>
-        <kbd className="ml-auto hidden rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-white/40 sm:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-white/60 sm:inline">Ctrl K</kbd>
       </button>
 
       {open && (
@@ -310,7 +310,7 @@ function SearchOverlay() {
           </form>
           {searched && suggestions.length === 0 && (
             <div className="px-4 py-8 text-center">
-              <p className="text-sm text-white/55">Tidak ada hasil untuk “{query.trim()}”.</p>
+              <p className="text-sm text-white/75">Tidak ada hasil untuk “{query.trim()}”.</p>
               <p className="mt-1 text-xs text-white/35">Coba kata kunci lain, atau jelajahi katalog.</p>
               <Link to="/manga" onClick={() => setOpen(false)} className="ks-focus ks-btn-primary mt-4">Jelajahi katalog</Link>
             </div>
@@ -365,7 +365,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <title>{is404 ? "404 — Halaman tidak ditemukan | KuroManga" : "Terjadi kesalahan | KuroManga"}</title>
       <p className="ks-eyebrow">KuroManga</p>
       <h1 className="mt-3 text-center text-6xl font-extrabold tracking-tight">{message}</h1>
-      <p className="mt-3 max-w-md text-sm leading-6 text-white/50">{details}</p>
+      <p className="mt-3 max-w-md text-sm leading-6 text-white/70">{details}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/" className="ks-focus ks-btn-primary">Kembali ke beranda</Link>
         <Link to="/manga" className="ks-focus ks-btn-ghost">Jelajahi katalog</Link>

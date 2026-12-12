@@ -149,7 +149,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-8 pt-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
           <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-3 backdrop-blur">
             <div className="overflow-hidden rounded-lg">
-              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>}
+              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">KuroManga</span></div>}
             </div>
             <dl className="mt-3 space-y-2 text-[13px]">
               {ratingOf(manga.chapters, manga.genres) && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {ratingOf(manga.chapters, manga.genres)}</dd></div>}
@@ -164,12 +164,12 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           <div className="min-w-0 self-start">
             {(metadata.type || metadata.status) && <p className="ks-eyebrow">{[metadata.type, metadata.status].filter(Boolean).join(" · ")}</p>}
             <h1 className="mt-2 font-display text-[1.625rem] font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
-            {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-white/45" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
-            {metadata.reader && <p className="mt-4 text-sm text-white/55">{metadata.reader} pembaca</p>}
+            {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-white/65" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
+            {metadata.reader && <p className="mt-4 text-sm text-white/75">{metadata.reader} pembaca</p>}
             <div className="mt-5">
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
             {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-[15px] leading-7 text-white/70">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
-            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/55">
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/75">
               {metadata.series && <div><dt className="inline text-white/35">Seri: </dt><dd className="inline font-medium text-white/80">{metadata.series}</dd></div>}
             </dl>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -197,7 +197,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             const next = new URLSearchParams(searchParams);
             if (value === "old") next.set("chsort","old"); else next.delete("chsort");
             next.delete("chpage");
-            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
+            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
           })}
         </div>
         {metaPage.length ? (
@@ -230,7 +230,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                 </Link>
               </li> ); })}
           </ol>
-        ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-white/50">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
+        ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-white/70">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
           <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination chapter">
             <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}>← Sebelumnya</Link>

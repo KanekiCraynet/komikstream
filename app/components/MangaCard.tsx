@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import { chapterLabelShort, formatRating, imgProxy, isCanonicalChapterId } from "~/lib/chapter-label";
 import BookmarkButton from "~/components/BookmarkButton";
@@ -41,7 +40,6 @@ export default function MangaCard({
     ? chapterLabelShort(latestChapterLabel)
     : isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter) : undefined;
   rating = formatRating(rating);
-  const [coverLoaded, setCoverLoaded] = useState(false);
 
   if (compact) {
     return (
@@ -54,7 +52,7 @@ export default function MangaCard({
           <h3 className="line-clamp-1 text-sm font-semibold text-white transition group-hover:text-purple-soft">
             {title}
           </h3>
-          {chapterLabel && <p className="mt-0.5 text-xs text-white/45">{chapterLabel}</p>}
+          {chapterLabel && <p className="mt-0.5 text-xs text-white/65">{chapterLabel}</p>}
         </div>
       </Link>
     );
@@ -63,21 +61,19 @@ export default function MangaCard({
   return (
     <article className="group flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-2.5 transition duration-300 hover:-translate-y-1 hover:border-purple/60">
       <Link to={`/manga/${slug}`} className="ks-focus block rounded-lg">
-        <div className={`relative aspect-[3/4] overflow-hidden rounded-lg bg-white/[0.07] ${cover && !coverLoaded ? "animate-pulse" : ""}`}>
+        <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-white/[0.07]">
           {cover ? (
             <img referrerPolicy="no-referrer"
               src={cover}
               alt={`${title} cover`}
               width={300} height={400}
-              ref={(img) => { if (img?.complete && img.naturalWidth > 0) setCoverLoaded(true); }}
-              onLoad={() => setCoverLoaded(true)}
-              className={`h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04] ${coverLoaded ? "opacity-100" : "opacity-0"}`}
-              loading={eager ? "eager" : "lazy"} decoding="async" onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);} else setCoverLoaded(true);}} fetchPriority={eager ? "high" : undefined}
+              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
+              loading={eager ? "eager" : "lazy"} decoding="async" onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} fetchPriority={eager ? "high" : undefined}
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-3" aria-hidden="true">
               <span className="font-display text-4xl font-extrabold tracking-tight text-purple-soft">{initials(title)}</span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">KuroManga</span>
             </div>
           )}
           {type && (

@@ -2,7 +2,7 @@
 
 /* Design tokens — one accent (violet), neutral ink surfaces, no glow.
    Type: Plus Jakarta Sans for display, Inter for body (loaded in root links).
-   Contrast on --color-ink: white 18.9, muted 8.6, faint 6.1, purple-soft 10.4,
+   Contrast on --color-ink: white 18.9, muted ~11, faint ~8.6, purple-soft 10.4,
    gold 11.2; white on --color-purple 5.9 (AA normal text). */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
@@ -18,8 +18,8 @@
   --color-purple-hover: #7e22ce;
   --color-purple-soft: #c4b5fd;
   --color-gold: #f59e0b;
-  --color-muted: #a8a8b8;
-  --color-faint: #8e8ea3;
+  --color-muted: #c4c4d4;
+  --color-faint: #aaaabd;
 }
 
 html,

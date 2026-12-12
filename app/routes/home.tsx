@@ -273,7 +273,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               draggable={false}
                             />
                           ) : (
-                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>
+                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/60">KuroManga</span></div>
                           )}
                         </div>
                         <div className="mt-2">
@@ -340,7 +340,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               ))}
                             </div>
                           ) : (
-                            <p className="text-xs leading-5 text-white/55">
+                            <p className="text-xs leading-5 text-white/75">
                               {[extractGenres(item.genres).slice(0, 3).map((g) => g.name).join(", "),
                                 mergeMetadata(item.chapters, item.genres).status,
                                 formatRating(mergeMetadata(item.chapters, item.genres).rating) ? `★ ${formatRating(mergeMetadata(item.chapters, item.genres).rating)}` : undefined,
@@ -354,7 +354,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   })}
                 </div>
               ) : (
-                <div className="ks-surface rounded-2xl px-6 py-16 text-center"><p className="text-sm text-white/50">Belum ada update terbaru.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>
+                <div className="ks-surface rounded-2xl px-6 py-16 text-center"><p className="text-sm text-white/70">Belum ada update terbaru.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>
               )}
 
               {latestPageCount > 1 && (
@@ -392,7 +392,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     aria-selected={rankingPeriod === index}
                     aria-label={period}
                     onClick={() => setRankingPeriod(index)}
-                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
+                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/75 hover:text-white"}`}
                   >
                     {period === "Sepanjang waktu" ? "Semua" : period}
                   </button>
@@ -442,13 +442,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 })}
               </ol>
             ) : (
-              <div className="py-6 text-center"><p className="text-xs text-white/40">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-4">Jelajahi katalog</Link></div>
+              <div className="py-6 text-center"><p className="text-xs text-white/60">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-4">Jelajahi katalog</Link></div>
             )}
 
             </section>
             <section className="ks-panel" aria-label="Jelajahi katalog">
               <p className="font-display text-lg font-extrabold tracking-tight">{total} judul siap dibaca</p>
-              <p className="mt-1 text-sm leading-6 text-white/50">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
+              <p className="mt-1 text-sm leading-6 text-white/70">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
               <div className="mt-4 flex flex-wrap gap-2"><Link to="/manga" className="ks-focus ks-btn-primary">Katalog</Link><Link to="/search" className="ks-focus ks-btn-ghost">Cari judul</Link></div>
             </section>
             {genres.length > 0 && (
@@ -467,7 +467,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <div className="ks-panel text-center sm:flex sm:items-center sm:justify-between sm:text-left">
             <div>
               <p className="font-display text-xl font-extrabold tracking-tight">Ada {total} judul untuk dijelajahi</p>
-              <p className="mt-1 text-sm text-white/50">Dari rilis terbaru sampai seri legendaris.</p>
+              <p className="mt-1 text-sm text-white/70">Dari rilis terbaru sampai seri legendaris.</p>
             </div>
             <Link to="/manga" className="ks-focus ks-btn-primary mt-4 shrink-0 sm:mt-0">
               Jelajahi semua

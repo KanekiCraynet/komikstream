@@ -71,7 +71,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       {(tooShort || !q || results.length === 0) && (
         <div className="ks-surface rounded-3xl px-6 py-16 text-center">
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-white/70">
             {tooShort ? "Pencarian minimal 2 karakter." : q ? `Tidak ada hasil untuk “${q}”. Coba kata kunci lain.` : "Ketik judul manga, manhwa, atau manhua untuk mulai mencari."}
           </p>
           <Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link>
@@ -116,7 +116,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           >
             ← Sebelumnya
           </Link>
-          <span className="text-sm text-white/50" aria-current="page">
+          <span className="text-sm text-white/70" aria-current="page">
             Halaman {page} dari {totalPages}
           </span>
           <Link

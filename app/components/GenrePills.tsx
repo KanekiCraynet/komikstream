@@ -33,13 +33,13 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
       ))}
       {hidden > 0 && (
         <button type="button" onClick={() => setExpanded(true)} aria-expanded={false}
-          className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-white/55 transition hover:border-purple/50 hover:text-white">
+          className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-white/75 transition hover:border-purple/50 hover:text-white">
           +{hidden} lainnya
         </button>
       )}
       {expanded && genres.length > limit && (
         <button type="button" onClick={() => setExpanded(false)} aria-expanded={true}
-          className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-white/55 transition hover:border-purple/50 hover:text-white">
+          className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-white/75 transition hover:border-purple/50 hover:text-white">
           Sembunyikan
         </button>
       )}

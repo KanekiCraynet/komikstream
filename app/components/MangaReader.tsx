@@ -274,12 +274,12 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
             {([["vertical","Vertikal"],["horizontal","Horizontal"]] as const).map(([value,label]) => (
-              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
+              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-1.5 text-xs font-bold text-white/55">Lebar
+          <label className="flex items-center gap-1.5 text-xs font-bold text-white/75">Lebar
             <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus min-h-11 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-bold text-white">
               {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
             </select>
@@ -309,7 +309,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         )}
         </div>
       ) : (
-        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/45">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
+        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/65">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
       )}
       {(prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
@@ -317,7 +317,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
             {prevChapter ? (
               <Link to={`/${prevChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-start rounded-full px-3 text-sm font-bold text-white/75 transition hover:bg-white/10 hover:text-white">‹ <span className="hidden sm:inline">Chapter</span> sebelumnya</Link>
             ) : <span />}
-            <span className="text-xs font-bold tabular-nums text-white/55">{images.length ? `${page + 1} / ${images.length}` : ""}</span>
+            <span className="text-xs font-bold tabular-nums text-white/75">{images.length ? `${page + 1} / ${images.length}` : ""}</span>
             {nextChapter ? (
               <Link to={`/${nextChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-end rounded-full bg-purple px-4 text-sm font-bold text-white transition hover:bg-purple-hover">Chapter berikutnya ›</Link>
             ) : detailHref ? (
