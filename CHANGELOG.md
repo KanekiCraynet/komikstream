@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.45.1] - 2026-12-12
+
+### Bug Fixes
+- fix(qc): catalog covers, genre pills, latest sort, pagination ellipsis (2b6cd7c)
+
+
 ## [0.45.0] - 2026-12-12
 
 ### Features
