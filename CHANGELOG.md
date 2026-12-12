@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.44.5] - 2026-12-12
+
+### Bug Fixes
+- fix(qa): genre dropdown close, live search suggest, skeletons, chapter count (d7da37c)
+
+
 ## [0.44.4] - 2026-12-12
 
 ### Bug Fixes
