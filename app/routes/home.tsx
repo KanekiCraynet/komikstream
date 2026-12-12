@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
-import { getCover } from "~/components/MangaCard";
+import { getCover, initials } from "~/components/MangaCard";
 import HeroCarousel from "~/components/HeroCarousel";
 import TrendingRail from "~/components/TrendingRail";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { parseMangaMetadata } from "~/lib/manga-types";
+import { mergeMetadata, metadataChapters, parseMangaMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
 
@@ -20,9 +20,9 @@ const POPULAR_CANDIDATES = 50;
 
 /** Tab order in the sidebar; index = rankingPeriod state in the component. */
 const POPULAR_PERIODS = [
-  { key: "weekly", label: "Weekly", empty: "Belum ada bacaan dalam 7 hari terakhir." },
-  { key: "monthly", label: "Monthly", empty: "Belum ada bacaan dalam 30 hari terakhir." },
-  { key: "allTime", label: "All Time", empty: "Belum ada bookmark." },
+  { key: "weekly", label: "Mingguan", empty: "Belum ada bacaan dalam 7 hari terakhir." },
+  { key: "monthly", label: "Bulanan", empty: "Belum ada bacaan dalam 30 hari terakhir." },
+  { key: "allTime", label: "Sepanjang waktu", empty: "Belum ada bookmark." },
 ] as const;
 
 type PopularGroup = { contentId: string; _count: { contentId: number } };
@@ -177,7 +177,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const trending = manga.slice(9, 24);
   const [rankingPeriod, setRankingPeriod] = useState(0);
   const popularLists = [popular.weekly, popular.monthly, popular.allTime];
-  const popularList = popularLists[rankingPeriod] ?? [];
+  const popularList = (popularLists[rankingPeriod]?.length ? popularLists[rankingPeriod] : manga.slice(0, 10)) ?? [];
   const latestFeed = latest;
 
   return (
@@ -187,7 +187,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <HeroCarousel
         slides={hero.map((item) => {
           const slug = chSlug(item);
-          const meta = parseMangaMetadata(item.chapters);
+          const meta = mergeMetadata(item.chapters, item.genres);
           return {
             id: item.id,
             href: slug ? `/${slug}` : `/manga/${item.slug}`,
@@ -236,13 +236,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               draggable={false}
                             />
                           ) : (
-                            <div className="flex h-full items-center justify-center bg-gradient-to-br from-purple/20 via-surface to-black p-2 text-center text-xs text-white/50">
-                              {item.title}
-                            </div>
+                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-purple/40 via-surface to-black" aria-hidden="true"><span className="text-3xl font-black text-white/90">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span></div>
                           )}
                         </div>
                         <div className="mt-2">
-                          <span className="line-clamp-2 text-sm font-bold leading-5 text-white/90 transition-colors group-hover:text-purple-soft">
+                          <span className="line-clamp-2 block h-10 text-sm font-bold leading-5 text-white/90 transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
                           {slug && (
@@ -292,7 +290,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               }}
                             />
                           ) : (
-                            <div className="flex aspect-[3/4] w-full items-end bg-gradient-to-br from-purple/25 to-black p-2 text-xs font-bold text-white/70">{item.title}</div>
+<div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-purple/40 to-black" aria-hidden="true"><span className="text-2xl font-black text-white/90">{initials(item.title)}</span></div>
                           )}
                         </Link>
                         <div className="col-span-8 flex min-w-0 flex-col sm:col-span-9 md:col-span-8 lg:col-span-9">
@@ -319,7 +317,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               ))}
                             </div>
                           ) : (
-                            <div className="text-[11px] text-white/60">No chapters yet</div>
+                            <div className="text-xs text-white/55">{metadataChapters(item.chapters, item.genres).length ? `${metadataChapters(item.chapters, item.genres).length} chapter · terbaru ${metadataChapters(item.chapters, item.genres)[0]?.title ?? ""}` : "Belum ada chapter"}</div>
                           )}
                         </div>
                       </article>
@@ -335,7 +333,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <div className="flex items-center gap-2">
                     <Link
                       to={pageHref(searchParams, "latestPage", latestPage - 1)}
-                      aria-label="Previous page"
+                      aria-label="Halaman sebelumnya"
                       aria-disabled={latestPage === 1}
                       className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] transition cursor-pointer ${latestPage===1 ? "opacity-25 pointer-events-none" : "hover:bg-white/20"}`}
                     >
@@ -345,7 +343,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       <Link
                         key={pageNum}
                         to={pageHref(searchParams, "latestPage", pageNum)}
-                        aria-label={`Page ${pageNum}`}
+                        aria-label={`Halaman ${pageNum}`}
                         aria-current={latestPage === pageNum ? "page" : undefined}
                         className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-full text-xs lg:text-sm font-bold transition cursor-pointer ${latestPage===pageNum ? "bg-purple text-white shadow-[0_8px_20px_rgb(139_61_255/0.35)]" : "border border-white/10 bg-white/[0.04] hover:bg-white/10"}`}
                       >
@@ -354,7 +352,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     ))}
                     <Link
                       to={pageHref(searchParams, "latestPage", latestPage + 1)}
-                      aria-label="Next page"
+                      aria-label="Halaman berikutnya"
                       aria-disabled={latestPage === latestPageCount}
                       className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] transition cursor-pointer ${latestPage===latestPageCount ? "opacity-25 pointer-events-none" : "hover:bg-white/20"}`}
                     >
@@ -372,7 +370,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <div className="hidden items-center justify-between min-[470px]:flex">
                 <div><p className="ks-eyebrow">Peringkat</p><h2 className="mt-1.5 text-2xl font-black tracking-tight">Populer</h2></div>
                 <div className="flex gap-1 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
-                  {(["Weekly", "Monthly", "All Time"] as const).map((period, index) => (
+                  {POPULAR_PERIODS.map(({ label: period }, index) => (
                     <button
                       key={period}
                       type="button"
@@ -381,7 +379,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       onClick={() => setRankingPeriod(index)}
                       className={`ks-focus cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
                     >
-                      <span className="min-[1200px]:hidden">{period === "All Time" ? "All" : period}</span>
+                      <span className="min-[1200px]:hidden">{period === "Sepanjang waktu" ? "Semua" : period}</span>
                       <span className="hidden min-[1200px]:inline">{period}</span>
                     </button>
                   ))}
@@ -390,7 +388,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <div className="min-[470px]:hidden">
                 <h2 className="mb-3 text-2xl font-black tracking-tight">Populer</h2>
                 <div className="grid h-9 w-full grid-cols-3 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
-                  {(["Weekly", "Monthly", "All"] as const).map((period, index) => (
+                  {(["Mingguan", "Bulanan", "Semua"] as const).map((period, index) => (
                     <button
                       key={period}
                       type="button"
@@ -437,7 +435,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           </span>
                           {meta.genres && meta.genres.length > 0 && (
                             <p className="mt-1 line-clamp-1 text-[12px] leading-tight text-[#888]">
-                              <span>Genres: </span>
+                              <span>Genre: </span>
                               <span className="font-semibold text-white/80">
                                 {meta.genres.slice(0, 3).map((g) => g.title ?? g.name).join(", ")}
                               </span>

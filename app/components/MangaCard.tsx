@@ -7,6 +7,7 @@ interface MangaCardProps {
   latestChapter?: string;
   type?: string;
   compact?: boolean;
+  eager?: boolean;
 }
 
 export default function MangaCard({
@@ -16,6 +17,7 @@ export default function MangaCard({
   latestChapter,
   type,
   compact = false,
+  eager = false,
 }: MangaCardProps) {
   const chapterLabel = latestChapter
     ? latestChapter.replace(/^[a-z0-9-]+-chapter-/i, "Ch. ").replace(/^chapter-/i, "Ch. ")
@@ -27,12 +29,7 @@ export default function MangaCard({
         to={`/manga/${slug}`}
         className="ks-focus group flex items-center gap-3 rounded-lg p-1.5 transition hover:bg-hover"
       >
-        <img
-          src={cover ?? "/favicon.svg"}
-          alt={`${title} cover`}
-          className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] object-cover"
-          loading="lazy"
-        />
+        {cover ? <img src={cover} alt={`${title} cover`} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-elevated object-cover" loading={eager ? "eager" : "lazy"} /> : <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-purple/50 to-black text-lg font-black text-white/85" aria-hidden="true">{initials(title)}</span>}
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-1 text-sm font-semibold text-white transition group-hover:text-purple-soft">
             {title}
@@ -53,12 +50,14 @@ export default function MangaCard({
           <img
             src={cover}
             alt={`${title} cover`}
-            className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.06]"
-            loading="lazy"
+            width={300} height={400}
+            className="h-full w-full animate-pulse bg-elevated object-cover object-top transition duration-500 group-hover:scale-[1.06]"
+            loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined}
           />
         ) : (
-          <div className="flex h-full items-end bg-gradient-to-br from-purple/25 via-surface to-black p-3">
-            <span className="line-clamp-3 text-base font-bold leading-tight text-white/80">{title}</span>
+          <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple/40 via-surface to-black p-3" aria-hidden="true">
+            <span className="text-4xl font-black tracking-tight text-white/90">{initials(title)}</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span>
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 to-transparent" />
@@ -74,7 +73,7 @@ export default function MangaCard({
         )}
       </div>
       <div className="px-0.5 pt-3">
-        <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-white/90 transition group-hover:text-purple-soft">
+        <h3 className="line-clamp-2 h-10 text-sm font-semibold leading-5 text-white/90 transition group-hover:text-purple-soft">
           {title}
         </h3>
       </div>
@@ -82,14 +81,17 @@ export default function MangaCard({
   );
 }
 
+export function initials(title: string): string {
+  return title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "K";
+}
 export function getCover(chapters: unknown): string | undefined {
   if (!Array.isArray(chapters)) return undefined;
   for (const item of chapters) {
     if (typeof item !== "object" || item === null) continue;
     const obj = item as Record<string, unknown>;
-    for (const key of ["cover", "coverImage", "coverPortrait", "thumbnail", "image"]) {
+    for (const key of ["cover", "coverImage", "coverPortrait", "thumbnail", "image", "poster", "coverUrl"]) {
       const value = obj[key];
-      if (typeof value === "string" && value.length > 0) return value;
+      if (typeof value === "string" && value.startsWith("http")) return value;
     }
   }
   return undefined;

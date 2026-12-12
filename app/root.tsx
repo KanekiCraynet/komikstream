@@ -41,7 +41,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -79,9 +79,9 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
               <summary className="ks-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>
-              <nav className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Mobile navigation">
-                <MobileNavLink to="/">Home</MobileNavLink>
-                <MobileNavLink to="/manga">Browse</MobileNavLink>
+              <nav className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
+                <MobileNavLink to="/">Beranda</MobileNavLink>
+                <MobileNavLink to="/manga">Katalog</MobileNavLink>
                 <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-white/40">Genre</div>
                 {genres.map((genre) => (
                   <MobileNavLink key={genre.slug} to={`/manga?genre=${genre.slug}`}>{genre.name}</MobileNavLink>
@@ -89,14 +89,14 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
               </nav>
             </details>
 
-            <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="KomikStream home">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple to-[#5b21b6] shadow-[0_8px_20px_rgb(139_61_255/0.4)]"><img src="/favicon.svg" alt="" width="24" height="24" className="h-6 w-6" /></span>
+            <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="Beranda KomikStream">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple to-[#5b21b6] text-lg font-black text-white shadow-[0_8px_20px_rgb(139_61_255/0.4)]" aria-hidden="true">K</span>
               <span className="hidden text-lg font-black tracking-tight sm:inline">Komik<span className="text-purple-soft">Stream</span></span>
             </Link>
 
-            <nav className="hidden h-full items-center text-sm md:flex" aria-label="Primary navigation">
-              <NavLink to="/">Home</NavLink>
-              <NavLink to="/manga">Browse</NavLink>
+            <nav className="hidden h-full items-center text-sm md:flex" aria-label="Navigasi utama">
+              <NavLink to="/">Beranda</NavLink>
+              <NavLink to="/manga">Katalog</NavLink>
               <details className="group relative h-full">
                 <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-medium text-white/70 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre">
                   Genre

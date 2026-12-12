@@ -28,7 +28,9 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
 export type GenreItem = { name: string; slug: string };
 
 /** Comic types are not genres. */
-const COMIC_TYPES = new Set(["manhwa", "manga", "manhua"]);
+const COMIC_TYPES = new Set(["manhwa", "manga", "manhua", "latest", "update", "new"]);
+const GENRE_ALIASES: Record<string,string> = { supranatural: "Supernatural", supernatural: "Supernatural" };
+const normGenre = (n: string) => GENRE_ALIASES[n.trim().toLowerCase()] ?? n.trim();
 
 /** Genre may be an array of {name,slug} objects, a plain string (e.g. "Action"),
  *  or nested under metadata[0].genres. Collect and dedupe any shape. */
@@ -37,14 +39,14 @@ export function extractGenres(raw: unknown): GenreItem[] {
   const seen = new Map<string, string>();
   const walk = (value: unknown) => {
     if (typeof value === "string" && value.trim()) {
-      const name = value.trim();
+      const name = normGenre(value);
       if (!COMIC_TYPES.has(name.toLowerCase()) && !seen.has(name)) seen.set(name, name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
     } else if (Array.isArray(value)) {
       for (const item of value) walk(item);
     } else if (value && typeof value === "object") {
       const obj = value as Record<string, unknown>;
       const add = (name: string, slug?: unknown) => {
-        const n = name.trim();
+        const n = normGenre(name);
         if (!n || COMIC_TYPES.has(n.toLowerCase())) return;
         if (seen.has(n)) return;
         seen.set(n, typeof slug === "string" && slug ? slug : n.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
@@ -74,4 +76,14 @@ export function getLatestChapterSlug(raw: unknown): string | undefined {
   return ((item as Record<string, unknown>).slug ??
     (item as Record<string, unknown>).chapterId ??
     (item as Record<string, unknown>).chapter) as string | undefined;
+}
+
+/** Metadata may live in chapters[0] or genres[0]; merge both, chapters wins. */
+export function mergeMetadata(chapters: unknown, genres?: unknown): MangaMetadata {
+  return { ...parseMangaMetadata(genres), ...parseMangaMetadata(chapters) };
+}
+/** Chapter list from metadata JSON (fallback when KomikChapter rows absent). */
+export function metadataChapters(chapters: unknown, genres?: unknown): SankaChapter[] {
+  const list = mergeMetadata(chapters, genres).chapters;
+  return Array.isArray(list) ? list.filter((c) => c && typeof c.slug === "string") : [];
 }

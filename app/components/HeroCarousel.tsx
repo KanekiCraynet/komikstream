@@ -52,7 +52,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-ink to-transparent" />
 
-      <div className="ks-container pb-8 pt-10 sm:pt-14">
+      <div className="ks-container pb-8 pt-10 sm:pt-14"><div className="mx-auto max-w-5xl">
         <div key={active.id} className="ks-fade-up flex items-end gap-6 sm:gap-10">
           <Link
             to={active.href}
@@ -67,15 +67,13 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 loading="eager"
               />
             ) : (
-              <div className="flex aspect-[3/4] items-end bg-gradient-to-br from-purple/40 to-black p-4 text-lg font-black">
-                {active.title}
-              </div>
+              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple/40 to-black" aria-hidden="true"><span className="text-4xl font-black text-white/90">{active.title.split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join("")}</span></div>
             )}
           </Link>
 
           <div className="min-w-0 max-w-2xl pb-1">
             <p className="ks-eyebrow">Unggulan minggu ini</p>
-            <h1 className="mt-3 text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 line-clamp-2 min-h-[2.1em] text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
               {active.title}
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/70">
@@ -134,7 +132,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             </button>
           ))}
         </div>
-      </div>
+      </div></div>
     </section>
   );
 }

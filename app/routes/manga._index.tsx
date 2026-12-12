@@ -93,21 +93,22 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         <span className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-bold text-white/60">{total} judul</span>
       </div>
       {genres.length > 0 && (
-        <nav className="mb-8 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Filter genre">
+        <div className="relative mb-8"><nav className="flex gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Filter genre">
           <Link to="/manga" aria-current={!genreSlug ? "page" : undefined} className={`ks-focus shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${!genreSlug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>Semua</Link>
           {genres.map((genre) => (
             <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} aria-current={genreSlug === genre.slug ? "page" : undefined} className={`ks-focus shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${genreSlug === genre.slug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>{genre.name}</Link>
           ))}
-        </nav>
+        </nav><span className="pointer-events-none absolute inset-y-0 right-0 flex items-center bg-gradient-to-l from-ink to-transparent pl-8 text-white/50" aria-hidden="true">›</span></div>
       )}
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <MangaCard
             key={item.id}
             slug={item.slug}
             title={item.title}
             cover={getCover(item.chapters)}
             latestChapter={getLatestChapter(item.chapters) ?? item.komikChapters[0]?.chapterId}
+            eager={index < 6}
           />
         ))}
       </div>
