@@ -14,6 +14,8 @@ export async function loader() {
     health.checks.database = "disconnected";
     const code = (error as { code?: unknown })?.code;
     errorCode = typeof code === "string" ? code : error?.constructor?.name;
+    const meta = (error as { meta?: { message?: unknown } })?.meta;
+    if (typeof meta?.message === "string") errorCode += ": " + meta.message.slice(0, 200);
     console.error("health: database check failed", errorCode);
   }
 
