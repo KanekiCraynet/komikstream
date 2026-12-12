@@ -5,7 +5,7 @@ import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
 import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
-import { assignChapterNumbers, chapterLabel, formatRating } from "~/lib/chapter-label";
+import { assignChapterNumbers, chapterLabel, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 
@@ -68,9 +68,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     ? [{ ...(raw[0] as Record<string, unknown>), chapters: metaSlice }]
     : raw;
   return data({ manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
-    chapters, totalChapters, chpage: page, chpageCount: filteredPageCount, chq,
-    latestChapter: numbered[0]?.slug ?? latest?.chapterId ?? null,
-    firstChapterId: numbered.at(-1)?.slug ?? oldest?.chapterId ?? null }, { headers: publicCacheHeaders(request) });
+    chapters: chapters.filter((c) => isCanonicalChapterId(c.chapterId)),
+    totalChapters, chpage: page, chpageCount: filteredPageCount, chq,
+    latestChapter: numbered[0]?.slug ?? (isCanonicalChapterId(latest?.chapterId) ? latest!.chapterId : null),
+    firstChapterId: numbered.at(-1)?.slug ?? (isCanonicalChapterId(oldest?.chapterId) ? oldest!.chapterId : null) }, { headers: publicCacheHeaders(request) });
 }
 
 export function meta({ data }: Route.MetaArgs) {

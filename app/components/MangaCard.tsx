@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { chapterLabelShort, formatRating, imgProxy } from "~/lib/chapter-label";
+import { chapterLabelShort, formatRating, imgProxy, isCanonicalChapterId } from "~/lib/chapter-label";
 
 interface MangaCardProps {
   slug: string;
@@ -30,7 +30,7 @@ export default function MangaCard({
   compact = false,
   eager = false,
 }: MangaCardProps) {
-  const chapterLabel = latestChapterLabel ?? (latestChapter ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
+  const chapterLabel = latestChapterLabel ?? (isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
   const latestNum = chapterLabel?.match(/Ch\.\s*([\d.]+)/)?.[1];
   // Count shown only when it agrees with the latest number (559 rows vs
   // Ch. 556 read as a bug); otherwise latest label alone is the truth.
@@ -125,5 +125,5 @@ export function getLatestChapter(chapters: unknown): string | undefined {
   const list = Array.isArray(head?.chapters) ? head.chapters : [];
   const first = list[0] as Record<string, unknown> | undefined;
   const value = first?.slug ?? first?.chapterId ?? head?.chapterId ?? head?.latestChapter;
-  return typeof value === "string" && value.length > 0 ? value : undefined;
+  return isCanonicalChapterId(value as string) ? (value as string) : undefined;
 }

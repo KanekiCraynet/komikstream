@@ -1,4 +1,4 @@
-import { data } from "react-router";
+import { data, redirect } from "react-router";
 import type { Route } from "./+types/chapter.$chapterId";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import MangaReader from "~/components/MangaReader";
@@ -7,8 +7,8 @@ import { getCurrentUserId } from "~/lib/auth.server";
 import { fetchChapterAnywhere, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
-import { metadataChapters } from "~/lib/manga-types";
-import { assignChapterNumbers, chapterLabel } from "~/lib/chapter-label";
+import { latestChapterMeta, metadataChapters } from "~/lib/manga-types";
+import { assignChapterNumbers, canonicalLatestChapterId, chapterLabel, isCanonicalChapterId, isUuidChapterId } from "~/lib/chapter-label";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 
 /** Prev/next in reading order from the metadata chapter list (newest-first,
@@ -32,6 +32,27 @@ const sankaAllowed = (args: Route.LoaderArgs) =>
   sankaLimiter.check(`${getClientIp(args.request)}:${args.params.chapterId}`).allowed;
 
 export async function loader(args: Route.LoaderArgs) {
+  // Legacy UUID chapterId (old scrape placeholder, no Sanka slug): resolve
+  // to the title's latest canonical chapter, else 404. Never render the
+  // UUID row itself (200 + empty reader) and never fetch Sanka with a UUID.
+  if (isUuidChapterId(args.params.chapterId)) {
+    const row = await prisma.komikChapter.findUnique({
+      where: { chapterId: args.params.chapterId },
+      include: { komik: { select: { id: true, chapters: true, genres: true } } },
+    });
+    if (!row) throw new Response("Not found", { status: 404 });
+    let target = latestChapterMeta(row.komik.chapters, row.komik.genres)?.slug;
+    if (!target) {
+      const rows = await prisma.komikChapter.findMany({
+        where: { komikId: row.komik.id }, select: { chapterId: true },
+      });
+      target = canonicalLatestChapterId(rows.map((r) => r.chapterId));
+    }
+    if (!target) throw new Response("Not found", { status: 404 });
+    throw redirect(`/${encodeURIComponent(target)}`, 301);
+  }
+  if (!isCanonicalChapterId(args.params.chapterId))
+    throw new Response("Not found", { status: 404 });
   const chapter = await prisma.komikChapter.findUnique({
     where: { chapterId: args.params.chapterId },
     include: { komik: { select: { slug: true, title: true, chapters: true, genres: true } } },
@@ -101,7 +122,7 @@ export async function loader(args: Route.LoaderArgs) {
     const rows = await prisma.komikChapter.findMany({
       where: { komikId: chapter.komikId }, select: { chapterId: true },
     });
-    const list = assignChapterNumbers(rows.map((r) => ({ slug: r.chapterId })))
+    const list = assignChapterNumbers(rows.filter((r) => isCanonicalChapterId(r.chapterId)).map((r) => ({ slug: r.chapterId })))
       .sort((a, b) => b.number - a.number);
     const i = list.findIndex((c) => c.slug === chapter.chapterId);
     if (i >= 0) nav = { ...nav, prevChapter: list[i + 1]?.slug ?? null, nextChapter: list[i - 1]?.slug ?? null };

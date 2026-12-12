@@ -5,6 +5,7 @@
 // chapter images stay lazy (reader fetches + caches on first view).
 import { parseImages } from "./manga.server.ts";
 import { mergeMetadata, type MangaMetadata, type SankaChapter } from "./manga-types.ts";
+import { isCanonicalChapterId, isUuidChapterId } from "./chapter-label.ts";
 
 export type SyncDb = {
   komik: {
@@ -14,6 +15,8 @@ export type SyncDb = {
   komikChapter: {
     upsert(args: unknown): Promise<unknown>;
     createMany?(args: unknown): Promise<unknown>;
+    findMany?(args: unknown): Promise<{ id: string; chapterId: string; images?: unknown }[]>;
+    deleteMany?(args: unknown): Promise<unknown>;
   };
 };
 
@@ -32,7 +35,7 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
   if (b.success === false) return null;
   const chaptersOf = (raw: unknown): SankaChapter[] =>
     Array.isArray(raw)
-      ? raw.filter((c: any) => c && typeof c.slug === "string" && c.slug)
+      ? raw.filter((c: any) => c && isCanonicalChapterId(c.slug))
           .map((c: any) => ({ title: str(c.title) ?? "", slug: c.slug, date: str(c.date) ?? str(c.releaseTime) }))
       : [];
   if (source === "bacakomik") {
@@ -138,7 +141,7 @@ export async function syncCatalog(
     take: opts.slug ? 1 : limit,
     select: { id: true, slug: true, title: true, genres: true, chapters: true },
   });
-  const result = { scanned: rows.length, synced: 0, chapters: 0, failed: [] as string[] };
+  const result = { scanned: rows.length, synced: 0, chapters: 0, uuidRemoved: 0, uuidKept: 0, failed: [] as string[] };
   for (const row of rows) {
     let detail: SyncDetail | null = null;
     for (const cand of slugCandidates(row.slug, row.title)) {
@@ -187,6 +190,28 @@ export async function syncCatalog(
     } else {
       for (const data of chapterRows)
         await db.komikChapter.upsert({ where: { chapterId: data.chapterId }, create: data, update: {} });
+    }
+    // Canonical rows now replace legacy UUID placeholder rows for this
+    // title. Delete only imageless placeholders; an image-bearing UUID
+    // row is kept (its chapter number is unknown, deleting could lose
+    // cached pages) and reported via uuidKept for manual mapping. The
+    // reader route 301s its URL to the latest canonical chapter anyway.
+    if (db.komikChapter.findMany && db.komikChapter.deleteMany) {
+      const existing = await db.komikChapter.findMany({
+        where: { komikId: row.id }, select: { id: true, chapterId: true },
+      });
+      const uuidIds = existing.filter((r) => isUuidChapterId(r.chapterId)).map((r) => r.id);
+      if (uuidIds.length) {
+        const uuidRows = await db.komikChapter.findMany({
+          where: { id: { in: uuidIds } }, select: { id: true, chapterId: true, images: true },
+        });
+        const removable = uuidRows.filter((r) => !parseImages(r.images).length);
+        if (removable.length)
+          await db.komikChapter.deleteMany({ where: { id: { in: removable.map((r) => r.id) } } });
+        result.uuidRemoved += removable.length;
+        result.uuidKept += uuidRows.length - removable.length;
+        log(`uuid-cleanup ${row.slug} removed=${removable.length} kept=${uuidRows.length - removable.length}`);
+      }
     }
     result.chapters += chapterRows.length;
     result.synced++;

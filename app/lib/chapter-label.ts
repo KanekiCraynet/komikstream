@@ -1,6 +1,18 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CUID = /^c[a-z0-9]{20,}$/i;
 
+/** Legacy placeholder chapterId: old scrape stored the manga UUID as the
+ *  chapterId (100 such rows live 2026-12-12). Sanka canonical chapterIds
+ *  are slugs: `<source-manga-slug>-chapter-<n>` (source slug may carry a
+ *  numeric prefix, e.g. `643859-academys-genius-swordmaster-chapter-166`),
+ *  served at /comic/<source>/chapter/<chapterId>. Never link/fetch UUIDs. */
+export const isUuidChapterId = (s?: string | null): boolean =>
+  typeof s === "string" && UUID.test(s.trim());
+
+export const isCanonicalChapterId = (s?: string | null): boolean =>
+  typeof s === "string" && /^[a-z0-9][a-z0-9._-]*$/i.test(s.trim()) &&
+  !UUID.test(s.trim()) && !CUID.test(s.trim());
+
 /** Chapter number from title/slug, trying every candidate (a bare title
  *  like "Wind Breaker" must not hide the number in its slug). */
 export function chapterNumber(raw?: string | (string | null | undefined)[] | null): number | null {
@@ -61,6 +73,12 @@ export function latestChapter<T extends { slug: string; title?: string }>(
   const numbered = assignChapterNumbers(list);
   return numbered.reduce<NumberedChapter<T> | undefined>(
     (best, c) => (!best || c.number > best.number ? c : best), undefined);
+}
+
+/** Latest canonical chapterId from DB rows, ignoring UUID placeholders.
+ *  Resolution target for legacy /<uuid> chapter URLs. */
+export function canonicalLatestChapterId(ids: string[]): string | undefined {
+  return latestChapter(ids.filter(isCanonicalChapterId).map((slug) => ({ slug })))?.slug;
 }
 
 /** Rating always one decimal ("9" -> "9.0", "8.75" -> "8.8"). */

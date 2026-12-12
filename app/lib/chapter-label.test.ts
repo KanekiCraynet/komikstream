@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, latestChapter } from "./chapter-label";
+import { assignChapterNumbers, canonicalLatestChapterId, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId, isUuidChapterId, latestChapter } from "./chapter-label";
 
 describe("chapterLabel", () => {
   it("parses slug chapter number", () => {
@@ -31,5 +31,23 @@ describe("chapter numbering", () => {
     expect(formatRating("9")).toBe("9.0");
     expect(formatRating("8.75")).toBe("8.8");
     expect(formatRating("-")).toBeUndefined();
+  });
+});
+
+describe("canonical chapter ids", () => {
+  const uuid = "a6811f46-ed2a-4879-ac91-825a988d54d2";
+  it("UUID placeholder is not canonical (Sanka slug is <slug>-chapter-<n>)", () => {
+    expect(isUuidChapterId(uuid)).toBe(true);
+    expect(isCanonicalChapterId(uuid)).toBe(false);
+    expect(isCanonicalChapterId("wind-breaker-chapter-556")).toBe(true);
+    expect(isCanonicalChapterId("643859-academys-genius-swordmaster-chapter-166")).toBe(true);
+    expect(isCanonicalChapterId("clxyz1234567890abcdefghij")).toBe(false);
+    expect(isCanonicalChapterId("")).toBe(false);
+    expect(isCanonicalChapterId(undefined)).toBe(false);
+  });
+  it("resolution target = latest canonical, UUID rows ignored", () => {
+    expect(canonicalLatestChapterId([uuid, "x-chapter-2", "x-chapter-10"])).toBe("x-chapter-10");
+    expect(canonicalLatestChapterId([uuid])).toBeUndefined();
+    expect(canonicalLatestChapterId([])).toBeUndefined();
   });
 });

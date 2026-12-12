@@ -11,7 +11,7 @@ import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
-import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating } from "~/lib/chapter-label";
+import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
 
 export const meta: Route.MetaFunction = () =>
@@ -165,7 +165,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 const labelChapter = (id: string) => chapterLabelShort(id);
 function chSlug(item: { komikChapters: { chapterId: string }[] }): string | undefined {
-  return item.komikChapters[0]?.chapterId;
+  const id = item.komikChapters[0]?.chapterId;
+  return isCanonicalChapterId(id) ? id : undefined;
 }
 /** Five-star row used by the trending cards. Generic star glyph, no external asset. */
 function Stars() {

@@ -1,4 +1,4 @@
-import { chapterLabelShort, formatRating, latestChapter } from "./chapter-label";
+import { chapterLabelShort, formatRating, isCanonicalChapterId, latestChapter } from "./chapter-label";
 
 export type SankaChapter = {
   title?: string;
@@ -115,9 +115,10 @@ export function getLatestChapterSlug(raw: unknown): string | undefined {
   if (!Array.isArray(raw) || raw.length === 0) return undefined;
   const item = raw[0];
   if (typeof item !== "object" || item === null) return undefined;
-  return ((item as Record<string, unknown>).slug ??
+  const value = ((item as Record<string, unknown>).slug ??
     (item as Record<string, unknown>).chapterId ??
     (item as Record<string, unknown>).chapter) as string | undefined;
+  return isCanonicalChapterId(value) ? value : undefined;
 }
 
 /** Metadata may live in chapters[0] or genres[0]; merge both, chapters wins. */
@@ -131,7 +132,7 @@ export function mergeMetadata(chapters: unknown, genres?: unknown): MangaMetadat
 /** Chapter list from metadata JSON (fallback when KomikChapter rows absent). */
 export function metadataChapters(chapters: unknown, genres?: unknown): SankaChapter[] {
   const list = mergeMetadata(chapters, genres).chapters;
-  return Array.isArray(list) ? list.filter((c) => c && typeof c.slug === "string") : [];
+  return Array.isArray(list) ? list.filter((c) => c && isCanonicalChapterId(c.slug)) : [];
 }
 
 /** Trim metadata JSON before it is serialized to the client. The raw
@@ -147,7 +148,10 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
     : typeof head.alternativeTitle === "string" ? head.alternativeTitle : undefined);
   if (alt) head.otherTitle = alt; else delete head.otherTitle;
   delete head.alternativeTitle;
-  if (Array.isArray(head.chapters)) head.chapters = head.chapters.slice(0, keepChapters);
+  if (Array.isArray(head.chapters))
+    head.chapters = head.chapters
+      .filter((c: any) => c && isCanonicalChapterId(c.slug))
+      .slice(0, keepChapters);
   return [head];
 }
 

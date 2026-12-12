@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractGenres, mergeMetadata, slimMetadata } from "./manga-types";
+import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "./manga-types";
 
 describe("extractGenres", () => {
   it("dedupes and sorts {name,slug} objects", () => {
@@ -80,5 +80,15 @@ describe("slimMetadata stored path", () => {
     const out = slimMetadata([{ synopsis: "Baca komik Wind Breaker bahasa Indonesia yang dibuat oleh Jo Yong Seok ini bercerita tentang Jay.", otherTitle: "Ветролом / Wind Breaker / 윈드 브레이커", chapters: [] }]) as any[];
     expect(out[0].synopsis).toBe("Jay.");
     expect(out[0].otherTitle).toBe("Wind Breaker");
+  });
+});
+
+describe("metadataChapters UUID placeholders", () => {
+  it("drops UUID chapter slugs, keeps canonical", () => {
+    const chapters = [{ chapters: [
+      { slug: "a6811f46-ed2a-4879-ac91-825a988d54d2" },
+      { slug: "x-chapter-3" },
+    ]}];
+    expect(metadataChapters(chapters).map((c) => c.slug)).toEqual(["x-chapter-3"]);
   });
 });

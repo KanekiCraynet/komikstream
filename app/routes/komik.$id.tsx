@@ -1,6 +1,7 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/komik.$id";
 import { prisma } from "~/lib/db.server";
+import { isUuidChapterId } from "~/lib/chapter-label";
 
 /**
  * Legacy resolver: /komik/:id where id may be a chapterId, komik id, or slug
@@ -20,5 +21,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     where: { OR: [{ id }, { slug: id }] },
     select: { slug: true },
   });
-  throw redirect(manga ? `/manga/${encodeURIComponent(manga.slug)}` : "/manga");
+  if (manga) throw redirect(`/manga/${encodeURIComponent(manga.slug)}`, 301);
+  // Unknown UUID = dead legacy chapter link, not a catalog visit.
+  if (isUuidChapterId(id)) throw new Response("Not found", { status: 404 });
+  throw redirect("/manga");
 }
