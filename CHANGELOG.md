@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.40.3] - 2026-12-12
+
+### Bug Fixes
+- fix: slugify UUID slugs, restore chapters, security headers and rate limits (95f3b4c)
+
+
 ## [0.40.2] - 2026-12-12
 
 ### Bug Fixes
