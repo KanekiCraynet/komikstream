@@ -115,7 +115,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               status={meta.status}
               chapterCount={item.metaChapterCount || item._count.komikChapters || undefined}
               genres={extractGenres(item.genres).map((g) => g.name)}
-              eager={index < 6}
+              eager={index < 12}
             />
           );
         })}

@@ -4,14 +4,15 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 /**
  * Horizontal drag rail for compact cover cards.
  * Options mirror the reference implementation: start-aligned, no loop,
- * trimSnaps so the last card never parks in dead space, dragFree for momentum.
+ * trimSnaps so the last card never parks in dead space. Snapping (no
+ * dragFree) so the rail never rests with a sliver of the next card showing.
  */
 export default function TrendingRail({ children }: { children: ReactNode }) {
   const [emblaRef, embla] = useEmblaCarousel({
     loop: false,
     align: "start",
     containScroll: "trimSnaps",
-    dragFree: true,
+    dragFree: false,
   });
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);

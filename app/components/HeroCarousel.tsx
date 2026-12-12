@@ -90,9 +90,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 {active.status && <span>{active.status}</span>}
             </div>
             <p className="mt-3 line-clamp-3 max-w-3xl text-sm leading-6 text-white/65 sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
-              {active.synopsis
-                ? (active.synopsis.length > 240 ? `${active.synopsis.slice(0, 240).replace(/\s+\S*$/, "")}…` : active.synopsis)
-                : "Sinopsis belum tersedia untuk judul ini."}
+              {active.synopsis || "Sinopsis belum tersedia untuk judul ini."}
             </p>
             {!!active.genres?.length && (
               <div className="mt-4 flex flex-wrap gap-1.5">
