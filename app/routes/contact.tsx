@@ -2,27 +2,23 @@ import { data } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/contact";
 import { seoMeta } from "~/lib/seo";
+import InfoPage from "~/components/InfoPage";
+
 export function meta() {
   return seoMeta({ title: "Kontak — KuroManga", description: "Hubungi KuroManga untuk pertanyaan, laporan konten, dan permintaan penghapusan.", path: "/contact" });
 }
 
 export default function ContactPage() {
   return (
-    <main className="max-w-3xl mx-auto p-4 prose prose-invert">
-      <h1>Contact &amp; Abuse</h1>
+    <InfoPage title="Kontak">
+      <p>Ada pertanyaan, laporan, atau permintaan penghapusan konten? Hubungi kami lewat email berikut:</p>
       <ul>
-        <li>
-          <strong>DMCA / Copyright:</strong> dmca@komikstream.space
-        </li>
-        <li>
-          <strong>Abuse / Policy violation:</strong> abuse@komikstream.space
-        </li>
-        <li>
-          <strong>General / Support:</strong> support@komikstream.space
-        </li>
+        <li><strong>DMCA / hak cipta:</strong> <a href="mailto:dmca@kuromanga.id">dmca@kuromanga.id</a></li>
+        <li><strong>Laporan penyalahgunaan:</strong> <a href="mailto:abuse@kuromanga.id">abuse@kuromanga.id</a></li>
+        <li><strong>Umum / bantuan:</strong> <a href="mailto:support@kuromanga.id">support@kuromanga.id</a></li>
       </ul>
-      <p>We aim to respond within 48 hours on business days.</p>
-    </main>
+      <p>Kami berusaha membalas dalam 48 jam pada hari kerja.</p>
+    </InfoPage>
   );
 }
 

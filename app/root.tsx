@@ -90,6 +90,15 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
   const [genreOpen, setGenreOpen] = useState(false);
   // <details> survives client navigation; close both menus on route change.
   useEffect(() => { setMenuOpen(false); setGenreOpen(false); }, [location.pathname, location.search]);
+  // Escape closes the genre dropdown / mobile menu (search has its own).
+  useEffect(() => {
+    if (!genreOpen && !menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setGenreOpen(false); setMenuOpen(false); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [genreOpen, menuOpen]);
   const loading = navigation.state !== "idle";
   return (
     <div className="flex min-h-screen flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
@@ -119,7 +128,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
               <NavLink to="/">Beranda</NavLink>
               <NavLink to="/manga">Katalog</NavLink>
               <details className="group relative h-full" open={genreOpen} onToggle={(e) => setGenreOpen(e.currentTarget.open)}>
-                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-white/85 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre">
+                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-white/85 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre" aria-expanded={genreOpen}>
                   Genre
                   <svg className="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" /></svg>
                 </summary>

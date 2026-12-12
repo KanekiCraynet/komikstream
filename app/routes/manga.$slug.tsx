@@ -4,6 +4,7 @@ import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
+import BookmarkButton from "~/components/BookmarkButton";
 import { extractGenres, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";
 import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
@@ -172,7 +173,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             </dl>
             <div className="mt-7 flex flex-wrap gap-3">
               {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
-              <Link to="/bookmark" className="ks-focus ks-btn-ghost">Bookmark</Link>
+              <BookmarkButton slug={manga.slug} title={manga.title} cover={cover} chapterLabel={latestSlug ? chapterLabel(latestSlug) : undefined} variant="detail" />
             </div>
             </div>
           </div>

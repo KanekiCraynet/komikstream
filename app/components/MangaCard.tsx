@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { chapterLabelShort, formatRating, imgProxy, isCanonicalChapterId } from "~/lib/chapter-label";
+import BookmarkButton from "~/components/BookmarkButton";
 
 interface MangaCardProps {
   slug: string;
@@ -101,11 +102,7 @@ export default function MangaCard({
         </p>
       <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{genres?.length ? genres.slice(0, 3).join(" · ") : "\u00a0"}</p>
       <div className="h-3 shrink-0" aria-hidden="true" />
-      <Link to="/bookmark" aria-label={`Bookmark ${title}`}
-        className="ks-focus mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-elevated text-[13px] font-semibold text-white/85 transition hover:border-purple hover:bg-purple hover:text-white">
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z" /></svg>
-        Bookmark
-      </Link>
+      <BookmarkButton slug={slug} title={title} cover={cover} chapterLabel={chapterLabel} />
     </article>
   );
 }

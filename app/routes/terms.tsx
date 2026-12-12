@@ -1,48 +1,42 @@
-import { data } from "react-router";
+import { data, Link } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/terms";
 import { seoMeta } from "~/lib/seo";
+import InfoPage from "~/components/InfoPage";
+
 export function meta() {
   return seoMeta({ title: "Ketentuan Layanan — KuroManga", description: "Ketentuan layanan KuroManga untuk penggunaan situs dan konten.", path: "/terms" });
 }
 
 export default function TermsPage() {
   return (
-    <main className="max-w-3xl mx-auto p-4 prose prose-invert">
-      <h1>Terms of Service</h1>
-      <p>By using KuroManga, you agree to these terms.</p>
-      <h2>Use</h2>
+    <InfoPage title="Ketentuan Layanan">
+      <p>Dengan menggunakan KuroManga, kamu menyetujui ketentuan berikut.</p>
+      <h2>Penggunaan</h2>
       <ul>
-        <li>Content is for personal, non-commercial use only.</li>
-        <li>You must not scrape, republish, or redistribute content.</li>
-        <li>
-          Account registration is optional; you are responsible for account
-          security.
-        </li>
+        <li>Konten hanya untuk penggunaan pribadi dan nonkomersial.</li>
+        <li>Kamu tidak boleh mengambil (scraping), menerbitkan ulang, atau menyebarluaskan konten.</li>
+        <li>Pendaftaran akun bersifat opsional; kamu bertanggung jawab atas keamanan akunmu.</li>
       </ul>
-      <h2>Content</h2>
+      <h2>Konten</h2>
       <ul>
-        <li>
-          KuroManga aggregates publicly available content from third-party
-          sources.
-        </li>
-        <li>We do not host any copyrighted content on our servers.</li>
-        <li>Trademarks belong to their respective owners.</li>
+        <li>KuroManga mengumpulkan konten yang tersedia untuk publik dari sumber pihak ketiga.</li>
+        <li>Kami tidak menyimpan konten berhak cipta di server kami.</li>
+        <li>Merek dagang adalah milik pemiliknya masing-masing.</li>
       </ul>
-      <h2>Limitation of Liability</h2>
+      <h2>Batasan Tanggung Jawab</h2>
       <p>
-        Service provided &quot;as is&quot;. We are not liable for damages from
-        use or inability to use the service.
+        Layanan disediakan &quot;apa adanya&quot;. Kami tidak bertanggung jawab atas kerugian yang timbul dari penggunaan atau ketidakmampuan menggunakan layanan.
       </p>
-      <h2>Changes</h2>
+      <h2>Perubahan</h2>
       <p>
-        Terms may change; continued use after changes constitutes acceptance.
+        Ketentuan dapat berubah; penggunaan yang berlanjut setelah perubahan berarti kamu menerima ketentuan yang baru.
       </p>
-      <h2>Contact</h2>
+      <h2>Kontak</h2>
       <p>
-        Questions: <a href="/contact">contact page</a>.
+        Ada pertanyaan? Lihat <Link to="/contact">halaman kontak</Link> atau email ke <a href="mailto:support@kuromanga.id">support@kuromanga.id</a>.
       </p>
-    </main>
+    </InfoPage>
   );
 }
 
