@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.45.2] - 2026-12-12
+
+### Bug Fixes
+- fix(qc): eager covers, trending snap, hero ellipsis (111007f)
+
+
 ## [0.45.1] - 2026-12-12
 
 ### Bug Fixes
