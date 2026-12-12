@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.40.1] - 2026-12-12
+
+### Bug Fixes
+- fix(ui): covers, populer fallback, detail metadata, genre dedupe (10d4e16)
+
+
 ## [0.40.0] - 2026-12-12
 
 ### Features
