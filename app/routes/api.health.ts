@@ -16,6 +16,7 @@ export async function loader() {
     errorCode = typeof code === "string" ? code : error?.constructor?.name;
     const meta = (error as { meta?: { message?: unknown } })?.meta;
     if (typeof meta?.message === "string") errorCode += ": " + meta.message.slice(0, 200);
+    else if (error instanceof Error) errorCode += ": " + error.message.replace(/postgres[^\s]*/gi, "[redacted]").slice(0, 300);
     console.error("health: database check failed", errorCode);
   }
 
