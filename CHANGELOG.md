@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.38.4] - 2026-12-12
+
+### Bug Fixes
+- fix(health): also probe komik table (68aa944)
+
+### Other Changes
+- build: revert migrate deploy in build (failed, needs baseline check) (fc3b3bb)
+- build: run prisma migrate deploy on Netlify with DIRECT_URL (773837b)
+
+
 ## [0.38.3] - 2026-12-12
 
 ### Bug Fixes
