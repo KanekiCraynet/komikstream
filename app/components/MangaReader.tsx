@@ -11,6 +11,7 @@ type Mode = "vertical" | "horizontal" | "ltr" | "rtl";
  *  explicit error state with retry (never a silent broken image). */
 function ReaderPage({ url, index, chapterId, className }: { url: string; index: number; chapterId: string; className: string }) {
   const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 failed
+  const [loaded, setLoaded] = useState(false);
   const [nonce, setNonce] = useState(0);
   const primary = readerSrc(url);
   const alternate = primary === url ? imgProxy(url) : url;
@@ -23,9 +24,13 @@ function ReaderPage({ url, index, chapterId, className }: { url: string; index: 
     );
   }
   return (
-    <img referrerPolicy="no-referrer" key={nonce} src={stage === 0 ? primary : alternate}
-      alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`${className} bg-elevated object-contain`}
-      data-idx={index} loading={index < 3 ? "eager" : "lazy"} onError={() => setStage((s) => s + 1)} />
+    <div data-idx={index} className={`relative shrink-0 snap-center ${className.includes("w-full") ? "w-full" : ""} ${loaded ? "" : "aspect-[3/4] w-full max-w-3xl animate-pulse bg-elevated"}`} aria-busy={!loaded}>
+      {!loaded && <span className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">Memuat halaman {index + 1}…</span>}
+      <img referrerPolicy="no-referrer" key={nonce} src={stage === 0 ? primary : alternate}
+        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`${className} bg-elevated object-contain ${loaded ? "" : "opacity-0"}`}
+        loading={index < 3 ? "eager" : "lazy"} onLoad={() => setLoaded(true)}
+        onError={() => { setLoaded(false); setStage((s) => s + 1); }} />
+    </div>
   );
 }
 
@@ -183,7 +188,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
-            {([["vertical","Vertikal"],["horizontal","Horizontal"],["ltr","LTR"],["rtl","RTL"]] as const).map(([value,label]) => (
+            {([["vertical","Vertikal"],["horizontal","Horizontal"],["ltr","Kiri ke kanan"],["rtl","Kanan ke kiri"]] as const).map(([value,label]) => (
               <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>

@@ -96,6 +96,16 @@ export async function loader(args: Route.LoaderArgs) {
         .catch(() => undefined);
     }
   }
+  let nav = neighbours(chapter.komik.chapters, chapter.komik.genres, chapter.chapterId);
+  if (!nav.nextChapter && !nav.prevChapter) {
+    const rows = await prisma.komikChapter.findMany({
+      where: { komikId: chapter.komikId }, select: { chapterId: true },
+    });
+    const list = assignChapterNumbers(rows.map((r) => ({ slug: r.chapterId })))
+      .sort((a, b) => b.number - a.number);
+    const i = list.findIndex((c) => c.slug === chapter.chapterId);
+    if (i >= 0) nav = { ...nav, prevChapter: list[i + 1]?.slug ?? null, nextChapter: list[i - 1]?.slug ?? null };
+  }
   return data({
     chapterId: chapter.chapterId,
     images,
@@ -104,7 +114,7 @@ export async function loader(args: Route.LoaderArgs) {
     authenticated,
     mangaTitle: chapter.komik.title,
     detailHref: `/manga/${chapter.komik.slug}`,
-    ...neighbours(chapter.komik.chapters, chapter.komik.genres, chapter.chapterId),
+    ...nav,
   }, { headers: publicCacheHeaders(args.request) });
 }
 

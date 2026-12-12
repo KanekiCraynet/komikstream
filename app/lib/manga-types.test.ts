@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractGenres, mergeMetadata } from "./manga-types";
+import { extractGenres, mergeMetadata, slimMetadata } from "./manga-types";
 
 describe("extractGenres", () => {
   it("dedupes and sorts {name,slug} objects", () => {
@@ -72,5 +72,13 @@ describe("synopsis/alt cleanup", () => {
   });
   it("keeps latin alt titles only", () => {
     expect(latinAltTitle("Ветролом, Wind Breaker, 윈드 브레이커")).toBe("Wind Breaker");
+  });
+});
+
+describe("slimMetadata stored path", () => {
+  it("cleans template synopsis and alt titles in serialized head", () => {
+    const out = slimMetadata([{ synopsis: "Baca komik Wind Breaker bahasa Indonesia yang dibuat oleh Jo Yong Seok ini bercerita tentang Jay.", otherTitle: "Ветролом / Wind Breaker / 윈드 브레이커", chapters: [] }]) as any[];
+    expect(out[0].synopsis).toBe("Jay.");
+    expect(out[0].otherTitle).toBe("Wind Breaker");
   });
 });

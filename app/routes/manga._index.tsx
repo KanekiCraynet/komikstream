@@ -113,7 +113,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         <span className="rounded-full bg-purple px-3.5 py-1.5 text-xs font-bold text-white">{total} judul</span>
       </div>
       {genres.length > 0 && (
-        <div className="mb-6"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll /></div>
+        <div className="mb-6"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll fill /></div>
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((item, index) => {

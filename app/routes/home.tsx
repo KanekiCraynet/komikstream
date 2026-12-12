@@ -247,7 +247,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   const m = parseMangaMetadata(item.chapters);
                   const slug = item.topChapters[0]?.slug ?? chSlug(item);
                   return (
-                    <div key={item.id} className="w-[144px] flex-shrink-0 md:w-[150px]">
+                    <div key={item.id} className="w-[144px] flex-shrink-0 lg:w-[calc((100%-3rem)/5)]">
                       <Link
                         to={slug ? `/${slug}` : `/manga/${item.slug}`}
                         className="ks-focus group block cursor-pointer"

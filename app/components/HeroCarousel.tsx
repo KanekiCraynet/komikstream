@@ -94,6 +94,13 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 ? (active.synopsis.length > 240 ? `${active.synopsis.slice(0, 240).replace(/\s+\S*$/, "")}…` : active.synopsis)
                 : "Sinopsis belum tersedia untuk judul ini."}
             </p>
+            {!!active.genres?.length && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {active.genres.slice(0, 6).map((g) => (
+                  <span key={g} className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-xs font-semibold text-white/75">{g}</span>
+                ))}
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap gap-3">
               {active.chapterCount ? (
                 <Link to={active.href} className="ks-focus ks-btn-primary">
@@ -110,16 +117,6 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </Link>
             </div>
           </div>
-          <aside className="hidden w-64 shrink-0 self-center rounded-xl border border-border bg-surface/85 p-5 backdrop-blur lg:block" aria-label="Info unggulan">
-            <p className="ks-eyebrow">Info seri</p>
-            <dl className="mt-3 space-y-2.5 text-sm">
-              {active.status && <div className="flex justify-between gap-3"><dt className="text-faint">Status</dt><dd className="font-semibold">{active.status}</dd></div>}
-              {active.chapterLabel && <div className="flex justify-between gap-3"><dt className="text-faint">Terbaru</dt><dd className="font-semibold">{active.chapterLabel}</dd></div>}
-              {!!active.chapterCount && <div className="flex justify-between gap-3"><dt className="text-faint">Chapter</dt><dd className="font-semibold">{active.chapterCount}</dd></div>}
-            </dl>
-            {!!active.genres?.length && <div className="mt-4 flex flex-wrap gap-1.5">{active.genres.slice(0,6).map((g)=><span key={g} className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/75">{g}</span>)}</div>}
-            <Link to={active.detailHref} className="ks-focus ks-btn-ghost mt-5 w-full">Detail seri</Link>
-          </aside>
         </div>
 
         <div className="mt-8 flex gap-2.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Pilih unggulan">

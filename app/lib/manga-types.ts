@@ -27,9 +27,13 @@ export type MangaMetadata = {
  *  bernama Y ini bercerita tentang ..." -> the actual story text. */
 export function cleanSynopsis(raw?: string): string | undefined {
   if (!raw) return undefined;
-  const s = raw.trim()
-    .replace(/^(?:manga|manhwa|manhua|komik)\s+.+?\s+yang dibuat oleh (?:komikus|pengarang|author)(?:\s+bernama)?\s+.+?\s+ini bercerita tentang\s*/i, "")
-    .replace(/^(?:manga|manhwa|manhua|komik)\s+.+?\s+ini bercerita tentang\s*/i, "");
+  let s = raw.trim();
+  // Any scraper template that ends in "bercerita tentang" within the
+  // opening clause is boilerplate, whatever its exact wording
+  // ("Baca komik X bahasa Indonesia ...", "Manhwa X yang dibuat ...").
+  const marker = s.slice(0, 260).search(/\bbercerita tentang\s+/i);
+  if (marker > 0 && /^(?:baca\s+)?(?:manga|manhwa|manhua|komik)\b/i.test(s))
+    s = s.slice(marker).replace(/^bercerita tentang\s+/i, "");
   return s ? s[0].toUpperCase() + s.slice(1) : undefined;
 }
 
@@ -37,7 +41,7 @@ export function cleanSynopsis(raw?: string): string | undefined {
  *  names so the detail hero does not look like corrupted text. */
 export function latinAltTitle(raw?: string): string | undefined {
   if (!raw) return undefined;
-  const keep = raw.split(/[,;]/).map((t) => t.trim())
+  const keep = raw.split(/[,;|/\u2022\n]+/).map((t) => t.trim())
     .filter((t) => t && /^[\x20-\x7E\u00C0-\u024F]+$/.test(t) && /[a-z]/i.test(t))
     .slice(0, 2);
   return keep.length ? keep.join(", ") : undefined;
@@ -136,6 +140,13 @@ export function metadataChapters(chapters: unknown, genres?: unknown): SankaChap
 export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
   if (!Array.isArray(raw) || typeof raw[0] !== "object" || raw[0] === null) return raw;
   const head = { ...(raw[0] as Record<string, unknown>) };
+  if (typeof head.synopsis === "string") head.synopsis = cleanSynopsis(head.synopsis);
+  if (typeof head.description === "string") head.description = cleanSynopsis(head.description);
+  const alt = latinAltTitle(
+    typeof head.otherTitle === "string" ? head.otherTitle
+    : typeof head.alternativeTitle === "string" ? head.alternativeTitle : undefined);
+  if (alt) head.otherTitle = alt; else delete head.otherTitle;
+  delete head.alternativeTitle;
   if (Array.isArray(head.chapters)) head.chapters = head.chapters.slice(0, keepChapters);
   return [head];
 }

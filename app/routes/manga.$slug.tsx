@@ -134,9 +134,9 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         .filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i);
   return (
     <main>
-      <section className="relative isolate overflow-hidden">
-        {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-35 blur-2xl" />}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/80 to-ink/40" />
+      <section className="relative isolate overflow-hidden bg-ink">
+        {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-20 blur-2xl" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/90 to-ink/60" />
         <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-[13px] text-faint"><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-white/75">{manga.title}</span></nav>
         <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-8 pt-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
           <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-3 backdrop-blur">
@@ -158,8 +158,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             <h1 className="mt-2 font-display text-[1.625rem] font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
             {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-white/45" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
             {metadata.reader && <p className="mt-4 text-sm text-white/55">{metadata.reader} pembaca</p>}
-          </div>
-          <div className="col-span-2 min-w-0 md:col-span-1 md:col-start-2">
+            <div className="mt-5">
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
             {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-[15px] leading-7 text-white/70">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/55">
@@ -168,6 +167,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             <div className="mt-7 flex flex-wrap gap-3">
               {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
               <Link to="/bookmark" className="ks-focus ks-btn-ghost">Bookmark</Link>
+            </div>
             </div>
           </div>
         </div>
