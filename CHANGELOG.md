@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.2] - 2026-12-12
+
+### Bug Fixes
+- fix(reader): eager first pages, mode persist, image retry (e89331d)
+
+
 ## [0.46.1] - 2026-12-12
 
 ### Bug Fixes
