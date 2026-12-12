@@ -6,14 +6,18 @@ export async function loader() {
     checks: { database: "connected" as "connected" | "disconnected" },
   };
 
+  let errorCode: string | undefined;
   try {
     await prisma.$queryRaw`SELECT 1`;
-  } catch {
+  } catch (error) {
     health.status = "unhealthy";
     health.checks.database = "disconnected";
+    const code = (error as { code?: unknown })?.code;
+    errorCode = typeof code === "string" ? code : error?.constructor?.name;
+    console.error("health: database check failed", errorCode);
   }
 
-  return Response.json(health, {
+  return Response.json(errorCode ? { ...health, errorCode } : health, {
     status: health.status === "healthy" ? 200 : 503,
     headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
   });
