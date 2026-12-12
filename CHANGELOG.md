@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.4] - 2026-12-12
+
+### Bug Fixes
+- fix(qa2): guest history, search empty, rating source, 404 frame (c23a1ec)
+
+
 ## [0.46.3] - 2026-12-12
 
 ### Bug Fixes
