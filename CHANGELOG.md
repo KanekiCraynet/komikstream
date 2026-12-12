@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.6] - 2026-12-12
+
+### Bug Fixes
+- fix(qa4): genre filters preserved, chapter sort, reader width (4bdd48e)
+
+
 ## [0.46.5] - 2026-12-12
 
 ### Bug Fixes
