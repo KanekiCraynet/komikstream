@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.43.1] - 2026-12-12
+
+### Bug Fixes
+- fix: chapter numbering, latest chapter, uniform cards, KuroManga titles (3107173)
+
+
 ## [0.43.0] - 2026-12-12
 
 ### Features
