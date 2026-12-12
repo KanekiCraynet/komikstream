@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.40.0] - 2026-12-12
+
+### Features
+- feat(home): show 9 latest updates per page (99e05a4)
+
+
 ## [0.39.0] - 2026-12-12
 
 ### Features
