@@ -6,7 +6,7 @@ import HeroCarousel from "~/components/HeroCarousel";
 import TrendingRail from "~/components/TrendingRail";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { mergeMetadata, metadataChapters, parseMangaMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
 
@@ -178,7 +178,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const [rankingPeriod, setRankingPeriod] = useState(0);
   const popularLists = [popular.weekly, popular.monthly, popular.allTime];
   const popularList = (popularLists[rankingPeriod]?.length ? popularLists[rankingPeriod] : manga.slice(0, 10)) ?? [];
-  const latestFeed = latest;
+  const latestFeed = latest.slice(0, LATEST_PAGE_SIZE);
 
   return (
     <div className="pb-16">
@@ -195,8 +195,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             cover: getCover(item.chapters),
             rating: meta.rating ? String(meta.rating) : undefined,
             chapterLabel: slug ? labelChapter(slug) : undefined,
-            genres: meta.genres?.map((g) => g.title ?? g.name).filter((g): g is string => Boolean(g)),
+            genres: (meta.genres?.map((g) => g.title ?? g.name).filter((g): g is string => Boolean(g)).length
+              ? meta.genres!.map((g) => g.title ?? g.name).filter((g): g is string => Boolean(g))
+              : extractGenres(item.genres).map((g) => g.name)),
             synopsis: meta.synopsis,
+            status: meta.status,
+            chapterCount: item.komikChapters.length || metadataChapters(item.chapters, item.genres).length,
+            detailHref: `/manga/${item.slug}`,
           };
         })}
       />
@@ -316,8 +321,23 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                                 </Link>
                               ))}
                             </div>
+                          ) : metadataChapters(item.chapters, item.genres).length ? (
+                            <div className="flex flex-col gap-1.5 sm:pl-2">
+                              {metadataChapters(item.chapters, item.genres).slice(0, 3).map((chapter) => (
+                                <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 -mx-2 transition hover:bg-white/[0.04]">
+                                  <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.title ?? labelChapter(chapter.slug)}</span>
+                                  {(chapter.date ?? chapter.releaseTime) && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date ?? chapter.releaseTime}</time>}
+                                </Link>
+                              ))}
+                            </div>
                           ) : (
-                            <div className="text-xs text-white/55">{metadataChapters(item.chapters, item.genres).length ? `${metadataChapters(item.chapters, item.genres).length} chapter · terbaru ${metadataChapters(item.chapters, item.genres)[0]?.title ?? ""}` : "Belum ada chapter"}</div>
+                            <p className="text-xs leading-5 text-white/55">
+                              {[extractGenres(item.genres).slice(0, 3).map((g) => g.name).join(", "),
+                                mergeMetadata(item.chapters, item.genres).status,
+                                mergeMetadata(item.chapters, item.genres).rating ? `★ ${mergeMetadata(item.chapters, item.genres).rating}` : undefined,
+                               ].filter(Boolean).join(" · ") ||
+                                `Baru ditambahkan · ${new Date(item.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}`}
+                            </p>
                           )}
                         </div>
                       </article>
@@ -367,42 +387,23 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           {/* ── RIGHT: POPULAR SIDEBAR ── */}
           <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-80 xl:w-96">
             <div className="mb-3 md:mb-5">
-              <div className="hidden items-center justify-between min-[470px]:flex">
-                <div><p className="ks-eyebrow">Peringkat</p><h2 className="mt-1.5 text-2xl font-black tracking-tight">Populer</h2></div>
-                <div className="flex gap-1 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
-                  {POPULAR_PERIODS.map(({ label: period }, index) => (
-                    <button
-                      key={period}
-                      type="button"
-                      role="tab"
-                      aria-selected={rankingPeriod === index}
-                      onClick={() => setRankingPeriod(index)}
-                      className={`ks-focus cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
-                    >
-                      <span className="min-[1200px]:hidden">{period === "Sepanjang waktu" ? "Semua" : period}</span>
-                      <span className="hidden min-[1200px]:inline">{period}</span>
-                    </button>
-                  ))}
-                </div>
+              <p className="ks-eyebrow">Peringkat</p>
+              <h2 className="mt-1.5 text-2xl font-black tracking-tight">Populer</h2>
+              <div className="mt-3 grid h-10 w-full grid-cols-3 gap-1 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
+                {POPULAR_PERIODS.map(({ label: period }, index) => (
+                  <button
+                    key={period}
+                    type="button"
+                    role="tab"
+                    aria-selected={rankingPeriod === index}
+                    aria-label={period}
+                    onClick={() => setRankingPeriod(index)}
+                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
+                  >
+                    {period === "Sepanjang waktu" ? "Semua" : period}
+                  </button>
+                ))}
               </div>
-              <div className="min-[470px]:hidden">
-                <h2 className="mb-3 text-2xl font-black tracking-tight">Populer</h2>
-                <div className="grid h-9 w-full grid-cols-3 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
-                  {(["Mingguan", "Bulanan", "Semua"] as const).map((period, index) => (
-                    <button
-                      key={period}
-                      type="button"
-                      role="tab"
-                      aria-selected={rankingPeriod === index}
-                      onClick={() => setRankingPeriod(index)}
-                      className={`ks-focus inline-flex h-[22px] cursor-pointer items-center justify-center rounded-full text-[12px] font-bold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
-                    >
-                      {period}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-2 h-px w-full bg-[linear-gradient(to_right,transparent,#312f40_5%,#312f40_95%,transparent)] md:hidden" />
             </div>
             {popularList.length ? (
               <ol className="flex flex-col">

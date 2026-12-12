@@ -22,7 +22,21 @@ export type MangaMetadata = {
 
 export function parseMangaMetadata(raw: unknown): MangaMetadata {
   if (!Array.isArray(raw) || typeof raw[0] !== "object" || raw[0] === null) return {};
-  return raw[0] as MangaMetadata;
+  const m = { ...(raw[0] as Record<string, unknown>) } as MangaMetadata &
+    Record<string, unknown>;
+  // Normalize alternate keys from older scrapes / backup backfill.
+  const str = (v: unknown) =>
+    typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined;
+  m.synopsis ||=  str(m.description) ?? str(m.summary);
+  m.rating ||=  str(m.score);
+  m.author ||=  str(m.authors);
+  m.artist ||=  str(m.artists);
+  m.otherTitle ||=  str(m.alternativeTitle);
+  m.release ||=  str(m.releaseYear);
+  m.reader ||=  str(m.viewCount);
+  for (const k of ["synopsis", "rating", "author", "artist", "status", "type"] as const)
+    if (typeof m[k] === "string" && !(m[k] as string).trim()) delete m[k];
+  return m;
 }
 
 export type GenreItem = { name: string; slug: string };
@@ -80,7 +94,11 @@ export function getLatestChapterSlug(raw: unknown): string | undefined {
 
 /** Metadata may live in chapters[0] or genres[0]; merge both, chapters wins. */
 export function mergeMetadata(chapters: unknown, genres?: unknown): MangaMetadata {
-  return { ...parseMangaMetadata(genres), ...parseMangaMetadata(chapters) };
+  const clean = (m: MangaMetadata) =>
+    Object.fromEntries(
+      Object.entries(m).filter(([, v]) => v !== undefined && v !== "" && v !== null),
+    );
+  return { ...clean(parseMangaMetadata(genres)), ...clean(parseMangaMetadata(chapters)) };
 }
 /** Chapter list from metadata JSON (fallback when KomikChapter rows absent). */
 export function metadataChapters(chapters: unknown, genres?: unknown): SankaChapter[] {

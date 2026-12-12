@@ -161,8 +161,8 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => advance(-1)} aria-label="Previous page" disabled={page === 0} className="ks-focus flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:opacity-25">‹</button>
-          <button type="button" onClick={() => advance(1)} aria-label="Next page" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-10 w-10 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:opacity-25">›</button>
+          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:opacity-25">‹</button>
+          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-10 w-10 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:opacity-25">›</button>
         </div>
         {images.length > 0 && (
           <div className="mx-auto mt-2.5 h-1 max-w-4xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">

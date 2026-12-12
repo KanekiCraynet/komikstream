@@ -10,6 +10,9 @@ export interface HeroSlide {
   chapterLabel?: string;
   genres?: string[];
   synopsis?: string;
+  status?: string;
+  chapterCount?: number;
+  detailHref: string;
 }
 
 /** Featured hero: one spotlight title with blurred cover backdrop and a
@@ -52,12 +55,12 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-ink to-transparent" />
 
-      <div className="ks-container pb-8 pt-10 sm:pt-14"><div className="mx-auto max-w-5xl">
+      <div className="ks-container pb-8 pt-10 sm:pt-14"><div>
         <div key={active.id} className="ks-fade-up flex items-end gap-6 sm:gap-10">
           <Link
-            to={active.href}
+            to={active.detailHref}
             className="ks-focus group hidden w-40 shrink-0 overflow-hidden rounded-2xl border border-white/15 shadow-[0_24px_60px_rgb(0_0_0/0.55)] sm:block md:w-52"
-            aria-label={`Baca ${active.title}`}
+            aria-label={`Lihat detail ${active.title}`}
           >
             {active.cover ? (
               <img
@@ -71,7 +74,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             )}
           </Link>
 
-          <div className="min-w-0 max-w-2xl pb-1">
+          <div className="min-w-0 flex-1 pb-1">
             <p className="ks-eyebrow">Unggulan minggu ini</p>
             <h1 className="mt-3 line-clamp-2 min-h-[2.1em] text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
               {active.title}
@@ -90,21 +93,36 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 </span>
               ))}
             </div>
-            {active.synopsis && (
-              <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-white/60 sm:text-base sm:leading-7">
-                {active.synopsis}
-              </p>
-            )}
+            <p className="mt-4 line-clamp-3 min-h-[4.5rem] max-w-2xl text-sm leading-6 text-white/60 sm:text-base sm:leading-7">
+              {active.synopsis ??
+                [active.genres?.slice(0, 3).join(", "), active.status, active.chapterCount ? `${active.chapterCount} chapter tersedia` : "Segera hadir di KuroManga"]
+                  .filter(Boolean)
+                  .join(" · ")}
+            </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to={active.href} className="ks-focus ks-btn-primary">
-                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
-                Mulai baca
-              </Link>
+              {active.chapterCount ? (
+                <Link to={active.href} className="ks-focus ks-btn-primary">
+                  <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  Mulai baca
+                </Link>
+              ) : (
+                <Link to={active.detailHref} className="ks-focus ks-btn-primary">
+                  Lihat detail
+                </Link>
+              )}
               <Link to="/manga" className="ks-focus ks-btn-ghost">
                 Jelajahi katalog
               </Link>
             </div>
           </div>
+          <aside className="hidden w-60 shrink-0 self-center rounded-3xl border border-white/10 bg-black/35 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
+            <dl className="space-y-4 text-sm">
+              <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Rating</dt><dd className="mt-1 font-black text-gold">{active.rating ?? "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Chapter</dt><dd className="mt-1 font-bold text-white/85">{active.chapterCount ? `${active.chapterCount} chapter` : "Segera hadir"}</dd></div>
+              {active.status && <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Status</dt><dd className="mt-1 font-bold text-white/85">{active.status}</dd></div>}
+              {active.genres?.length ? <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Genre</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{active.genres.slice(0, 4).map((g) => <span key={g} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/75">{g}</span>)}</dd></div> : null}
+            </dl>
+          </aside>
         </div>
 
         <div className="mt-8 flex gap-2.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Pilih unggulan">

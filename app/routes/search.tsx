@@ -94,7 +94,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
             aria-disabled={page <= 1}
             className={`rounded-md bg-white/10 px-3 py-2 text-sm font-bold ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-white/20"}`}
           >
-            ← Prev
+            ← Sebelumnya
           </Link>
           <span className="text-sm text-white/50" aria-current="page">
             Halaman {page} dari {totalPages}
@@ -104,7 +104,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
             aria-disabled={page >= totalPages}
             className={`rounded-md bg-white/10 px-3 py-2 text-sm font-bold ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-white/20"}`}
           >
-            Next →
+            Berikutnya →
           </Link>
         </nav>
       )}

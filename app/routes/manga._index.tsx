@@ -123,7 +123,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
             aria-disabled={page <= 1}
             className={`ks-focus rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-bold transition ${page <= 1 ? "pointer-events-none opacity-40" : "hover:border-purple/50 hover:bg-purple/15"}`}
           >
-            ← Prev
+            ← Sebelumnya
           </Link>
           <span className="text-sm text-white/50" aria-current="page">
             Halaman {page} dari {totalPages}
@@ -133,7 +133,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
             aria-disabled={page >= totalPages}
             className={`ks-focus rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-bold transition ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:border-purple/50 hover:bg-purple/15"}`}
           >
-            Next →
+            Berikutnya →
           </Link>
         </nav>
       )}

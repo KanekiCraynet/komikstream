@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractGenres } from "./manga-types";
+import { extractGenres, mergeMetadata } from "./manga-types";
 
 describe("extractGenres", () => {
   it("dedupes and sorts {name,slug} objects", () => {
@@ -50,5 +50,17 @@ describe("extractGenres", () => {
     expect(extractGenres([])).toEqual([]);
     expect(extractGenres(null)).toEqual([]);
     expect(extractGenres("Action")).toEqual([]);
+  });
+});
+
+describe("mergeMetadata", () => {
+  it("normalizes backup keys and empty chapters values do not erase genres metadata", () => {
+    expect(
+      mergeMetadata(
+        [{ synopsis: "", description: "Sinopsis lama", score: 8.5, authors: "A" }],
+        [{ synopsis: "Dari genres", rating: "9.0" }],
+      ),
+    ).toMatchObject({ synopsis: "Sinopsis lama", rating: "8.5", author: "A" });
+    expect(mergeMetadata([{ synopsis: "" }], [{ synopsis: "Dari genres" }]).synopsis).toBe("Dari genres");
   });
 });

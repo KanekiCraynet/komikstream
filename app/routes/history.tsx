@@ -102,14 +102,14 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           aria-disabled={page <= 1}
           className={`px-3 py-1 bg-neutral-800 rounded ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
         >
-          Prev
+          Sebelumnya
         </Link>
         <Link
           to={`?page=${page + 1}`}
           aria-disabled={page * LIMIT >= total}
           className={`px-3 py-1 bg-neutral-800 rounded ${page * LIMIT >= total ? "pointer-events-none opacity-40" : ""}`}
         >
-          Next
+          Berikutnya
         </Link>
       </div>
     </main>
