@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.41.5] - 2026-12-12
+
+### Bug Fixes
+- fix(reader): page indicator centre-band observer, remove empty ad slots, compact genre pills (ffeef51)
+
+
 ## [0.41.4] - 2026-12-12
 
 ### Bug Fixes
