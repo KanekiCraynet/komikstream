@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.45.0] - 2026-12-12
+
+### Features
+- feat(catalog): hide empty series, filters sort status type, relative time (69db1e2)
+
+
 ## [0.44.5] - 2026-12-12
 
 ### Bug Fixes
