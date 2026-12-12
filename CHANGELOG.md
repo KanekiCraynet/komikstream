@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.45.4] - 2026-12-12
+
+### Bug Fixes
+- fix(auth): enable v8 middleware so Clerk runs, Indonesian titles (0a11494)
+
+
 ## [0.45.3] - 2026-12-12
 
 ### Bug Fixes
