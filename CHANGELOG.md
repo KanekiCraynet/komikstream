@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.44.3] - 2026-12-12
+
+### Bug Fixes
+- fix(ui): synopsis template, alt titles, hero dedupe, reader labels skeleton (57df87b)
+
+
 ## [0.44.2] - 2026-12-12
 
 ### Bug Fixes
