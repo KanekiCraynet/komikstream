@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.39.0] - 2026-12-12
+
+### Features
+- feat(ui): editorial dark redesign of public pages (391732a)
+
+
 ## [0.38.7] - 2026-12-12
 
 ### Bug Fixes
