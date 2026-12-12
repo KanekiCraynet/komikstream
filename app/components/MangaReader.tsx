@@ -23,9 +23,39 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 primary retry, 3 failed
   const [loaded, setLoaded] = useState(false);
   const [nonce, setNonce] = useState(0);
+  const [nearViewport, setNearViewport] = useState(index === 0);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const primary = readerSrc(url);
   const alternate = primary === url ? imgProxy(url) : url;
-  const eager = index < 3;
+  // Only page 1 competes at high priority: three eager ~700KB long-strip
+  // pages starved page 1 of bandwidth and it never finished first.
+  const eager = index === 0;
+
+  // Watchdog arming: only once the page is near the viewport, so lazy
+  // pages below the fold are not cycled through stages before scrolling.
+  useEffect(() => {
+    if (nearViewport || !wrapRef.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setNearViewport(true);
+    }, { rootMargin: "1000px 0px" });
+    observer.observe(wrapRef.current);
+    return () => observer.disconnect();
+  }, [nearViewport]);
+
+  // A hanging attempt (proxy/upstream stall) fires neither load nor
+  // error, leaving "Memuat halaman…" forever. After 15s near the
+  // viewport, first re-check for a missed load event (image complete
+  // before hydration attached onLoad), else advance to the alternate.
+  useEffect(() => {
+    if (loaded || !nearViewport) return;
+    const timer = setTimeout(() => {
+      const img = imgRef.current;
+      if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+      else setStage((s) => Math.min(s + 1, 3));
+    }, 15000);
+    return () => clearTimeout(timer);
+  }, [loaded, nearViewport, stage, nonce]);
   if (stage === 3) {
     return (
       <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "h-[calc(100dvh-11rem)]" : ""}`}>
@@ -38,14 +68,18 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
     : stage === 1 ? withRetry(alternate, nonce)
     : withRetry(primary, nonce + 1);
   return (
-    <div data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] animate-pulse bg-elevated"}`} aria-busy={!loaded}>
-      {!loaded && <span className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">Memuat halaman {index + 1}…</span>}
+    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
+      {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">Memuat halaman {index + 1}…</span>}
       <img referrerPolicy="no-referrer" key={`${stage}-${nonce}`} src={src}
         // Cached images can finish before hydration attaches onLoad;
         // the ref check ends the skeleton for those instead of leaving
         // "Memuat halaman…" over an already-loaded page.
-        ref={(img) => { if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
-        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`block h-auto w-full bg-elevated ${loaded ? "" : "opacity-0"}`}
+        ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
+        // Never gate visibility on onLoad: a 720x13695 long-strip page
+        // only fires load after the full ~700KB download + decode, so
+        // opacity-0 hid progressively-streamed, already-readable
+        // content behind the skeleton indefinitely on slow links.
+        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className="relative block h-auto w-full"
         loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "low"} decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => { setLoaded(false); setStage((s) => Math.min(s + 1, 3)); }} />
