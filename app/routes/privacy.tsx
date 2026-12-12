@@ -7,7 +7,7 @@ export default function PrivacyPage() {
     <main className="max-w-3xl mx-auto p-4 prose prose-invert">
       <h1>Privacy Policy</h1>
       <p>
-        KomikStream stores account data needed for bookmarks, reading history,
+        KuroManga stores account data needed for bookmarks, reading history,
         and preferences.
       </p>
       <h2>Data stored</h2>

@@ -7,13 +7,13 @@ export default function DmcaPage() {
     <main className="max-w-3xl mx-auto p-4 prose prose-invert">
       <h1>DMCA Notice</h1>
       <p>
-        KomikStream respects intellectual property rights. If you believe
+        KuroManga respects intellectual property rights. If you believe
         content on this site infringes your copyright, send a notice to{" "}
         <strong>dmca@komikstream.space</strong> with:
       </p>
       <ul>
         <li>Identification of the copyrighted work claimed to be infringed.</li>
-        <li>URL of the infringing material on KomikStream.</li>
+        <li>URL of the infringing material on KuroManga.</li>
         <li>Your contact information (email, address, phone).</li>
         <li>
           A statement that you have a good-faith belief the use is not

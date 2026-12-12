@@ -1,6 +1,13 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".vscode/**"
+      - "LICENSE"
   pull_request:
     branches: [main]
     paths-ignore:
@@ -107,6 +114,10 @@ jobs:
 
       - name: Setup project
         uses: ./.github/actions/setup
+
+      - name: Dependency audit (report)
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level=high || true
 
       - name: Gitleaks - Check for secrets
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9

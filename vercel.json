@@ -7,6 +7,14 @@
           "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://clerk.kuromanga.id https://accounts.kuromanga.id"
         },
         {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
         },

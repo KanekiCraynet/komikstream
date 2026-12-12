@@ -6,7 +6,7 @@ export default function TermsPage() {
   return (
     <main className="max-w-3xl mx-auto p-4 prose prose-invert">
       <h1>Terms of Service</h1>
-      <p>By using KomikStream, you agree to these terms.</p>
+      <p>By using KuroManga, you agree to these terms.</p>
       <h2>Use</h2>
       <ul>
         <li>Content is for personal, non-commercial use only.</li>
@@ -19,7 +19,7 @@ export default function TermsPage() {
       <h2>Content</h2>
       <ul>
         <li>
-          KomikStream aggregates publicly available content from third-party
+          KuroManga aggregates publicly available content from third-party
           sources.
         </li>
         <li>We do not host any copyrighted content on our servers.</li>

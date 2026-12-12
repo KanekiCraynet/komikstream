@@ -26,21 +26,41 @@ export async function loader({ request }: Route.LoaderArgs) {
   let url: URL;
   try { url = new URL(raw); } catch { return new Response("Bad url", { status: 400 }); }
   if (!allowed(url)) return new Response("Host not allowed", { status: 403 });
-  let upstream: Response;
+  // Manual redirects: re-validate every hop so an allowlisted host cannot
+  // bounce the proxy to an internal/metadata address (SSRF via redirect).
+  let upstream: Response | null = null;
+  let current = url;
   try {
-    upstream = await fetch(url, {
-      headers: { "user-agent": "Mozilla/5.0 (compatible; KuroManga/1.0)" },
-      signal: AbortSignal.timeout(10000),
-      redirect: "follow",
-    });
+    for (let hop = 0; hop < 4; hop++) {
+      const res = await fetch(current, {
+        headers: { "user-agent": "Mozilla/5.0 (compatible; KuroManga/1.0)" },
+        signal: AbortSignal.timeout(10000),
+        redirect: "manual",
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) return new Response("Bad redirect", { status: 502 });
+        current = new URL(loc, current);
+        if (!allowed(current)) return new Response("Host not allowed", { status: 403 });
+        continue;
+      }
+      upstream = res;
+      break;
+    }
   } catch { return new Response("Upstream unreachable", { status: 502 }); }
-  const type = upstream.headers.get("content-type") ?? "";
-  if (!upstream.ok || !type.startsWith("image/") || !upstream.body)
+  if (!upstream) return new Response("Too many redirects", { status: 502 });
+  const type = (upstream.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  // SVG excluded: script-bearing image served same-origin is stored XSS.
+  const SAFE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+  const len = Number(upstream.headers.get("content-length") ?? 0);
+  if (!upstream.ok || !SAFE_TYPES.includes(type) || !upstream.body || len > 15_000_000)
     return new Response("Not an image", { status: 502 });
   return new Response(upstream.body, {
     headers: {
       "Content-Type": type,
       "Cache-Control": "public, max-age=86400, s-maxage=604800, immutable",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

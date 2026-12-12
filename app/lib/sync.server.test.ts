@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeDetail, parseDetail } from "./sync.server";
+import { mergeDetail, parseDetail, slugCandidates } from "./sync.server";
 
 describe("parseDetail", () => {
   it("bacakomik shape", () => {
@@ -33,5 +33,11 @@ describe("mergeDetail", () => {
     const head = mergeDetail({ synopsis: "old", rating: "8" }, { chapters: [], rating: "9" });
     expect(head.synopsis).toBe("old");
     expect(head.rating).toBe("9");
+  });
+});
+
+describe("slugCandidates", () => {
+  it("dedupes and strips media suffix", () => {
+    expect(slugCandidates("wind-breaker-manhwa", "Wind Breaker")).toEqual(["wind-breaker-manhwa", "wind-breaker"]);
   });
 });

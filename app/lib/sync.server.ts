@@ -13,6 +13,7 @@ export type SyncDb = {
   };
   komikChapter: {
     upsert(args: unknown): Promise<unknown>;
+    createMany?(args: unknown): Promise<unknown>;
   };
 };
 
@@ -61,6 +62,19 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
   };
 }
 
+/** Known DB-slug -> source-slug aliases; extend as failures are mapped. */
+export const SOURCE_SLUG_ALIASES: Record<string, string> = {};
+
+/** Candidate source slugs for a DB slug: alias, slug itself, suffix-stripped
+ *  variants (-manga/-manhwa/-manhua/-webtoon/-komik), title slug. */
+export function slugCandidates(slug: string, title?: string): string[] {
+  const out = [SOURCE_SLUG_ALIASES[slug], slug,
+    slug.replace(/-(manga|manhwa|manhua|webtoon|komik)$/, ""),
+    title?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+  ].filter((v): v is string => !!v);
+  return [...new Set(out)];
+}
+
 async function fetchDetail(slug: string, source: SourceName): Promise<SyncDetail | null> {
   try {
     const res = await fetch(`${SANKA_BASE}/comic/${source}/detail/${encodeURIComponent(slug)}`, {
@@ -98,10 +112,15 @@ export async function syncCatalog(
   });
   const result = { scanned: rows.length, synced: 0, chapters: 0, failed: [] as string[] };
   for (const row of rows) {
-    let detail = await fetchDetail(row.slug, "bacakomik");
-    if (!detail || detail.chapters.length === 0) {
+    let detail: SyncDetail | null = null;
+    for (const cand of slugCandidates(row.slug, row.title)) {
+      detail = await fetchDetail(cand, "bacakomik");
+      if (!detail || detail.chapters.length === 0) {
+        await sleep(delayMs);
+        detail = (await fetchDetail(cand, "komikindo")) ?? detail;
+      }
+      if (detail && detail.chapters.length > 0) break;
       await sleep(delayMs);
-      detail = (await fetchDetail(row.slug, "komikindo")) ?? detail;
     }
     if (!detail) {
       result.failed.push(row.slug);
@@ -118,15 +137,20 @@ export async function syncCatalog(
     });
     // Chapter rows metadata-only; images cached lazily by the reader.
     // parseImages reused if a source ever embeds images in detail.
-    for (const ch of detail.chapters) {
+    // Batch insert (skipDuplicates): thousands of chapters/title made
+    // sequential upserts the sync bottleneck and cron-timeout risk.
+    const chapterRows = detail.chapters.map((ch) => {
       const images = parseImages((ch as any).images);
-      await db.komikChapter.upsert({
-        where: { chapterId: ch.slug },
-        create: { komikId: row.id, chapterId: ch.slug, ...(images.length ? { images } : {}) },
-        update: images.length ? { images } : {},
-      });
-      result.chapters++;
+      return { komikId: row.id, chapterId: ch.slug, ...(images.length ? { images } : {}) };
+    });
+    if (db.komikChapter.createMany) {
+      for (let i = 0; i < chapterRows.length; i += 500)
+        await db.komikChapter.createMany({ data: chapterRows.slice(i, i + 500), skipDuplicates: true });
+    } else {
+      for (const data of chapterRows)
+        await db.komikChapter.upsert({ where: { chapterId: data.chapterId }, create: data, update: {} });
     }
+    result.chapters += chapterRows.length;
     result.synced++;
     log(`ok ${row.slug} chapters=${detail.chapters.length}`);
     await sleep(delayMs);
