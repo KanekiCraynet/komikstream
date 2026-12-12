@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.9] - 2026-12-12
+
+### Bug Fixes
+- fix(qa7): sitemap chaptered only, www redirect, robots cache (c5481c5)
+
+
 ## [0.46.8] - 2026-12-12
 
 ### Bug Fixes
