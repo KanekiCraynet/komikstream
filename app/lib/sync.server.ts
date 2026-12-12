@@ -63,13 +63,7 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
 }
 
 /** Known DB-slug -> source-slug aliases; extend as failures are mapped. */
-export const SOURCE_SLUG_ALIASES: Record<string, string> = {
-  // Verified live 2026-12-12 via Sanka search + detail (chapters > 0).
-  "swordmaster-s-youngest-son": "swordmasters-youngest-son",
-  "trash-of-the-count-s-family": "trash-of-the-counts-family",
-  "reincarnation-of-suicidal-battle-god": "reincarnation-of-the-suicidal-battle-god",
-  "villain-to-kill": "726080-villain-to-kill",
-};
+export const SOURCE_SLUG_ALIASES: Record<string, string> = {};
 
 /** Candidate source slugs for a DB slug: alias, slug itself, suffix-stripped
  *  variants (-manga/-manhwa/-manhua/-webtoon/-komik), title slug. */
@@ -79,22 +73,6 @@ export function slugCandidates(slug: string, title?: string): string[] {
     title?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
   ].filter((v): v is string => !!v);
   return [...new Set(out)];
-}
-
-/** Search fallback: exact normalized-title match -> source slug. Handles
- *  numeric-prefixed source slugs aliases can't predict. */
-export async function searchSlug(title: string, source: SourceName): Promise<string | null> {
-  try {
-    const res = await fetch(`${SANKA_BASE}/comic/${source}/search/${encodeURIComponent(title)}`, {
-      headers: { "user-agent": "KomikStream catalog sync" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    const body = await res.json() as { komikList?: { title?: string; slug?: string }[] };
-    const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const hit = body.komikList?.find((k) => k.slug && k.title && norm(k.title) === norm(title));
-    return hit?.slug ?? null;
-  } catch { return null; }
 }
 
 async function fetchDetail(slug: string, source: SourceName): Promise<SyncDetail | null> {
@@ -143,10 +121,6 @@ export async function syncCatalog(
       }
       if (detail && detail.chapters.length > 0) break;
       await sleep(delayMs);
-    }
-    if (!detail || detail.chapters.length === 0) {
-      const found = await searchSlug(row.title, "bacakomik");
-      if (found) detail = (await fetchDetail(found, "bacakomik")) ?? detail;
     }
     if (!detail) {
       result.failed.push(row.slug);

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { publicCacheHeaders } from "~/lib/cache-headers";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
 import { getCover, initials } from "~/components/MangaCard";
@@ -466,7 +465,4 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </div>
     </div>
   );
-}
-export function headers({ request }: { request: Request }) {
-  return publicCacheHeaders(request);
 }

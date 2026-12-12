@@ -1,4 +1,3 @@
-import { publicCacheHeaders } from "~/lib/cache-headers";
 export function meta() {
   return [{ title: "Contact — KuroManga" }];
 }
@@ -21,8 +20,4 @@ export default function ContactPage() {
       <p>We aim to respond within 48 hours on business days.</p>
     </main>
   );
-}
-
-export function headers({ request }: { request: Request }) {
-  return publicCacheHeaders(request);
 }

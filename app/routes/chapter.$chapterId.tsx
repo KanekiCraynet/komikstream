@@ -1,5 +1,4 @@
 import type { Route } from "./+types/chapter.$chapterId";
-import { publicCacheHeaders } from "~/lib/cache-headers";
 import MangaReader from "~/components/MangaReader";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
@@ -128,8 +127,4 @@ export default function ChapterPage({ loaderData }: Route.ComponentProps) {
       nextChapter={loaderData.nextChapter}
     />
   );
-}
-
-export function headers({ request }: { request: Request }) {
-  return publicCacheHeaders(request);
 }

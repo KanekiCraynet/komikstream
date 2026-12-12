@@ -1,5 +1,4 @@
 import { Link, useSearchParams } from "react-router";
-import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/search";
 import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery } from "~/lib/search-query";
@@ -134,8 +133,4 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
       )}
     </div>
   );
-}
-
-export function headers({ request }: { request: Request }) {
-  return publicCacheHeaders(request);
 }

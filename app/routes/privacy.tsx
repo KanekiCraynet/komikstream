@@ -1,4 +1,3 @@
-import { publicCacheHeaders } from "~/lib/cache-headers";
 export function meta() {
   return [{ title: "Privacy Policy — KuroManga" }];
 }
@@ -29,8 +28,4 @@ export default function PrivacyPage() {
       </p>
     </main>
   );
-}
-
-export function headers({ request }: { request: Request }) {
-  return publicCacheHeaders(request);
 }

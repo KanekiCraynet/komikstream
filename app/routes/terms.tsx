@@ -1,4 +1,3 @@
-import { publicCacheHeaders } from "~/lib/cache-headers";
 export function meta() {
   return [{ title: "Terms of Service — KuroManga" }];
 }
@@ -41,8 +40,4 @@ export default function TermsPage() {
       </p>
     </main>
   );
-}
-
-export function headers({ request }: { request: Request }) {
-  return publicCacheHeaders(request);
 }
