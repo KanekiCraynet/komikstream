@@ -31,8 +31,8 @@ export default function MangaCard({
   compact = false,
   eager = false,
 }: MangaCardProps) {
-  const chapterLabel = latestChapterLabel ?? (isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
-  const latestNum = chapterLabel?.match(/Ch\.\s*([\d.]+)/)?.[1];
+  const chapterLabel = latestChapterLabel?.replace(/^Chapter\s+/i, "Ch. ") ?? (isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
+  const latestNum = chapterLabel?.match(/Ch\.\s*([\d.,]+)/)?.[1]?.replace(",", ".");
   // Count shown only when it agrees with the latest number (559 rows vs
   // Ch. 556 read as a bug); otherwise latest label alone is the truth.
   const showCount = !!chapterCount && latestNum !== undefined && Number(latestNum) === chapterCount;

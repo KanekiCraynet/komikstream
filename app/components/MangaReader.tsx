@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
 import { clampPage } from "~/lib/progress-utils";
 import { chapterLabel, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
 
-type Mode = "vertical" | "horizontal" | "ltr" | "rtl";
+type Mode = "vertical" | "horizontal";
 
 /** One reader page: proxy-first for hotlink hosts, then direct, then an
  *  explicit error state with retry (never a silent broken image). */
-function ReaderPage({ url, index, chapterId, className }: { url: string; index: number; chapterId: string; className: string }) {
+function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index: number; chapterId: string; horizontal: boolean }) {
   const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 failed
   const [loaded, setLoaded] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -17,17 +17,17 @@ function ReaderPage({ url, index, chapterId, className }: { url: string; index: 
   const alternate = primary === url ? imgProxy(url) : url;
   if (stage === 2) {
     return (
-      <div data-idx={index} className="flex min-h-60 w-full shrink-0 snap-center flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center">
+      <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "h-[calc(100dvh-11rem)]" : ""}`}>
         <p className="text-sm font-bold text-white/70">Halaman {index + 1} gagal dimuat</p>
         <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setStage(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
     );
   }
   return (
-    <div data-idx={index} className={`relative shrink-0 snap-center ${className.includes("w-full") ? "w-full" : ""} ${loaded ? "" : "aspect-[3/4] w-full max-w-3xl animate-pulse bg-elevated"}`} aria-busy={!loaded}>
+    <div data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] animate-pulse bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">Memuat halaman {index + 1}…</span>}
       <img referrerPolicy="no-referrer" key={nonce} src={stage === 0 ? primary : alternate}
-        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`${className} bg-elevated object-contain ${loaded ? "" : "opacity-0"}`}
+        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`block h-auto w-full bg-elevated ${loaded ? "" : "opacity-0"}`}
         loading={index < 3 ? "eager" : "lazy"} onLoad={() => setLoaded(true)}
         onError={() => { setLoaded(false); setStage((s) => s + 1); }} />
     </div>
@@ -115,20 +115,18 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const next = page + direction;
     if (next < 0 || next >= images.length) return;
     goTo(next);
-    if (mode === "vertical") {
-      scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${next}"]`)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${next}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
   }, [images.length, mode, page, goTo]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") advance(mode === "rtl" ? 1 : -1);
-      if (event.key === "ArrowRight") advance(mode === "rtl" ? -1 : 1);
+      if (event.key === "ArrowLeft") advance(-1);
+      if (event.key === "ArrowRight") advance(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [advance, mode]);
+  }, [advance]);
 
   useEffect(() => {
     if (!resumed.current && page > 0 && scrollRef.current) {
@@ -142,7 +140,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
   useEffect(() => {
     if (mode !== "vertical" || !scrollRef.current) return;
-    // Vertical only (honest limitation): horizontal/ltr/rtl modes persist
+    // Vertical only (honest limitation): horizontal mode persists
     // via advance()/keyboard/buttons; free scrolling there is not tracked.
     // Current page = page crossing the viewport centre band. The old
     // threshold:0.6 never fired: a full-width page is taller than the
@@ -174,11 +172,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     return () => observer.disconnect();
   }, [mode, goTo, images.length]);
 
-  const wrapper = useMemo(() => mode === "vertical" ? "flex flex-col" : "flex snap-x snap-mandatory overflow-x-auto", [mode]);
-  const imageClass = useMemo(() => {
-    if (mode === "vertical") return "w-full";
-    return mode === "horizontal" ? "max-h-[calc(100vh-9rem)] w-auto shrink-0 snap-center" : "max-h-[80vh] w-auto shrink-0 snap-center";
-  }, [mode]);
+  const wrapper = mode === "vertical" ? "flex flex-col" : "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain";
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-black pb-24">
@@ -188,7 +182,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
-            {([["vertical","Vertikal"],["horizontal","Horizontal"],["ltr","Kiri ke kanan"],["rtl","Kanan ke kiri"]] as const).map(([value,label]) => (
+            {([["vertical","Vertikal"],["horizontal","Horizontal"]] as const).map(([value,label]) => (
               <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>
@@ -208,13 +202,13 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         <div className="relative mx-auto max-w-3xl">
         <div ref={scrollRef} className={wrapper}>
           {images.map((url, index) => (
-            <ReaderPage key={index} url={url} index={index} chapterId={chapterId} className={imageClass} />
+            <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
           <>
-            <button type="button" aria-label="Halaman sebelumnya" onClick={() => advance(mode === "rtl" ? 1 : -1)} className="absolute inset-y-0 left-0 z-10 w-[28%] cursor-w-resize" />
-            <button type="button" aria-label="Halaman berikutnya" onClick={() => advance(mode === "rtl" ? -1 : 1)} className="absolute inset-y-0 right-0 z-10 w-[28%] cursor-e-resize" />
+            <button type="button" aria-label="Halaman sebelumnya" onClick={() => advance(-1)} className="absolute inset-y-0 left-0 z-10 w-12 cursor-w-resize" />
+            <button type="button" aria-label="Halaman berikutnya" onClick={() => advance(1)} className="absolute inset-y-0 right-0 z-10 w-12 cursor-e-resize" />
           </>
         )}
         </div>

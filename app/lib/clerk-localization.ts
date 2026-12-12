@@ -12,6 +12,14 @@ type Localization = ComponentProps<typeof ClerkProvider>["localization"];
 // than react-router; runtime object is plain strings. Drop when versions align.
 export const clerkLocalization = {
   ...idID,
+  // idID ships no input placeholders; Clerk falls back to English without these.
+  formFieldInputPlaceholder__emailAddress: "Masukkan alamat email",
+  formFieldInputPlaceholder__emailAddress_username: "Masukkan email atau nama pengguna",
+  formFieldInputPlaceholder__username: "Masukkan nama pengguna",
+  formFieldInputPlaceholder__password: "Masukkan kata sandi",
+  formFieldInputPlaceholder__phoneNumber: "Masukkan nomor telepon",
+  formFieldInputPlaceholder__firstName: "Nama depan",
+  formFieldInputPlaceholder__lastName: "Nama belakang",
   signIn: {
     ...idID.signIn,
     start: {

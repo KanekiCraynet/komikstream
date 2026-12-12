@@ -60,7 +60,7 @@ describe("mergeMetadata", () => {
         [{ synopsis: "", description: "Sinopsis lama", score: 8.5, authors: "A" }],
         [{ synopsis: "Dari genres", rating: "9.0" }],
       ),
-    ).toMatchObject({ synopsis: "Sinopsis lama", rating: "8.5", author: "A" });
+    ).toMatchObject({ synopsis: "Sinopsis lama", rating: "8,5", author: "A" });
     expect(mergeMetadata([{ synopsis: "" }], [{ synopsis: "Dari genres" }]).synopsis).toBe("Dari genres");
   });
 });

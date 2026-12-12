@@ -84,7 +84,7 @@ export function meta({ data }: Route.MetaArgs) {
   const { manga, totalChapters } = data;
   const metadata = mergeMetadata(manga.chapters, manga.genres);
   const cover = getCover(manga.chapters);
-  const rating = Number(metadata.rating);
+  const rating = Number(String(metadata.rating ?? "").replace(",", "."));
   return seoMeta({
     title: `${manga.title} — Baca ${totalChapters} Chapter | KuroManga`,
     description:

@@ -182,15 +182,22 @@ function chSlug(item: { komikChapters: { chapterId: string }[] }): string | unde
   return isCanonicalChapterId(id) ? id : undefined;
 }
 /** Five-star row used by the trending cards. Generic star glyph, no external asset. */
-function Stars() {
-  return (
-    <>
+function Stars({ rating }: { rating?: string }) {
+  const value = Math.min(10, Math.max(0, parseFloat((rating ?? "").replace(",", ".")) || 0));
+  const row = (cls: string) => (
+    <span className="flex gap-0.5" aria-hidden="true">
       {Array.from({ length: 5 }, (_, i) => (
-        <svg key={i} className="h-3 w-3 fill-gold text-gold" viewBox="0 0 24 24" aria-hidden="true">
+        <svg key={i} className={`h-3 w-3 shrink-0 ${cls}`} viewBox="0 0 24 24">
           <path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" />
         </svg>
       ))}
-    </>
+    </span>
+  );
+  return (
+    <span className="relative inline-flex" role="img" aria-label={`Rating ${rating ?? "-"}`}>
+      {row("fill-white/15 text-white/15")}
+      <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${value * 10}%` }}>{row("fill-gold text-gold")}</span>
+    </span>
   );
 }
 const SectionIcon = ({ d }: { d: string }) => (
@@ -275,7 +282,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           </span>
                           <span className="mt-0.5 block h-5 truncate text-[13px] leading-5 text-muted">{slug ? (item.topChapters[0]?.label ?? labelChapter(slug)) : "\u00a0"}</span>
                           <div className="mt-0.5 flex h-4 items-center text-xs font-bold text-muted">
-                            {m.rating ? <div className="flex items-center gap-0.5"><Stars /><span className="ml-1 text-xs text-muted">{m.rating}</span></div> : <span aria-hidden="true">{"\u00a0"}</span>}
+                            {m.rating ? <div className="flex items-center gap-0.5"><Stars rating={m.rating} /><span className="ml-1 text-xs text-muted">{m.rating}</span></div> : <span aria-hidden="true">{"\u00a0"}</span>}
                           </div>
                         </div>
                       </Link>
@@ -426,7 +433,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             {popGenres.length > 0 && <><span>Genre: </span><span className="font-semibold text-white/80">{popGenres.slice(0, 3).join(", ")}</span></>}
                           </p>
                           <div className="mt-1 flex h-4 items-center">
-                            {formatRating(meta.rating) && <><div className="flex items-center gap-0.5"><Stars /></div><span className="ml-1.5 text-xs font-bold text-gold">{formatRating(meta.rating)}</span></>}
+                            {formatRating(meta.rating) && <><div className="flex items-center gap-0.5"><Stars rating={formatRating(meta.rating)} /></div><span className="ml-1.5 text-xs font-bold text-gold">{formatRating(meta.rating)}</span></>}
                           </div>
                         </div>
                       </Link>

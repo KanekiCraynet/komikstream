@@ -4,7 +4,7 @@ import { assignChapterNumbers, canonicalLatestChapterId, chapterLabel, chapterLa
 describe("chapterLabel", () => {
   it("parses slug chapter number", () => {
     expect(chapterLabel("disastrous-necromancer-chapter-261")).toBe("Chapter 261");
-    expect(chapterLabelShort("x-chapter-12.5")).toBe("Ch. 12.5");
+    expect(chapterLabelShort("x-chapter-12.5")).toBe("Ch. 12,5");
     expect(chapterLabel("Chapter 7")).toBe("Chapter 7");
   });
   it("never shows UUID/cuid", () => {
@@ -28,8 +28,9 @@ describe("chapter numbering", () => {
     expect(latestChapter(mixed)?.number).toBe(3865);
   });
   it("rating one decimal", () => {
-    expect(formatRating("9")).toBe("9.0");
-    expect(formatRating("8.75")).toBe("8.8");
+    expect(formatRating("9")).toBe("9,0");
+    expect(formatRating("8.75")).toBe("8,8");
+    expect(formatRating("8,8")).toBe("8,8");
     expect(formatRating("-")).toBeUndefined();
   });
 });

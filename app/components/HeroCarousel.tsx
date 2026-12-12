@@ -129,7 +129,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               className={`ks-focus relative h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-lg border transition duration-300 sm:h-[4.5rem] sm:w-14 ${
                 index === selected
                   ? "border-purple opacity-100 ring-2 ring-purple"
-                  : "border-white/10 opacity-45 hover:opacity-85"
+                  : "border-white/15 opacity-70 hover:opacity-100"
               }`}
             >
               {slide.cover ? (

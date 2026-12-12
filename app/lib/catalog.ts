@@ -92,7 +92,7 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
     if (f.type && (meta.type ?? "").trim().toLowerCase() !== f.type) return false;
     return true;
   });
-  const rating = (r: T) => parseFloat(mergeMetadata(r.chapters, r.genres).rating ?? "") || 0;
+  const rating = (r: T) => parseFloat((mergeMetadata(r.chapters, r.genres).rating ?? "").replace(",", ".")) || 0;
   const time = (r: T) => (r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0);
   return kept.sort((a, b) => {
     switch (f.sort) {

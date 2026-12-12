@@ -29,7 +29,7 @@ export function chapterNumber(raw?: string | (string | null | undefined)[] | nul
 }
 
 export const formatChapterNumber = (n: number) =>
-  Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+  Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2))).replace(".", ",");
 
 /** Human chapter label, never a raw UUID/cuid. Fallback may be a derived
  *  number (index from oldest) when title/slug carry none. */
@@ -81,11 +81,17 @@ export function canonicalLatestChapterId(ids: string[]): string | undefined {
   return latestChapter(ids.filter(isCanonicalChapterId).map((slug) => ({ slug })))?.slug;
 }
 
-/** Rating always one decimal ("9" -> "9.0", "8.75" -> "8.8"). */
-export function formatRating(raw?: string | number | null): string | undefined {
+/** Numeric rating from either decimal separator ("8,8" display or "8.8" data). */
+export function parseRating(raw?: string | number | null): number | undefined {
   if (raw === null || raw === undefined || raw === "" || raw === "-") return undefined;
   const n = typeof raw === "number" ? raw : parseFloat(String(raw).replace(",", "."));
-  return Number.isFinite(n) ? n.toFixed(1) : undefined;
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Rating display: one decimal, Indonesian comma ("9" -> "9,0"). */
+export function formatRating(raw?: string | number | null): string | undefined {
+  const n = parseRating(raw);
+  return n === undefined ? undefined : n.toFixed(1).replace(".", ",");
 }
 
 /** Proxy URL for hotlink-blocked image hosts (reader/cover onError fallback). */
