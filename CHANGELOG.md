@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.3] - 2026-12-12
+
+### Bug Fixes
+- fix(reader): progressive paint, remove opacity gate, watchdog (924f3dc)
+
+
 ## [0.46.2] - 2026-12-12
 
 ### Bug Fixes
