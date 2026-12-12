@@ -1,3 +1,4 @@
+import { publicCacheHeaders } from "~/lib/cache-headers";
 export function meta() {
   return [{ title: "DMCA — KuroManga" }];
 }
@@ -31,4 +32,8 @@ export default function DmcaPage() {
       </p>
     </main>
   );
+}
+
+export function headers({ request }: { request: Request }) {
+  return publicCacheHeaders(request);
 }

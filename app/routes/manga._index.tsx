@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import GenrePills from "~/components/GenrePills";
@@ -149,4 +150,8 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       </section>
     </div>
   );
+}
+
+export function headers({ request }: { request: Request }) {
+  return publicCacheHeaders(request);
 }

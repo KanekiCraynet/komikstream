@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { publicCacheHeaders } from "~/lib/cache-headers";
 import { Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
@@ -186,4 +187,8 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
       </section>
     </main>
   );
+}
+
+export function headers({ request }: { request: Request }) {
+  return publicCacheHeaders(request);
 }
