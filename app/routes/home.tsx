@@ -4,6 +4,7 @@ import type { Route } from "./+types/home";
 import { getCover, initials } from "~/components/MangaCard";
 import HeroCarousel from "~/components/HeroCarousel";
 import TrendingRail from "~/components/TrendingRail";
+import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, slimMetadata } from "~/lib/manga-types";
@@ -440,17 +441,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             {genres.length > 0 && (
               <section className="mt-6 border-t border-white/10 pt-5" aria-labelledby="genre-heading">
                 <h2 id="genre-heading" className="ks-h2 mb-4">Genre</h2>
-                <div className="flex flex-wrap gap-2">
-                  {genres.map((genre) => (
-                    <Link
-                      key={genre.slug}
-                      to={`/manga?genre=${genre.slug}`}
-                      className="ks-focus ks-chip"
-                    >
-                      {genre.name}
-                    </Link>
-                  ))}
-                </div>
+                <GenrePills genres={genres} limit={10} />
               </section>
             )}
           </aside>

@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga._index";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
+import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, hasGenre, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
@@ -98,12 +99,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         <span className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-bold text-white/60">{total} judul</span>
       </div>
       {genres.length > 0 && (
-        <div className="mb-8"><nav className="flex flex-wrap gap-2" aria-label="Filter genre">
-          <Link to="/manga" aria-current={!genreSlug ? "page" : undefined} className={`ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition ${!genreSlug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>Semua</Link>
-          {genres.map((genre) => (
-            <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} aria-current={genreSlug === genre.slug ? "page" : undefined} className={`ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition ${genreSlug === genre.slug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>{genre.name}</Link>
-          ))}
-        </nav></div>
+        <div className="mb-8"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll /></div>
       )}
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {items.map((item, index) => {

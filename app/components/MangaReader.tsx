@@ -101,7 +101,7 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
   // closure and redundant goTo calls for the already-current page).
   const pageRef = useRef(page);
   useEffect(() => { pageRef.current = page; }, [page]);
-  const isPremium = tier === "premium";
+  void tier; // premium tier reserved; no ads configured, so no ad slots rendered
 
   // goTo() persists progress but never scrolls; scrolling lives only
   // here, so progress updates can never feed back into a scroll.
@@ -136,42 +136,43 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
 
   useEffect(() => {
     if (mode !== "vertical" || !scrollRef.current) return;
-    // Vertical only (honest limitation): in horizontal/ltr/rtl modes the
-    // container scrolls horizontally with snap, and the same viewport
-    // threshold observer is not a reliable page detector there — those
-    // modes still persist progress via advance()/keyboard/buttons, but
-    // free scrolling in them does not auto-track the page. Covering
-    // them needs a scroll-container-rooted observer + snap-aware
-    // thresholds, verified separately; not claimed here.
+    // Vertical only (honest limitation): horizontal/ltr/rtl modes persist
+    // via advance()/keyboard/buttons; free scrolling there is not tracked.
+    // Current page = page crossing the viewport centre band. The old
+    // threshold:0.6 never fired: a full-width page is taller than the
+    // viewport, so 60% of it is never visible at once (indicator stuck).
+    const inBand = new Set<number>();
     const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
-      const idx = Number((visible.target as HTMLElement).dataset.idx);
-      // goTo() persists (localStorage guest / debounced /api/history
-      // when logged in). Skip the already-current page so repeated
-      // observer callbacks don't keep resetting the sync debounce.
-      if (!Number.isNaN(idx) && idx !== pageRef.current) goTo(idx);
-    }, { threshold: [0.6] });
+      for (const entry of entries) {
+        const idx = Number((entry.target as HTMLElement).dataset.idx);
+        if (Number.isNaN(idx)) continue;
+        if (entry.isIntersecting) inBand.add(idx); else inBand.delete(idx);
+      }
+      if (!inBand.size) return;
+      // Several pages can sit in the band (short pages): pick the one
+      // whose centre is closest to the viewport centre.
+      const mid = window.innerHeight / 2;
+      let best = -1, bestDist = Infinity;
+      inBand.forEach((idx) => {
+        const el = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${idx}"]`);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const dist = Math.abs(r.top + r.height / 2 - mid);
+        if (dist < bestDist) { bestDist = dist; best = idx; }
+      });
+      // goTo() persists progress; skip current page so observer callbacks
+      // don't keep resetting the sync debounce.
+      if (best >= 0 && best !== pageRef.current) goTo(best);
+    }, { rootMargin: "-40% 0px -40% 0px", threshold: 0 });
     scrollRef.current.querySelectorAll<HTMLElement>("[data-idx]").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [mode, goTo]);
+  }, [mode, goTo, images.length]);
 
   const wrapper = useMemo(() => mode === "vertical" ? "flex flex-col" : "flex snap-x snap-mandatory overflow-x-auto", [mode]);
   const imageClass = useMemo(() => {
     if (mode === "vertical") return "w-full";
     return mode === "horizontal" ? "max-h-[calc(100vh-9rem)] w-auto shrink-0 snap-center" : "max-h-[80vh] w-auto shrink-0 snap-center";
   }, [mode]);
-
-  const items = useMemo(() => {
-    if (isPremium) return images.map((url, index) => ({ kind: "image" as const, url, index }));
-    const result: ({ kind: "image"; url: string; index: number } | { kind: "ad"; key: string })[] = [];
-    images.forEach((url, index) => {
-      result.push({ kind: "image", url, index });
-      if ((index + 1) % 5 === 0 && index < images.length - 1) result.push({ kind: "ad", key: `ad-${index}` });
-    });
-    return result;
-  }, [images, isPremium]);
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-black pb-24">
@@ -200,10 +201,8 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
       {images.length ? (
         <div className="relative mx-auto max-w-3xl">
         <div ref={scrollRef} className={wrapper}>
-          {items.map((item) => item.kind === "ad" ? (
-            <div key={item.key} className="my-5 flex h-20 items-center justify-center border border-dashed border-white/10 text-[10px] uppercase tracking-widest text-white/25" data-ad-unit>Advertisement</div>
-          ) : (
-            <ReaderPage key={item.index} url={item.url} index={item.index} chapterId={chapterId} className={imageClass} />
+          {images.map((url, index) => (
+            <ReaderPage key={index} url={url} index={index} chapterId={chapterId} className={imageClass} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
