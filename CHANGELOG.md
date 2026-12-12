@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.44.4] - 2026-12-12
+
+### Bug Fixes
+- fix(data): UUID chapter cleanup, canonical redirects, Sanka slug guard (d3277fc)
+
+
 ## [0.44.3] - 2026-12-12
 
 ### Bug Fixes
