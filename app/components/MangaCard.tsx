@@ -46,14 +46,14 @@ export default function MangaCard({
   return (
     <Link
       to={`/manga/${slug}`}
-      className="ks-focus group block min-w-0 rounded-xl transition duration-200 hover:-translate-y-1"
+      className="ks-focus group block min-w-0 rounded-2xl transition duration-300 hover:-translate-y-1.5"
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-200 group-hover:border-purple/70 group-hover:shadow-[0_12px_30px_rgb(145_63_226_/_0.18)]">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/[0.07] bg-surface shadow-[0_8px_24px_rgb(0_0_0/0.35)] transition duration-300 group-hover:border-purple/60 group-hover:shadow-[0_20px_44px_rgb(139_61_255/0.28)]">
         {cover ? (
           <img
             src={cover}
             alt={`${title} cover`}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+            className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.06]"
             loading="lazy"
           />
         ) : (
@@ -63,17 +63,17 @@ export default function MangaCard({
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 to-transparent" />
         {type && (
-          <span className="absolute left-2 top-2 rounded bg-purple px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+          <span className="absolute left-2 top-2 rounded-full bg-purple px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow">
             {type}
           </span>
         )}
         {chapterLabel && (
-          <span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
+          <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
             {chapterLabel}
           </span>
         )}
       </div>
-      <div className="pt-2.5">
+      <div className="px-0.5 pt-3">
         <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-white/90 transition group-hover:text-purple-soft">
           {title}
         </h3>

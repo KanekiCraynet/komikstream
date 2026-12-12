@@ -82,17 +82,25 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const genreLabel = genreSlug ? genres.find((g) => g.slug === genreSlug)?.name ?? genreSlug : null;
   return (
-    <div className="ks-container py-10">
-      <div className="mb-8 flex items-end justify-between">
+    <div className="ks-container py-10 sm:py-14">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-purple-soft">Katalog</p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight">
+          <p className="ks-eyebrow">Katalog</p>
+          <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl">
             {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
           </h1>
         </div>
-        <span className="text-sm text-white/40">{total} judul</span>
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-bold text-white/60">{total} judul</span>
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {genres.length > 0 && (
+        <nav className="mb-8 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Filter genre">
+          <Link to="/manga" aria-current={!genreSlug ? "page" : undefined} className={`ks-focus shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${!genreSlug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>Semua</Link>
+          {genres.map((genre) => (
+            <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} aria-current={genreSlug === genre.slug ? "page" : undefined} className={`ks-focus shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${genreSlug === genre.slug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>{genre.name}</Link>
+          ))}
+        </nav>
+      )}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {items.map((item) => (
           <MangaCard
             key={item.id}
@@ -104,16 +112,15 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         ))}
       </div>
       {items.length === 0 && (
-        <p className="ks-surface rounded-2xl py-16 text-center text-white/50">
-          {genreLabel ? `Tidak ada manga dengan genre "${genreLabel}".` : "Belum ada manga."}
-        </p>
+        <div className="ks-surface rounded-3xl px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
+          {genreLabel ? `Tidak ada manga dengan genre "${genreLabel}".` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-6">Lihat semua katalog</Link></div>
       )}
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
           <Link
             to={pageHref(searchParams, "page", page - 1)}
             aria-disabled={page <= 1}
-            className={`rounded-md bg-white/10 px-3 py-2 text-sm font-bold ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-white/20"}`}
+            className={`ks-focus rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-bold transition ${page <= 1 ? "pointer-events-none opacity-40" : "hover:border-purple/50 hover:bg-purple/15"}`}
           >
             ← Prev
           </Link>
@@ -123,7 +130,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           <Link
             to={pageHref(searchParams, "page", page + 1)}
             aria-disabled={page >= totalPages}
-            className={`rounded-md bg-white/10 px-3 py-2 text-sm font-bold ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-white/20"}`}
+            className={`ks-focus rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-bold transition ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:border-purple/50 hover:bg-purple/15"}`}
           >
             Next →
           </Link>

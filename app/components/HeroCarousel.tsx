@@ -1,5 +1,4 @@
-import useEmblaCarousel from "embla-carousel-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 export interface HeroSlide {
@@ -9,96 +8,132 @@ export interface HeroSlide {
   cover?: string;
   rating?: string;
   chapterLabel?: string;
+  genres?: string[];
+  synopsis?: string;
 }
 
+/** Featured hero: one spotlight title with blurred cover backdrop and a
+ *  thumbnail selector strip. Auto-advances, pauses on hover/focus. */
 export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
-  const [emblaRef, embla] = useEmblaCarousel({ align: "center", containScroll: false, loop: slides.length > 3 });
   const [selected, setSelected] = useState(0);
-
-  const onSelect = useCallback(() => {
-    if (embla) setSelected(embla.selectedScrollSnap());
-  }, [embla]);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (!embla) return;
-    onSelect();
-    embla.on("select", onSelect).on("reInit", onSelect);
-  }, [embla, onSelect]);
+    if (paused || slides.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(
+      () => setSelected((value) => (value + 1) % slides.length),
+      6000,
+    );
+    return () => clearInterval(timer);
+  }, [paused, slides.length]);
 
   if (!slides.length) return null;
   const active = slides[selected] ?? slides[0];
 
   return (
-    <section className="relative overflow-hidden bg-[#0D0B0E]">
+    <section
+      className="relative isolate overflow-hidden"
+      aria-label="Komik unggulan"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       {active.cover && (
         <img
+          key={active.id}
           src={active.cover}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-top transition-all duration-500 ease-out"
+          className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-45 blur-2xl"
         />
       )}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink to-transparent" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-ink to-transparent" />
 
-      <div className="relative z-10 py-4">
-        <div className="ks-hero overflow-hidden" ref={emblaRef}>
-          <div className="ks-hero__container flex">
-            {slides.map((slide, index) => (
-              <div key={slide.id} className={`ks-hero__slide shrink-0${index === selected ? " is-active" : ""}`}>
-                <Link
-                  to={slide.href}
-                  onMouseEnter={() => embla?.scrollTo(index)}
-                  aria-current={index === selected ? "true" : undefined}
-                  className="ks-hero__link ks-focus group relative block overflow-hidden rounded-lg"
-                >
-                  {slide.cover ? (
-                    <img
-                      src={slide.cover}
-                      alt={`${slide.title} cover`}
-                      draggable="false"
-                      loading={index === 0 ? "eager" : "lazy"}
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center bg-gradient-to-br from-purple/25 via-surface to-black px-2 text-center text-xs text-white/60">
-                      {slide.title}
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20" />
-                  {slide.rating && (
-                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/80 px-1.5 py-1 text-xs font-semibold text-white">
-                      <span aria-hidden="true" className="text-gold">★</span>
-                      <span className="sr-only">Rating</span>
-                      {slide.rating}
-                    </span>
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 pb-2.5 pt-12">
-                    <h3 className="line-clamp-2 text-xs font-semibold text-white">{slide.title}</h3>
-                    {slide.chapterLabel && <p className="mt-0.5 text-[11px] text-white/70">{slide.chapterLabel}</p>}
-                  </div>
-                </Link>
+      <div className="ks-container pb-8 pt-10 sm:pt-14">
+        <div key={active.id} className="ks-fade-up flex items-end gap-6 sm:gap-10">
+          <Link
+            to={active.href}
+            className="ks-focus group hidden w-40 shrink-0 overflow-hidden rounded-2xl border border-white/15 shadow-[0_24px_60px_rgb(0_0_0/0.55)] sm:block md:w-52"
+            aria-label={`Baca ${active.title}`}
+          >
+            {active.cover ? (
+              <img
+                src={active.cover}
+                alt={`${active.title} cover`}
+                className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                loading="eager"
+              />
+            ) : (
+              <div className="flex aspect-[3/4] items-end bg-gradient-to-br from-purple/40 to-black p-4 text-lg font-black">
+                {active.title}
               </div>
-            ))}
+            )}
+          </Link>
+
+          <div className="min-w-0 max-w-2xl pb-1">
+            <p className="ks-eyebrow">Unggulan minggu ini</p>
+            <h1 className="mt-3 text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+              {active.title}
+            </h1>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/70">
+              {active.rating && (
+                <span className="inline-flex items-center gap-1.5 font-bold text-gold">
+                  <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" /></svg>
+                  {active.rating}
+                </span>
+              )}
+              {active.chapterLabel && <span>{active.chapterLabel} terbaru</span>}
+              {active.genres?.slice(0, 3).map((genre) => (
+                <span key={genre} className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs">
+                  {genre}
+                </span>
+              ))}
+            </div>
+            {active.synopsis && (
+              <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-white/60 sm:text-base sm:leading-7">
+                {active.synopsis}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to={active.href} className="ks-focus ks-btn-primary">
+                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+                Mulai baca
+              </Link>
+              <Link to="/manga" className="ks-focus ks-btn-ghost">
+                Jelajahi katalog
+              </Link>
+            </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          aria-label="Geser ke kiri"
-          onClick={() => embla?.scrollPrev()}
-          className="ks-focus absolute left-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/70 text-xl text-white/80 backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white sm:flex"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          aria-label="Geser ke kanan"
-          onClick={() => embla?.scrollNext()}
-          className="ks-focus absolute right-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/70 text-xl text-white/80 backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white sm:flex"
-        >
-          ›
-        </button>
+        <div className="mt-8 flex gap-2.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Pilih unggulan">
+          {slides.map((slide, index) => (
+            <button
+              key={slide.id}
+              type="button"
+              role="tab"
+              aria-selected={index === selected}
+              aria-label={slide.title}
+              onClick={() => setSelected(index)}
+              className={`ks-focus relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border transition duration-300 sm:h-[4.5rem] sm:w-14 ${
+                index === selected
+                  ? "border-purple opacity-100 ring-2 ring-purple/60"
+                  : "border-white/10 opacity-45 hover:opacity-85"
+              }`}
+            >
+              {slide.cover ? (
+                <img src={slide.cover} alt="" className="h-full w-full object-cover" loading="lazy" />
+              ) : (
+                <span className="flex h-full items-center justify-center bg-elevated px-1 text-center text-[9px] font-bold leading-tight">
+                  {slide.title}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, "Noto Sans", sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --color-ink: #13111a;
-  --color-surface: #1a1721;
-  --color-elevated: #1c1924;
-  --color-hover: #1f1a2e;
-  --color-border: #312f40;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Noto Sans", sans-serif;
+  --color-ink: #0a0910;
+  --color-surface: #14121c;
+  --color-elevated: #1b1826;
+  --color-hover: #221e31;
+  --color-border: #29243a;
   --color-soft: #3d3655;
-  --color-purple: #913fe2;
-  --color-purple-hover: #7c35c2;
-  --color-purple-soft: #a78bfa;
-  --color-gold: #fbbf24;
+  --color-purple: #8b3dff;
+  --color-purple-hover: #7c2ee6;
+  --color-purple-soft: #b794ff;
+  --color-gold: #f5b83d;
+  --color-muted: #a49eb8;
 }
 
 html,
@@ -22,84 +22,58 @@ body {
   overflow-x: hidden;
   min-height: 100%;
   color-scheme: dark;
-}
-
-body {
-  background-image: radial-gradient(
-    circle at 50% -20%,
-    rgb(145 63 226 / 0.13),
-    transparent 42rem
-  );
+  text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: rgb(145 63 226 / 0.45);
+  background: rgb(139 61 255 / 0.5);
 }
 
 @layer components {
   .ks-container {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
-
   .ks-surface {
-    @apply border border-border/60 bg-surface;
+    @apply border border-white/[0.07] bg-surface;
   }
-
   .ks-focus {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-purple-soft focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
   }
-
-  .ks-hero { cursor: grab; }
-  .ks-hero:active { cursor: grabbing; }
-  .ks-hero__container {
-    align-items: center;
-    height: 315px;
+  .ks-eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.22em] text-purple-soft;
+  }
+  .ks-chip {
+    @apply inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/70 transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
+  }
+  .ks-btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-purple px-6 text-sm font-bold text-white shadow-[0_10px_30px_rgb(139_61_255/0.35)] transition hover:bg-purple-hover active:scale-[0.98];
+  }
+  .ks-btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 text-sm font-semibold text-white/85 backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
+  }
+  .ks-skeleton {
+    @apply animate-pulse rounded-xl bg-white/[0.06];
+  }
+  .ks-rail {
+    cursor: grab;
     user-select: none;
+    scrollbar-width: none;
   }
-  .ks-hero__slide {
-    margin-right: 12px;
-    cursor: pointer;
-  }
-  .ks-hero__link {
-    width: 160px;
-    height: 229px;
-    opacity: 0.7;
-    transition: opacity 100ms ease-out;
-  }
-  .ks-hero__slide.is-active .ks-hero__link {
-    width: 220px;
-    height: 315px;
-    opacity: 1;
-    animation: ks-zoom-in 150ms ease-out;
-    z-index: 2;
-  }
-  .ks-hero__slide:not(.is-active):hover .ks-hero__link { opacity: 0.9; }
-
-  @media (min-width: 768px) {
-    .ks-hero__container { height: 279px; }
-    .ks-hero__link { width: 155px; height: 222px; }
-    .ks-hero__slide.is-active .ks-hero__link { width: 195px; height: 279px; }
-  }
-  @media (min-width: 1024px) {
-    .ks-hero__container { height: 308px; }
-    .ks-hero__link { width: 170px; height: 243px; }
-    .ks-hero__slide.is-active .ks-hero__link { width: 215px; height: 308px; }
-  }
+  .ks-rail::-webkit-scrollbar { display: none; }
+  .ks-rail:active { cursor: grabbing; }
+  .ks-rail > * { min-width: 0; }
 }
 
-@keyframes ks-zoom-in {
-  from { transform: scale(0.85); }
-  to { transform: scale(1); }
+@keyframes ks-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+.ks-fade-up { animation: ks-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ks-hero__slide.is-active .ks-hero__link { animation: none; }
+  .ks-fade-up { animation: none; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
-
-/* ── TRENDING RAIL (Embla, compact cards) ── */
-.ks-rail {
-  cursor: grab;
-  user-select: none;
-}
-.ks-rail:active { cursor: grabbing; }
-.ks-rail > * { min-width: 0; }

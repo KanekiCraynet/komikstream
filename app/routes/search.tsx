@@ -39,31 +39,31 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
   const { q, results, total, page, pageCount: totalPages, tooShort } = loaderData;
   const [searchParams] = useSearchParams();
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <form className="mb-6 flex gap-2">
+    <div className="ks-container py-10 sm:py-14">
+      <p className="ks-eyebrow">Pencarian</p><h1 className="mb-8 mt-2 text-4xl font-black tracking-tight sm:text-5xl">{q ? `Hasil untuk “${q}”` : "Cari manga"}</h1><form className="mb-10 flex max-w-2xl gap-2">
         <input
           name="q"
           defaultValue={q}
           placeholder="Cari manga…"
           maxLength={100}
-          className="flex-1 rounded border px-4 py-2"
+          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-sm text-white placeholder:text-white/35"
         />
         <button
           type="submit"
-          className="rounded bg-blue-600 px-6 py-2 text-white"
+          className="ks-focus ks-btn-primary shrink-0"
         >
           Cari
         </button>
       </form>
 
       {tooShort && (
-        <p className="py-12 text-center text-gray-500">
+        <p className="ks-surface rounded-3xl py-16 text-center text-sm text-white/50">
           Pencarian minimal 2 karakter.
         </p>
       )}
 
       {!tooShort && q && results.length === 0 && (
-        <p className="py-12 text-center text-gray-500">
+        <p className="ks-surface rounded-3xl py-16 text-center text-sm text-white/50">
           Tidak ditemukan &quot;{q}&quot;.
         </p>
       )}
@@ -80,9 +80,9 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           <Link
             key={m.id}
             to={`/manga/${m.slug}`}
-            className="rounded-lg border p-3 transition hover:shadow-lg"
+            className="ks-focus group rounded-2xl border border-white/[0.07] bg-surface p-5 transition hover:-translate-y-0.5 hover:border-purple/50"
           >
-            <h2 className="line-clamp-2 text-sm font-medium">{m.title}</h2>
+            <h2 className="line-clamp-2 text-base font-bold leading-6 transition group-hover:text-purple-soft">{m.title}</h2>
           </Link>
         ))}
       </div>
