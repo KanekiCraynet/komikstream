@@ -64,3 +64,13 @@ describe("mergeMetadata", () => {
     expect(mergeMetadata([{ synopsis: "" }], [{ synopsis: "Dari genres" }]).synopsis).toBe("Dari genres");
   });
 });
+
+import { cleanSynopsis, latinAltTitle } from "./manga-types";
+describe("synopsis/alt cleanup", () => {
+  it("strips template prefix", () => {
+    expect(cleanSynopsis("Manhwa Wind Breaker yang dibuat oleh komikus bernama Jo Yong Seok ini bercerita tentang Jay bersepeda.")).toBe("Jay bersepeda.");
+  });
+  it("keeps latin alt titles only", () => {
+    expect(latinAltTitle("Ветролом, Wind Breaker, 윈드 브레이커")).toBe("Wind Breaker");
+  });
+});

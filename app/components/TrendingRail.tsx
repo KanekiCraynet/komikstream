@@ -30,8 +30,8 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
 
   return (
     <div className="group/rail relative">
-      <div className="ks-rail -mx-4 overflow-hidden px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0" ref={emblaRef}>
-        <div className="ks-rail__container flex gap-3">{children}</div>
+      <div className="ks-rail overflow-hidden px-1 py-1" ref={emblaRef}>
+        <div className="ks-rail__container flex gap-3 pr-6">{children}</div>
       </div>
 
       {canPrev && (
@@ -39,7 +39,7 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
           type="button"
           aria-label="Geser trending ke kiri"
           onClick={() => embla?.scrollPrev()}
-          className="ks-focus absolute -left-2 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-white/85 opacity-100 backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
+          className="ks-focus absolute left-1 top-[38%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-white/85 opacity-100 backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
         >
           ‹
         </button>
@@ -49,7 +49,7 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
           type="button"
           aria-label="Geser trending ke kanan"
           onClick={() => embla?.scrollNext()}
-          className="ks-focus absolute -right-2 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-white/85 opacity-100 backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
+          className="ks-focus absolute right-1 top-[38%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-white/85 opacity-100 backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
         >
           ›
         </button>

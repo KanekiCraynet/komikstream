@@ -4,7 +4,7 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import MangaReader from "~/components/MangaReader";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
-import { fetchSankaChapter, parseImages } from "~/lib/manga.server";
+import { fetchChapterAnywhere, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { metadataChapters } from "~/lib/manga-types";
@@ -41,10 +41,9 @@ export async function loader(args: Route.LoaderArgs) {
     // bacakomik first: clean single-host /media/ pages, no ad gif
     // (komikindo prepends a blogger gambling banner, verified live).
     // Empty-images success must not block the second source.
-    let remote = !sankaAllowed(args) ? null :
-      await fetchSankaChapter(args.params.chapterId, "bacakomik");
-    if (!remote?.images.length && sankaAllowed(args))
-      remote = await fetchSankaChapter(args.params.chapterId, "komikindo");
+    const mangaSlugGuess = args.params.chapterId.replace(/-chapter-.*$/i, "");
+    const remote = !sankaAllowed(args) ? null :
+      await fetchChapterAnywhere(args.params.chapterId, mangaSlugGuess);
     if (!remote?.images.length) throw new Response("Not found", { status: 404 });
     const mangaSlug = args.params.chapterId.replace(/-chapter-.*$/i, "");
     const komik = await prisma.komik.findUnique({
@@ -89,9 +88,7 @@ export async function loader(args: Route.LoaderArgs) {
 
   let images = parseImages(chapter.images);
   if (!images.length && sankaAllowed(args)) {
-    images = (await fetchSankaChapter(chapter.chapterId, "bacakomik"))?.images ?? [];
-    if (!images.length)
-      images = (await fetchSankaChapter(chapter.chapterId, "komikindo"))?.images ?? [];
+    images = (await fetchChapterAnywhere(chapter.chapterId, chapter.komik.slug))?.images ?? [];
     if (images.length) {
       // Write back so later reads never depend on Sanka again.
       await prisma.komikChapter

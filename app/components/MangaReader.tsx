@@ -177,20 +177,20 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-black pb-24">
-      <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-black/85 px-3 py-2.5 backdrop-blur-xl sm:px-6">
+      <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-ink/95 px-3 py-2.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
           <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-bold text-white/65 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
           <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
-            {(["vertical", "horizontal", "ltr", "rtl"] satisfies Mode[]).map((value) => (
-              <button key={value} type="button" aria-label={`Reading mode ${value}`} onClick={() => setMode(value)} className={`ks-focus min-h-11 min-w-11 rounded-full px-2.5 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
-                {value === "vertical" ? "V" : value === "horizontal" ? "H" : value === "ltr" ? "→" : "←"}
+            {([["vertical","Vertikal"],["horizontal","Horizontal"],["ltr","LTR"],["rtl","RTL"]] as const).map(([value,label]) => (
+              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
+                {label}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:opacity-25">‹</button>
-          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:opacity-25">›</button>
+          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/[0.03] disabled:text-white/25">‹</button>
+          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/25">›</button>
         </div>
         {images.length > 0 && (
           <div className="mx-auto mt-2.5 h-1 max-w-3xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
@@ -214,7 +214,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         )}
         </div>
       ) : (
-        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/45">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba lagi nanti, atau pilih chapter lain dari halaman manga.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-8">Kembali ke katalog</Link></div>
+        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/45">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
       )}
       {(prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">

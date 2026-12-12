@@ -80,7 +80,7 @@ async function fetchSankaChapterInner(
       `${SOURCE_URL[source]}/chapter/${encodeURIComponent(chapterId)}`,
       {
         headers: { "user-agent": "KomikStream development reader" },
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(12000), // Sanka chapter payloads routinely take >4s (wind-breaker-556 verified)
       },
     );
   } catch {
@@ -115,4 +115,40 @@ async function fetchSankaChapterInner(
     next: data.navigation?.next ?? null,
     prev: data.navigation?.prev ?? null,
   };
+}
+
+/** Source chapter-slug candidates: DB slug may carry our manga slug while
+ *  the source uses an alias / numeric prefix (sync aliases), or vice versa. */
+const CHAPTER_PREFIX_ALIASES: Record<string, string[]> = {
+  "academy-s-genius-swordmaster": ["643859-academys-genius-swordmaster"],
+  "return-of-the-mount-hua-sect": ["return-of-the-flowery-mountain-sect"],
+  "the-return-of-the-disaster-class-hero": ["733577-a-disaster-class-hero-has-returned"],
+  "demonic-emperor": ["magic-emperor"],
+  "swordmaster-s-youngest-son": ["swordmasters-youngest-son"],
+  "trash-of-the-count-s-family": ["trash-of-the-counts-family"],
+  "reincarnation-of-suicidal-battle-god": ["reincarnation-of-the-suicidal-battle-god"],
+  "villain-to-kill": ["726080-villain-to-kill"],
+};
+export function chapterSlugCandidates(chapterId: string, mangaSlug?: string): string[] {
+  const m = chapterId.match(/^(.*?)(-chapter-.*)$/i);
+  if (!m) return [chapterId];
+  const [, prefix, suffix] = m;
+  const prefixes = [prefix, mangaSlug, ...(mangaSlug ? CHAPTER_PREFIX_ALIASES[mangaSlug] ?? [] : []),
+    ...(CHAPTER_PREFIX_ALIASES[prefix] ?? []), prefix.replace(/^\d+-/, "")];
+  return [...new Set(prefixes.filter(Boolean).map((p) => `${p}${suffix}`))];
+}
+
+/** Try every slug candidate on both sources, then one retry pass.
+ *  Empty-images success never blocks the next candidate/source. */
+export async function fetchChapterAnywhere(chapterId: string, mangaSlug?: string) {
+  const candidates = chapterSlugCandidates(chapterId, mangaSlug);
+  for (let pass = 0; pass < 2; pass++) {
+    for (const cand of candidates) {
+      for (const source of ["bacakomik", "komikindo"] as const) {
+        const remote = await fetchSankaChapter(cand, source);
+        if (remote?.images.length) return remote;
+      }
+    }
+  }
+  return null;
 }

@@ -138,7 +138,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-35 blur-2xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/80 to-ink/40" />
         <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-[13px] text-faint"><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-white/75">{manga.title}</span></nav>
-        <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-10 pt-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-12 md:pt-8">
+        <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-8 pt-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
           <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-3 backdrop-blur">
             <div className="overflow-hidden rounded-lg">
               {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>}
@@ -153,7 +153,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
               {metadata.release && <div className="flex justify-between gap-2"><dt className="text-faint">Rilis</dt><dd className="font-semibold text-white/90">{metadata.release}</dd></div>}
             </dl>
           </div>
-          <div className="min-w-0 self-center md:self-end">
+          <div className="min-w-0 self-start">
             {(metadata.type || metadata.status) && <p className="ks-eyebrow">{[metadata.type, metadata.status].filter(Boolean).join(" · ")}</p>}
             <h1 className="mt-2 font-display text-[1.625rem] font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
             {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-white/45" title={metadata.otherTitle}>{metadata.otherTitle}</p>}

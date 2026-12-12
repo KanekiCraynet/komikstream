@@ -269,17 +269,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           <span className="block truncate text-sm font-semibold leading-5 text-white/95 transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
-                          {slug && (
-                            <span className="mt-0.5 block truncate text-[13px] text-muted">{item.topChapters[0]?.label ?? labelChapter(slug)}</span>
-                          )}
-                          {m.rating && (
-                            <div className="mt-0.5 flex text-xs font-bold text-muted">
-                              <div className="flex items-center gap-0.5">
-                                <Stars />
-                                <span className="ml-1 text-xs text-muted">{m.rating}</span>
-                              </div>
-                            </div>
-                          )}
+                          <span className="mt-0.5 block h-5 truncate text-[13px] leading-5 text-muted">{slug ? (item.topChapters[0]?.label ?? labelChapter(slug)) : "\u00a0"}</span>
+                          <div className="mt-0.5 flex h-4 items-center text-xs font-bold text-muted">
+                            {m.rating ? <div className="flex items-center gap-0.5"><Stars /><span className="ml-1 text-xs text-muted">{m.rating}</span></div> : <span aria-hidden="true">{"\u00a0"}</span>}
+                          </div>
                         </div>
                       </Link>
                     </div>
@@ -445,6 +438,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <p className="py-4 text-center text-xs text-white/40">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p>
             )}
 
+            </section>
+            <section className="ks-panel" aria-label="Jelajahi katalog">
+              <p className="font-display text-lg font-extrabold tracking-tight">{total} judul siap dibaca</p>
+              <p className="mt-1 text-sm leading-6 text-white/50">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
+              <div className="mt-4 flex flex-wrap gap-2"><Link to="/manga" className="ks-focus ks-btn-primary">Katalog</Link><Link to="/search" className="ks-focus ks-btn-ghost">Cari judul</Link></div>
             </section>
             {genres.length > 0 && (
               <section className="ks-panel" aria-labelledby="genre-heading">

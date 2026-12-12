@@ -83,7 +83,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
   const loading = navigation.state !== "idle";
   return (
     <div className="flex min-h-screen flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-      <header className="sticky top-0 z-50 border-b border-border bg-ink/92 shadow-[0_2px_16px_rgb(0_0_0/0.35)] backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-border bg-ink shadow-[0_2px_16px_rgb(0_0_0/0.35)]">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
             <details className="group relative md:hidden">

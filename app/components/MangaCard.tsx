@@ -31,6 +31,10 @@ export default function MangaCard({
   eager = false,
 }: MangaCardProps) {
   const chapterLabel = latestChapterLabel ?? (latestChapter ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
+  const latestNum = chapterLabel?.match(/Ch\.\s*([\d.]+)/)?.[1];
+  // Count shown only when it agrees with the latest number (559 rows vs
+  // Ch. 556 read as a bug); otherwise latest label alone is the truth.
+  const showCount = !!chapterCount && latestNum !== undefined && Number(latestNum) === chapterCount;
   rating = formatRating(rating);
 
   if (compact) {
@@ -84,20 +88,11 @@ export default function MangaCard({
           {title}
         </h3>
       </Link>
-      <p className="mt-0.5 min-h-5 truncate text-[13px] text-muted">{chapterLabel ? `${chapterLabel}${chapterCount ? ` · ${chapterCount} chapter` : ""}` : "\u00a0"}</p>
-      <p className="mt-1 flex min-h-5 items-center gap-1 text-[13px]">
-          {rating && (<>
-            <span className="flex items-center gap-0.5" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, i) => (
-                <svg key={i} className="h-3 w-3 fill-gold text-gold" viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" /></svg>
-              ))}
-            </span>
-            <span className="font-semibold text-gold">{rating}</span>
-          </>)}
-          {status && <span className="ml-1 truncate text-faint">{status}</span>}
-          {!rating && !status && <span aria-hidden="true">{"\u00a0"}</span>}
+      <p className="mt-0.5 h-5 truncate text-[13px] leading-5 text-muted">{chapterLabel ? `${chapterLabel}${showCount ? ` · ${chapterCount} chapter` : ""}` : "\u00a0"}</p>
+      <p className="mt-1 flex h-5 items-center gap-1 truncate text-[13px] leading-5">
+          {status ? <span className="truncate text-faint">{status}</span> : <span aria-hidden="true">{"\u00a0"}</span>}
         </p>
-      <p className="mt-0.5 min-h-4 line-clamp-1 text-xs text-faint">{genres?.length ? genres.slice(0, 3).join(" · ") : "\u00a0"}</p>
+      <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{genres?.length ? genres.slice(0, 3).join(" · ") : "\u00a0"}</p>
       <div className="h-3 shrink-0" aria-hidden="true" />
       <Link to="/bookmark" aria-label={`Bookmark ${title}`}
         className="ks-focus mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-elevated text-[13px] font-semibold text-white/85 transition hover:border-purple hover:bg-purple hover:text-white">

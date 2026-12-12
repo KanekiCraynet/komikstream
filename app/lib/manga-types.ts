@@ -23,6 +23,26 @@ export type MangaMetadata = {
   chapters?: SankaChapter[];
 };
 
+/** Strip scraper template prefix: "Manhwa X yang dibuat oleh komikus
+ *  bernama Y ini bercerita tentang ..." -> the actual story text. */
+export function cleanSynopsis(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const s = raw.trim()
+    .replace(/^(?:manga|manhwa|manhua|komik)\s+.+?\s+yang dibuat oleh (?:komikus|pengarang|author)(?:\s+bernama)?\s+.+?\s+ini bercerita tentang\s*/i, "")
+    .replace(/^(?:manga|manhwa|manhua|komik)\s+.+?\s+ini bercerita tentang\s*/i, "");
+  return s ? s[0].toUpperCase() + s.slice(1) : undefined;
+}
+
+/** Alt titles arrive as 8-language lists; keep at most 2 Latin-script
+ *  names so the detail hero does not look like corrupted text. */
+export function latinAltTitle(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const keep = raw.split(/[,;]/).map((t) => t.trim())
+    .filter((t) => t && /^[\x20-\x7E\u00C0-\u024F]+$/.test(t) && /[a-z]/i.test(t))
+    .slice(0, 2);
+  return keep.length ? keep.join(", ") : undefined;
+}
+
 export function parseMangaMetadata(raw: unknown): MangaMetadata {
   if (!Array.isArray(raw) || typeof raw[0] !== "object" || raw[0] === null) return {};
   const m = { ...(raw[0] as Record<string, unknown>) } as MangaMetadata &
@@ -30,11 +50,11 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
   // Normalize alternate keys from older scrapes / backup backfill.
   const str = (v: unknown) =>
     typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined;
-  m.synopsis ||=  str(m.description) ?? str(m.summary);
+  m.synopsis = cleanSynopsis(str(m.synopsis) ?? str(m.description) ?? str(m.summary));
   m.rating = formatRating(m.rating ?? str(m.score));
   m.author ||=  str(m.authors);
   m.artist ||=  str(m.artists);
-  m.otherTitle ||=  str(m.alternativeTitle);
+  m.otherTitle = latinAltTitle(str(m.otherTitle) ?? str(m.alternativeTitle));
   m.release ||=  str(m.releaseYear);
   m.reader ||=  str(m.viewCount);
   for (const k of ["synopsis", "rating", "author", "artist", "status", "type"] as const)
