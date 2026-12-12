@@ -59,7 +59,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         <div key={active.id} className="ks-fade-up flex items-end gap-4 sm:gap-8 lg:gap-10">
           <Link
             to={active.detailHref}
-            className="ks-focus group block w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 min-[400px]:w-28 sm:w-40 md:w-52"
+            className="ks-focus group block w-24 shrink-0 overflow-hidden rounded-lg border border-border min-[400px]:w-28 sm:w-40 md:w-52"
             aria-label={`Lihat detail ${active.title}`}
           >
             {active.cover ? (
@@ -111,7 +111,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </Link>
             </div>
           </div>
-          <aside className="hidden w-60 shrink-0 self-center rounded-2xl border border-white/10 bg-black/35 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
+          <aside className="hidden w-60 shrink-0 self-center rounded-xl border border-border bg-surface/90 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
             <dl className="space-y-4 text-sm">
 {active.rating && <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Rating</dt><dd className="mt-1 font-extrabold text-gold">{active.rating}</dd></div>}
               {active.genres?.length ? <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Genre</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{active.genres.slice(0, 4).map((g) => <span key={g} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/75">{g}</span>)}</dd></div> : null}
@@ -130,7 +130,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               onClick={() => setSelected(index)}
               className={`ks-focus relative h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-lg border transition duration-300 sm:h-[4.5rem] sm:w-14 ${
                 index === selected
-                  ? "border-purple opacity-100 ring-2 ring-purple/60"
+                  ? "border-purple opacity-100 ring-2 ring-purple"
                   : "border-white/10 opacity-45 hover:opacity-85"
               }`}
             >

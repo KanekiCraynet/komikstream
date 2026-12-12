@@ -48,53 +48,62 @@ export default function MangaCard({
   }
 
   return (
-    <Link
-      to={`/manga/${slug}`}
-      className="ks-focus group block min-w-0 rounded-xl transition duration-300 hover:-translate-y-1"
-    >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-300 group-hover:border-purple/60">
-        {cover ? (
-          <img referrerPolicy="no-referrer"
-            src={cover}
-            alt={`${title} cover`}
-            width={300} height={400}
-            className="h-full w-full bg-elevated object-cover object-top transition duration-500 group-hover:scale-[1.04]"
-            loading={eager ? "eager" : "lazy"} onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} fetchPriority={eager ? "high" : undefined}
-          />
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 bg-elevated p-3" aria-hidden="true">
-            <span className="font-display text-4xl font-extrabold tracking-tight text-purple-soft">{initials(title)}</span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span>
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 to-transparent" />
-        {type && (
-          <span className="absolute left-2 top-2 rounded-md bg-black/75 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-            {type}
-          </span>
-        )}
-        {chapterLabel && (
-          <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
-            {chapterLabel}
-          </span>
-        )}
-      </div>
-      <div className="px-0.5 pt-2.5">
-        <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white/90 transition group-hover:text-purple-soft">
+    <article className="group flex min-w-0 flex-col rounded-xl border border-border bg-surface p-2.5 transition duration-300 hover:-translate-y-1 hover:border-purple/60">
+      <Link to={`/manga/${slug}`} className="ks-focus block rounded-lg">
+        <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-elevated">
+          {cover ? (
+            <img referrerPolicy="no-referrer"
+              src={cover}
+              alt={`${title} cover`}
+              width={300} height={400}
+              className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+              loading={eager ? "eager" : "lazy"} onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} fetchPriority={eager ? "high" : undefined}
+            />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 p-3" aria-hidden="true">
+              <span className="font-display text-4xl font-extrabold tracking-tight text-purple-soft">{initials(title)}</span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span>
+            </div>
+          )}
+          {type && (
+            <span className="absolute left-2 top-2 rounded-md bg-black/75 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+              {type}
+            </span>
+          )}
+          {rating && (
+            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 text-[11px] font-bold text-gold">
+              <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" /></svg>
+              {rating}
+            </span>
+          )}
+        </div>
+        <h3 className="mt-2.5 truncate text-sm font-semibold leading-5 text-white/95 transition group-hover:text-purple-soft" title={title}>
           {title}
         </h3>
-        {(rating || chapterCount || status) && (
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-            {rating && <span className="font-bold text-gold">★ {rating}</span>}
-            {chapterCount ? <span>{chapterCount} chapter</span> : null}
-            {status && <span>{status}</span>}
-          </p>
-        )}
-        {genres?.length ? (
-          <p className="mt-0.5 line-clamp-1 text-xs text-faint">{genres.slice(0, 3).join(" · ")}</p>
-        ) : null}
-      </div>
-    </Link>
+      </Link>
+      {chapterLabel && <p className="mt-0.5 truncate text-[13px] text-muted">{chapterLabel}{chapterCount ? ` · ${chapterCount} chapter` : ""}</p>}
+      {(rating || status) && (
+        <p className="mt-1 flex items-center gap-1 text-[13px]">
+          {rating && (<>
+            <span className="flex items-center gap-0.5" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <svg key={i} className="h-3 w-3 fill-gold text-gold" viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" /></svg>
+              ))}
+            </span>
+            <span className="font-semibold text-gold">{rating}</span>
+          </>)}
+          {status && <span className="ml-1 truncate text-faint">{status}</span>}
+        </p>
+      )}
+      {genres?.length ? (
+        <p className="mt-0.5 line-clamp-1 text-xs text-faint">{genres.slice(0, 3).join(" · ")}</p>
+      ) : null}
+      <Link to="/bookmark" aria-label={`Bookmark ${title}`}
+        className="ks-focus mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-elevated text-[13px] font-semibold text-white/85 transition hover:border-purple hover:bg-purple hover:text-white">
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z" /></svg>
+        Bookmark
+      </Link>
+    </article>
   );
 }
 

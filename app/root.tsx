@@ -52,7 +52,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#0b0b10" />
+        <meta name="theme-color" content="#0e0e16" />
         <Meta />
         <Links />
       </head>
@@ -80,11 +80,11 @@ export default function App({ loaderData }: Route.ComponentProps) {
 function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-      <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-ink/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 bg-purple shadow-[0_2px_16px_rgb(0_0_0/0.35)]">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
             <details className="group relative md:hidden">
-              <summary className="ks-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
+              <summary className="ks-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/15 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>
               <nav className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
@@ -97,16 +97,16 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
               </nav>
             </details>
 
-            <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="Beranda KomikStream">
-              <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-purple font-display text-lg font-extrabold text-white" aria-hidden="true">K</span>
-              <span className="font-display text-[17px] font-extrabold tracking-tight">Komik<span className="text-purple-soft">Stream</span></span>
+            <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="Beranda KuroManga">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white font-display text-lg font-extrabold text-purple" aria-hidden="true">K</span>
+              <span className="font-display text-[17px] font-extrabold tracking-tight">Kuro<span className="text-white/75">Manga</span></span>
             </Link>
 
             <nav className="hidden h-full items-center text-sm md:flex" aria-label="Navigasi utama">
               <NavLink to="/">Beranda</NavLink>
               <NavLink to="/manga">Katalog</NavLink>
               <details className="group relative h-full">
-                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-medium text-white/70 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre">
+                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-white/85 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre">
                   Genre
                   <svg className="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" /></svg>
                 </summary>
@@ -127,20 +127,20 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
 
           <div className="ml-auto flex items-center gap-1.5">
             <SearchOverlay />
-            <Link to="/bookmark" aria-label="Bookmark" className="ks-focus flex h-11 w-11 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white">
+            <Link to="/bookmark" aria-label="Bookmark" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-white/90 transition hover:bg-white/15 hover:text-white">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z" /></svg>
             </Link>
-            <Link to="/account" aria-label="Akun" className="ks-focus flex h-11 w-11 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white">
+            <Link to="/account" aria-label="Akun" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-white/90 transition hover:bg-white/15 hover:text-white">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></svg>
             </Link>
           </div>
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="mt-24 border-t border-white/[0.07] bg-surface/60">
+      <footer className="mt-24 border-t border-border bg-surface">
         <div className="ks-container grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <p className="font-display text-lg font-extrabold tracking-tight">Komik<span className="text-purple-soft">Stream</span></p>
+            <p className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-white/75">Manga</span></p>
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted">Baca manga, manhwa, dan manhua favoritmu dengan nyaman, kapan saja, tanpa ribet.</p>
           </div>
           <nav aria-label="Jelajahi">
@@ -164,7 +164,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
         </div>
         <div className="border-t border-white/[0.06]">
           <div className="ks-container flex flex-col gap-1 py-5 text-xs text-faint sm:flex-row sm:justify-between">
-            <span>© {new Date().getFullYear()} KomikStream.</span>
+            <span>© {new Date().getFullYear()} KuroManga.</span>
             <span>Semua judul dan gambar milik pemilik hak cipta masing-masing.</span>
           </div>
         </div>
@@ -227,7 +227,7 @@ function SearchOverlay() {
         type="button"
         aria-label="Buka pencarian"
         onClick={() => setOpen(true)}
-        className="ks-focus flex h-11 w-11 items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-left text-sm text-white/50 transition hover:border-white/20 hover:bg-white/[0.07] hover:text-white/80 sm:w-52"
+        className="ks-focus flex h-11 w-11 items-center gap-2.5 rounded-lg border border-white/25 bg-black/20 px-3.5 text-left text-sm text-white/75 transition hover:bg-black/30 hover:text-white sm:w-56"
       >
         <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
         <span className="hidden sm:inline">Cari manga…</span>
@@ -267,7 +267,7 @@ function SearchOverlay() {
 }
 
 function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <Link to={to} className="ks-focus relative flex h-full items-center px-3 text-sm font-medium text-white/70 transition hover:text-white after:absolute after:inset-x-3 after:bottom-3 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-purple after:transition-transform hover:after:scale-x-100">{children}</Link>;
+  return <Link to={to} className="ks-focus relative flex h-full items-center px-3 text-sm font-semibold text-white/85 transition hover:text-white after:absolute after:inset-x-3 after:bottom-3 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform hover:after:scale-x-100">{children}</Link>;
 }
 
 function MobileNavLink({ to, children }: { to: string; children: React.ReactNode }) {
@@ -292,7 +292,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="ks-container flex min-h-[60vh] flex-col items-center justify-center py-24 text-center">
-      <p className="ks-eyebrow">KomikStream</p>
+      <p className="ks-eyebrow">KuroManga</p>
       <h1 className="mt-3 text-6xl font-extrabold tracking-tight">{message}</h1>
       <p className="mt-3 max-w-md text-sm leading-6 text-white/50">{details}</p>
       <Link to="/" className="ks-focus ks-btn-primary mt-8">Kembali ke beranda</Link>

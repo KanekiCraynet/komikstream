@@ -160,13 +160,28 @@ function Stars() {
   return (
     <>
       {Array.from({ length: 5 }, (_, i) => (
-        <svg key={i} className="h-3 w-3 fill-yellow-400 text-yellow-400" viewBox="0 0 24 24" aria-hidden="true">
+        <svg key={i} className="h-3 w-3 fill-gold text-gold" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" />
         </svg>
       ))}
     </>
   );
 }
+function relativeTime(d: Date | string): string {
+  const diff = Date.now() - new Date(d).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 60) return m <= 1 ? "baru saja" : `${m} mnt lalu`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} jam lalu`;
+  const days = Math.floor(h / 24);
+  if (days < 30) return `${days} hari lalu`;
+  return new Date(d).toLocaleDateString("id", { day: "numeric", month: "short" });
+}
+const SectionIcon = ({ d }: { d: string }) => (
+  <span className="ks-section-icon" aria-hidden="true">
+    <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d={d} /></svg>
+  </span>
+);
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { manga, latest, latestPage, latestPageCount, total, genres, popular } = loaderData;
   const [searchParams] = useSearchParams();
@@ -205,17 +220,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       {/* ── BODY: TRENDING+LATEST (left) + RANKING (right) ── */}
       <div className="ks-container mt-4">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {/* ── LEFT: TRENDING + LATEST ── */}
-          <div className="flex min-w-0 flex-1 flex-col gap-12">
+          <div className="flex min-w-0 flex-col gap-6">
             {/* TRENDING HEADER */}
-            <section aria-labelledby="trending-heading">
-              <div className="mb-5 flex items-end justify-between gap-4">
-                <div>
-                  <p className="ks-eyebrow">Sedang ramai</p>
-                  <h2 id="trending-heading" className="ks-h2 mt-1.5">Trending</h2>
-                </div>
-                <Link to="/manga" className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-white/15 px-4 text-[13px] font-bold text-white/80 transition hover:border-purple/60 hover:text-white">Semua komik →</Link>
+            <section aria-labelledby="trending-heading" className="ks-panel">
+              <div className="ks-section-head">
+                <h2 id="trending-heading" className="ks-section-title"><SectionIcon d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z" />Trending</h2>
+                <Link to="/manga" className="ks-focus ks-pill-action">Semua komik</Link>
               </div>
               {/* TRENDING CARD RAIL */}
               <TrendingRail>
@@ -228,7 +240,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         to={slug ? `/${slug}` : `/manga/${item.slug}`}
                         className="ks-focus group block cursor-pointer"
                       >
-                        <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
+                        <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-elevated transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
                           {getCover(item.chapters) ? (
                             <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
@@ -242,11 +254,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           )}
                         </div>
                         <div className="mt-2">
-                          <span className="line-clamp-2 block h-10 text-sm font-bold leading-5 text-white/90 transition-colors group-hover:text-purple-soft">
+                          <span className="block truncate text-sm font-semibold leading-5 text-white/95 transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
                           {slug && (
-                            <span className="mt-0.5 block text-xs font-medium text-white/45">{labelChapter(slug)}</span>
+                            <span className="mt-0.5 block truncate text-[13px] text-muted">{labelChapter(slug)}</span>
                           )}
                           {m.rating && (
                             <div className="mt-0.5 flex text-xs font-bold text-muted">
@@ -265,26 +277,26 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </section>
 
             {/* LATEST UPDATES */}
-            <section aria-labelledby="latest-heading">
-              <div className="mb-5 flex items-end justify-between gap-4">
-                <div><p className="ks-eyebrow">Baru diperbarui</p>
-                <h2 id="latest-heading" className="ks-h2 mt-1.5">Update terbaru</h2></div>
+            <section aria-labelledby="latest-heading" className="ks-panel">
+              <div className="ks-section-head">
+                <h2 id="latest-heading" className="ks-section-title"><SectionIcon d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />Update terbaru</h2>
+                <Link to="/manga" className="ks-focus ks-pill-action">Lihat semua</Link>
               </div>
               {latestFeed.length ? (
-                <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-6 xl:grid-cols-2">
                   {latestFeed.map((item) => {
                     const slug = chSlug(item);
                     return (
-                      <article key={item.id} className="grid grid-cols-12 gap-4 border-b border-white/[0.06] py-5">
+                      <article key={item.id} className="flex gap-4 border-b border-border/60 py-4 last:border-b-0">
                         <Link
                           to={slug ? `/${slug}` : `/manga/${item.slug}`}
-                          className="ks-focus group col-span-4 overflow-hidden rounded-xl border border-white/[0.07] sm:col-span-3"
+                          className="ks-focus group h-[120px] w-[90px] shrink-0 overflow-hidden rounded-lg border border-border"
                         >
                           {getCover(item.chapters) ? (
                             <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
                               alt={`${item.title} cover`}
-                              className="aspect-[3/4] w-full object-cover object-top transition duration-500 group-hover:scale-[1.05]"
+                              className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.05]"
                               loading="lazy"
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
@@ -292,10 +304,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               }}
                             />
                           ) : (
-<div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-2xl font-extrabold text-purple-soft">{initials(item.title)}</span></div>
+<div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-2xl font-extrabold text-purple-soft">{initials(item.title)}</span></div>
                           )}
                         </Link>
-                        <div className="col-span-8 flex min-w-0 flex-col sm:col-span-9 md:col-span-8 lg:col-span-9">
+                        <div className="flex min-w-0 flex-1 flex-col">
                           <Link to={slug ? `/${slug}` : `/manga/${item.slug}`} className="ks-focus rounded-sm">
                             <h3 className="mb-2.5 line-clamp-2 text-[15px] font-bold leading-5 transition-colors hover:text-purple-soft">{item.title}</h3>
                           </Link>
@@ -313,7 +325,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                                     </span>
                                   </span>
                                   <time className="shrink-0 text-[11px] tabular-nums text-white/60" dateTime={new Date(chapter.createdAt).toISOString()}>
-                                    {new Date(chapter.createdAt).toLocaleDateString("id", { day: "numeric", month: "short" })}
+                                    {relativeTime(chapter.createdAt)}
                                   </time>
                                 </Link>
                               ))}
@@ -365,11 +377,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
 
           {/* ── RIGHT: POPULAR SIDEBAR ── */}
-          <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-80 xl:w-96">
-            <div className="mb-3 md:mb-5">
-              <p className="ks-eyebrow">Peringkat</p>
-              <h2 className="ks-h2 mt-1.5">Populer</h2>
-              <div className="mt-3 grid h-12 w-full grid-cols-3 gap-1 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
+          <aside className="flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-20">
+            <section className="ks-panel" aria-labelledby="popular-heading">
+            <div className="mb-3">
+              <div className="ks-section-head !mb-3">
+                <h2 id="popular-heading" className="ks-section-title"><SectionIcon d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a2 2 0 0 0 2 4h1m10-4h3a2 2 0 0 1-2 4h-1" />Populer</h2>
+              </div>
+              <div className="grid h-12 w-full grid-cols-3 gap-1 rounded-lg border border-border bg-ink/40 p-1" role="tablist" aria-label="Periode popular">
                 {POPULAR_PERIODS.map(({ label: period }, index) => (
                   <button
                     key={period}
@@ -378,7 +392,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     aria-selected={rankingPeriod === index}
                     aria-label={period}
                     onClick={() => setRankingPeriod(index)}
-                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
+                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/55 hover:text-white"}`}
                   >
                     {period === "Sepanjang waktu" ? "Semua" : period}
                   </button>
@@ -393,19 +407,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     <li key={item.id}>
                       <Link
                         to={chSlug(item) ? `/${chSlug(item)}` : `/manga/${item.slug}`}
-                        className="ks-focus group relative flex cursor-pointer gap-4 border-b border-white/[0.06] py-3.5 transition hover:bg-white/[0.02]"
+                        className="ks-focus group relative flex cursor-pointer gap-3.5 border-b border-border/60 py-3 transition last:border-b-0 hover:bg-white/[0.02]"
                       >
                         <div className="relative flex-shrink-0">
-                          <div className="overflow-hidden rounded-lg">
+                          <div className="overflow-hidden rounded-md">
                             {getCover(item.chapters) ? (
                               <img referrerPolicy="no-referrer"
                                 src={getCover(item.chapters)!}
                                 alt={item.title}
-                                className="h-16 w-12 object-cover transition-transform duration-300 group-hover:scale-105 md:h-[72px] md:w-14"
+                                className="h-[74px] w-14 object-cover transition-transform duration-300 group-hover:scale-105"
                                 loading="lazy"
                               />
                             ) : (
-                              <div className="h-16 w-12 bg-surface md:h-[72px] md:w-14" />
+                              <div className="h-[74px] w-14 bg-elevated" />
                             )}
                           </div>
                           <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-white/60 border border-white/10"}`}>{index + 1}</span>
@@ -438,9 +452,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <p className="py-4 text-center text-xs text-white/40">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p>
             )}
 
+            </section>
             {genres.length > 0 && (
-              <section className="mt-6 border-t border-white/10 pt-5" aria-labelledby="genre-heading">
-                <h2 id="genre-heading" className="ks-h2 mb-4">Genre</h2>
+              <section className="ks-panel" aria-labelledby="genre-heading">
+                <div className="ks-section-head !mb-4">
+                  <h2 id="genre-heading" className="ks-section-title"><SectionIcon d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />Genre</h2>
+                </div>
                 <GenrePills genres={genres} limit={10} />
               </section>
             )}
@@ -449,7 +466,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
         {/* ── CATALOG CTA ── */}
         <section className="mt-8">
-          <div className="rounded-2xl border border-white/[0.08] bg-surface p-6 text-center sm:flex sm:items-center sm:justify-between sm:p-8 sm:text-left">
+          <div className="ks-panel text-center sm:flex sm:items-center sm:justify-between sm:text-left">
             <div>
               <p className="font-display text-xl font-extrabold tracking-tight">Ada {total} judul untuk dijelajahi</p>
               <p className="mt-1 text-sm text-white/50">Dari rilis terbaru sampai seri legendaris.</p>

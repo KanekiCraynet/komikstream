@@ -8,7 +8,7 @@ import { extractGenres, hasGenre, mergeMetadata, metadataChapters, slimMetadata 
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 
 export function meta() {
-  return [{ title: "Manga — KomikStream" }];
+  return [{ title: "Katalog — KuroManga" }];
 }
 
 const PAGE_SIZE = 30;
@@ -88,20 +88,19 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const genreLabel = genreSlug ? genres.find((g) => g.slug === genreSlug)?.name ?? genreSlug : null;
   return (
-    <div className="ks-container py-10 sm:py-14">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="ks-eyebrow">Katalog</p>
-          <h1 className="ks-h1 mt-2">
-            {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
-          </h1>
-        </div>
-        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-bold text-white/60">{total} judul</span>
+    <div className="ks-container py-8 sm:py-10">
+      <section className="ks-panel">
+      <div className="ks-section-head">
+        <h1 className="ks-section-title">
+          <span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg></span>
+          {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
+        </h1>
+        <span className="rounded-full bg-purple px-3.5 py-1.5 text-xs font-bold text-white">{total} judul</span>
       </div>
       {genres.length > 0 && (
-        <div className="mb-8"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll /></div>
+        <div className="mb-6"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll /></div>
       )}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((item, index) => {
           const meta = mergeMetadata(item.chapters, item.genres);
           return (
@@ -122,7 +121,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         })}
       </div>
       {items.length === 0 && (
-        <div className="ks-surface rounded-3xl px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
+        <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
           {genreLabel ? `Tidak ada manga dengan genre "${genreLabel}".` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-6">Lihat semua katalog</Link></div>
       )}
       {totalPages > 1 && (
@@ -146,6 +145,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           </Link>
         </nav>
       )}
+      </section>
     </div>
   );
 }

@@ -8,16 +8,16 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Noto Sans", sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #0b0b10;
-  --color-surface: #13131a;
-  --color-elevated: #1a1a23;
-  --color-hover: #22222e;
-  --color-border: #262633;
+  --color-ink: #0e0e16;
+  --color-surface: #1a1a26;
+  --color-elevated: #222233;
+  --color-hover: #26263a;
+  --color-border: #2e2e3e;
   --color-soft: #34344a;
-  --color-purple: #7c3aed;
-  --color-purple-hover: #6d28d9;
+  --color-purple: #9333ea;
+  --color-purple-hover: #7e22ce;
   --color-purple-soft: #c4b5fd;
-  --color-gold: #fbbf24;
+  --color-gold: #f59e0b;
   --color-muted: #a8a8b8;
   --color-faint: #8e8ea3;
 }
@@ -47,10 +47,26 @@ a, button, summary, input {
 
 @layer components {
   .ks-container {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6;
   }
   .ks-surface {
-    @apply border border-white/[0.08] bg-surface;
+    @apply border border-border bg-surface;
+  }
+  /* Asura-adapted panel + section header system */
+  .ks-panel {
+    @apply rounded-xl border border-border bg-surface p-5 sm:p-6;
+  }
+  .ks-section-head {
+    @apply mb-5 flex items-center justify-between gap-3;
+  }
+  .ks-section-title {
+    @apply flex items-center gap-3 font-display text-xl font-semibold tracking-tight text-white;
+  }
+  .ks-section-icon {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple/15 text-purple-soft;
+  }
+  .ks-pill-action {
+    @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-purple px-4 text-[13px] font-semibold text-white transition hover:bg-purple-hover;
   }
   .ks-focus {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-purple-soft focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
@@ -73,10 +89,10 @@ a, button, summary, input {
     @apply inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-[13px] font-medium text-white/75 transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
   }
   .ks-btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-purple px-6 text-sm font-bold text-white transition hover:bg-purple-hover active:scale-[0.98];
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-purple px-6 text-sm font-bold text-white transition hover:bg-purple-hover active:scale-[0.98];
   }
   .ks-btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 text-sm font-semibold text-white/85 backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-elevated px-5 text-sm font-semibold text-white/85 backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
   }
   .ks-page-btn {
     @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-white/80 transition hover:border-purple/50 hover:bg-purple/15 hover:text-white;
