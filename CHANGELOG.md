@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.41.4] - 2026-12-12
+
+### Bug Fixes
+- fix(reader): bacakomik first, filter ad banners, proxy-first media, genre wrap (4182e9e)
+
+
 ## [0.41.3] - 2026-12-12
 
 ### Bug Fixes
