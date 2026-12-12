@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.38.5] - 2026-12-12
+
+### Bug Fixes
+- fix(root): serve as guest when Clerk middleware unavailable (8e3041a)
+
+### Chores
+- chore: redeploy with env (3d56753)
+- chore: redeploy trigger (910097e)
+- chore: trigger Vercel production deploy (7dbaa6a)
+
+
 ## [0.38.4] - 2026-12-12
 
 ### Bug Fixes
