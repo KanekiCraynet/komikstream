@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.43.3] - 2026-12-12
+
+### Bug Fixes
+- fix(qc): slug aliases, migrate workflow, public cache headers, drop netlify (1f5f766)
+
+
 ## [0.43.2] - 2026-12-12
 
 ### Bug Fixes
