@@ -1,5 +1,5 @@
 [build]
-  command = "pnpm run build"
+  command = "pnpm exec prisma migrate deploy && pnpm run build"
   publish = "build/client"
 
 # Security headers (maintenance 2026-12-04; CSP perlu diverifikasi terhadap
