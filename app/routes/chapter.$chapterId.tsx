@@ -6,6 +6,7 @@ import { fetchSankaChapter, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { metadataChapters } from "~/lib/manga-types";
+import { chapterLabel } from "~/lib/chapter-label";
 
 /** Prev/next in reading order from the metadata chapter list (newest-first,
  *  so the next chapter to read sits one index lower). */
@@ -103,7 +104,7 @@ export async function loader(args: Route.LoaderArgs) {
 }
 
 export function meta({ data }: Route.MetaArgs) {
-  return [{ title: data ? `${data.chapterId} | Komikstream` : "Not found" }];
+  return [{ title: data ? `${data.mangaTitle ?? "Komik"} ${chapterLabel(data.chapterId)} | Komikstream` : "Not found" }];
 }
 
 export default function ChapterPage({ loaderData }: Route.ComponentProps) {

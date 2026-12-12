@@ -9,6 +9,7 @@ import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
+import { chapterLabel, chapterLabelShort } from "~/lib/chapter-label";
 
 export const meta: Route.MetaFunction = () => [{ title: "KomikStream — Baca Manga" }];
 
@@ -149,9 +150,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { manga, latest, latestPage, latestPageCount, total, genres, popular };
 }
 
-function labelChapter(id: string) {
-  return "Ch. " + id.replace(/^[a-z0-9-]+-chapter-/i, "").replace(/^chapter-/i, "");
-}
+const labelChapter = (id: string) => chapterLabelShort(id);
 function chSlug(item: { komikChapters: { chapterId: string }[] }): string | undefined {
   return item.komikChapters[0]?.chapterId;
 }
@@ -230,7 +229,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       >
                         <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
                           {getCover(item.chapters) ? (
-                            <img
+                            <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
                               alt={item.title}
                               className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.06]"
@@ -281,7 +280,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           className="ks-focus group col-span-4 overflow-hidden rounded-xl border border-white/[0.07] sm:col-span-3"
                         >
                           {getCover(item.chapters) ? (
-                            <img
+                            <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
                               alt={`${item.title} cover`}
                               className="aspect-[3/4] w-full object-cover object-top transition duration-500 group-hover:scale-[1.05]"
@@ -322,7 +321,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <div className="flex flex-col sm:pl-2">
                               {metadataChapters(item.chapters, item.genres).slice(0, 3).map((chapter) => (
                                 <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
-                                  <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.title ?? labelChapter(chapter.slug)}</span>
+                                  <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapterLabel(chapter.title ?? chapter.slug)}</span>
                                   {(chapter.date ?? chapter.releaseTime) && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date ?? chapter.releaseTime}</time>}
                                 </Link>
                               ))}
@@ -398,7 +397,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         <div className="relative flex-shrink-0">
                           <div className="overflow-hidden rounded-lg">
                             {getCover(item.chapters) ? (
-                              <img
+                              <img referrerPolicy="no-referrer"
                                 src={getCover(item.chapters)!}
                                 alt={item.title}
                                 className="h-16 w-12 object-cover transition-transform duration-300 group-hover:scale-105 md:h-[72px] md:w-14"

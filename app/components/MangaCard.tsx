@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { chapterLabelShort, imgProxy } from "~/lib/chapter-label";
 
 interface MangaCardProps {
   slug: string;
@@ -27,9 +28,7 @@ export default function MangaCard({
   compact = false,
   eager = false,
 }: MangaCardProps) {
-  const chapterLabel = latestChapter
-    ? latestChapter.replace(/^[a-z0-9-]+-chapter-/i, "Ch. ").replace(/^chapter-/i, "Ch. ")
-    : undefined;
+  const chapterLabel = latestChapter ? chapterLabelShort(latestChapter) : undefined;
 
   if (compact) {
     return (
@@ -37,7 +36,7 @@ export default function MangaCard({
         to={`/manga/${slug}`}
         className="ks-focus group flex items-center gap-3 rounded-lg p-1.5 transition hover:bg-hover"
       >
-        {cover ? <img src={cover} alt={`${title} cover`} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-elevated object-cover" loading={eager ? "eager" : "lazy"} /> : <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-elevated text-lg font-extrabold text-white/85" aria-hidden="true">{initials(title)}</span>}
+        {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${title} cover`} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-elevated object-cover" loading={eager ? "eager" : "lazy"} onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} /> : <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-elevated text-lg font-extrabold text-white/85" aria-hidden="true">{initials(title)}</span>}
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-1 text-sm font-semibold text-white transition group-hover:text-purple-soft">
             {title}
@@ -55,12 +54,12 @@ export default function MangaCard({
     >
       <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-300 group-hover:border-purple/60">
         {cover ? (
-          <img
+          <img referrerPolicy="no-referrer"
             src={cover}
             alt={`${title} cover`}
             width={300} height={400}
             className="h-full w-full bg-elevated object-cover object-top transition duration-500 group-hover:scale-[1.04]"
-            loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined}
+            loading={eager ? "eager" : "lazy"} onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} fetchPriority={eager ? "high" : undefined}
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 bg-elevated p-3" aria-hidden="true">
@@ -123,5 +122,5 @@ export function getLatestChapter(chapters: unknown): string | undefined {
   );
   const value = chapter?.chapterId ?? chapter?.slug ?? chapter?.chapter;
   if (typeof value !== "string" || value.length === 0) return undefined;
-  return value.replace(/^[a-z0-9-]+-chapter-/i, "Ch. ").replace(/^chapter-/i, "Ch. ");
+  return value;
 }

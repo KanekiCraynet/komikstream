@@ -3,6 +3,7 @@ import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
 import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
+import { chapterLabel } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 
 const CHAPTER_PAGE_SIZE = 30;
@@ -76,18 +77,18 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
   const cover = getCover(manga.chapters);
   const apiChapters = new Map((metadata.chapters ?? []).map((chapter) => [chapter.slug, chapter]));
   const genreList = metadata.genres?.length
-    ? metadata.genres.map((g) => ({ name: g.title ?? g.name ?? "", slug: g.slug ?? (g.title ?? g.name ?? "").toLowerCase().replaceAll(" ", "-") })).filter((g) => g.name)
+    ? metadata.genres.map((g) => ({ name: g.title ?? g.name ?? "", slug: g.slug ?? (g.title ?? g.name ?? "").toLowerCase().replaceAll(" ", "-") })).filter((g) => g.name && !/^chapter[-\s]*\d/i.test(g.name))
     : [...extractGenres(manga.genres), ...extractGenres(manga.chapters)]
         .filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i);
   return (
     <main>
       <section className="relative isolate overflow-hidden">
-        {cover && <img src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-35 blur-2xl" />}
+        {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-35 blur-2xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/80 to-ink/40" />
         <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-[13px] text-faint"><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-white/75">{manga.title}</span></nav>
         <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-10 pt-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[220px_1fr] md:pb-12 md:pt-10 lg:grid-cols-[260px_1fr]">
           <div className="w-full self-start overflow-hidden rounded-xl border border-white/15">
-            {cover ? <img src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span></div>}
+            {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span></div>}
           </div>
           <div className="min-w-0 self-center md:self-end">
             {(metadata.type || metadata.status) && <p className="ks-eyebrow">{[metadata.type, metadata.status].filter(Boolean).join(" · ")}</p>}
@@ -109,8 +110,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
               {metadata.series && <div><dt className="inline text-white/35">Series: </dt><dd className="inline font-medium text-white/80">{metadata.series}</dd></div>}
             </dl>
             <div className="mt-7 flex flex-wrap gap-3">
-              {firstSlug && <Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link>}
-              {latestSlug && latestSlug !== firstSlug && <Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link>}
+              {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
               <Link to="/bookmark" className="ks-focus ks-btn-ghost">Bookmark</Link>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapter.title ?? chapter.slug.replaceAll("-", " ")}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{chapter.date ?? chapter.releaseTime}</small>}</span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapterLabel(chapter.title ?? chapter.slug)}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{chapter.date ?? chapter.releaseTime}</small>}</span>
                   <span className="shrink-0 text-sm text-white/30" aria-hidden="true">→</span>
                 </Link>
               </li>
@@ -144,7 +144,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <strong className="block truncate text-sm font-bold capitalize text-white/90 transition group-hover:text-purple-soft">{chapter.chapterId.replace(`${manga.slug}-`, "").replaceAll("-", " ")}</strong>
+                    <strong className="block truncate text-sm font-bold capitalize text-white/90 transition group-hover:text-purple-soft">{chapterLabel(apiChapter?.title ?? chapter.chapterId)}</strong>
                     <small className="mt-0.5 block text-xs text-faint">{apiChapter?.date ?? new Date(chapter.createdAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</small>
                   </span>
                   <span className="shrink-0 text-sm text-white/30 transition group-hover:translate-x-0.5 group-hover:text-purple-soft" aria-hidden="true">→</span>

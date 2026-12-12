@@ -35,7 +35,7 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
   m.release ||=  str(m.releaseYear);
   m.reader ||=  str(m.viewCount);
   for (const k of ["synopsis", "rating", "author", "artist", "status", "type"] as const)
-    if (typeof m[k] === "string" && !(m[k] as string).trim()) delete m[k];
+    if (typeof m[k] === "string" && (!(m[k] as string).trim() || (m[k] as string).trim() === "-")) delete m[k];
   return m;
 }
 
@@ -45,6 +45,7 @@ export type GenreItem = { name: string; slug: string };
 const COMIC_TYPES = new Set(["manhwa", "manga", "manhua", "latest", "update", "new"]);
 const GENRE_ALIASES: Record<string,string> = { supranatural: "Supernatural", supernatural: "Supernatural" };
 const normGenre = (n: string) => GENRE_ALIASES[n.trim().toLowerCase()] ?? n.trim();
+const isChapterTag = (n: string) => /^chapter[-\s]*\d/i.test(n.trim());
 
 /** Genre may be an array of {name,slug} objects, a plain string (e.g. "Action"),
  *  or nested under metadata[0].genres. Collect and dedupe any shape. */
@@ -54,14 +55,14 @@ export function extractGenres(raw: unknown): GenreItem[] {
   const walk = (value: unknown) => {
     if (typeof value === "string" && value.trim()) {
       const name = normGenre(value);
-      if (!COMIC_TYPES.has(name.toLowerCase()) && !seen.has(name)) seen.set(name, name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+      if (!COMIC_TYPES.has(name.toLowerCase()) && !isChapterTag(name) && !seen.has(name)) seen.set(name, name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
     } else if (Array.isArray(value)) {
       for (const item of value) walk(item);
     } else if (value && typeof value === "object") {
       const obj = value as Record<string, unknown>;
       const add = (name: string, slug?: unknown) => {
         const n = normGenre(name);
-        if (!n || COMIC_TYPES.has(n.toLowerCase())) return;
+        if (!n || COMIC_TYPES.has(n.toLowerCase()) || isChapterTag(n)) return;
         if (seen.has(n)) return;
         seen.set(n, typeof slug === "string" && slug ? slug : n.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
       };

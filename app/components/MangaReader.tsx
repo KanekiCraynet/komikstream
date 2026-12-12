@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
 import { clampPage } from "~/lib/progress-utils";
+import { chapterLabel, imgProxy } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
 
 type Mode = "vertical" | "horizontal" | "ltr" | "rtl";
@@ -155,7 +156,7 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
       <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-black/85 px-3 py-2.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
           <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-bold text-white/65 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
-          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterId.replace(/^[a-z0-9-]+-chapter-/i, "Chapter ").replaceAll("-", " ")}</span>
+          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabel(chapterId)}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
             {(["vertical", "horizontal", "ltr", "rtl"] satisfies Mode[]).map((value) => (
@@ -180,7 +181,7 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
           {items.map((item) => item.kind === "ad" ? (
             <div key={item.key} className="my-5 flex h-20 items-center justify-center border border-dashed border-white/10 text-[10px] uppercase tracking-widest text-white/25" data-ad-unit>Advertisement</div>
           ) : (
-            <img key={item.index} src={item.url} alt={`Halaman ${item.index + 1} dari ${chapterId}`} className={`${imageClass} bg-elevated object-contain`} data-idx={item.index} loading={item.index < 3 ? "eager" : "lazy"} onError={(event) => { const image = event.currentTarget; image.style.minHeight = "240px"; image.alt = `Halaman ${item.index + 1} gagal dimuat`; }} />
+            <img referrerPolicy="no-referrer" key={item.index} src={item.url} alt={`Halaman ${item.index + 1} ${chapterLabel(chapterId)}`} className={`${imageClass} bg-elevated object-contain`} data-idx={item.index} loading={item.index < 3 ? "eager" : "lazy"} onError={(event) => { const image = event.currentTarget; if (!image.dataset.proxied) { image.dataset.proxied = "1"; image.src = imgProxy(item.url); return; } image.style.minHeight = "240px"; image.alt = `Halaman ${item.index + 1} gagal dimuat`; }} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
