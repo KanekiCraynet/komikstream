@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.38.3] - 2026-12-12
+
+### Bug Fixes
+- fix(health): include sanitized error message (5f83224)
+
+
 ## [0.38.2] - 2026-12-12
 
 ### Bug Fixes
