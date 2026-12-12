@@ -40,4 +40,9 @@ describe("slugCandidates", () => {
   it("dedupes and strips media suffix", () => {
     expect(slugCandidates("wind-breaker-manhwa", "Wind Breaker")).toEqual(["wind-breaker-manhwa", "wind-breaker"]);
   });
+  it("puts verified source alias first", () => {
+    expect(slugCandidates("demonic-emperor", "Demonic Emperor")[0]).toBe("magic-emperor");
+    expect(slugCandidates("return-of-the-mount-hua-sect", "Return Of The Mount Hua Sect")[0])
+      .toBe("return-of-the-flowery-mountain-sect");
+  });
 });

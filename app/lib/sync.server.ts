@@ -69,6 +69,12 @@ export const SOURCE_SLUG_ALIASES: Record<string, string> = {
   "trash-of-the-count-s-family": "trash-of-the-counts-family",
   "reincarnation-of-suicidal-battle-god": "reincarnation-of-the-suicidal-battle-god",
   "villain-to-kill": "726080-villain-to-kill",
+  // Verified live 2026-12-12 (detail alternativeTitle matches DB title):
+  // these sat at 1 chapter on the catalog front page while sync failed.
+  "academy-s-genius-swordmaster": "643859-academys-genius-swordmaster", // komikindo, ch. 166
+  "return-of-the-mount-hua-sect": "return-of-the-flowery-mountain-sect", // bacakomik, ch. 191
+  "the-return-of-the-disaster-class-hero": "733577-a-disaster-class-hero-has-returned", // komikindo, ch. 200
+  "demonic-emperor": "magic-emperor", // komikindo, ch. 945
 };
 
 /** Candidate source slugs for a DB slug: alias, slug itself, suffix-stripped
@@ -145,8 +151,14 @@ export async function syncCatalog(
       await sleep(delayMs);
     }
     if (!detail || detail.chapters.length === 0) {
-      const found = await searchSlug(row.title, "bacakomik");
-      if (found) detail = (await fetchDetail(found, "bacakomik")) ?? detail;
+      // Both sources: exact-title hits exist only on komikindo for some
+      // titles (numeric-prefixed slugs), bacakomik-only search missed them.
+      for (const source of ["bacakomik", "komikindo"] as const) {
+        const found = await searchSlug(row.title, source);
+        if (found) detail = (await fetchDetail(found, source)) ?? detail;
+        if (detail && detail.chapters.length > 0) break;
+        await sleep(delayMs);
+      }
     }
     if (!detail) {
       result.failed.push(row.slug);
