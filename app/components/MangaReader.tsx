@@ -175,7 +175,7 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
           ))}
         </div>
       ) : (
-        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="text-lg font-bold text-white/80">Chapter belum memiliki gambar</p><p className="mt-2 text-sm text-white/45">Coba chapter lain dari halaman manga.</p></div>
+        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="text-lg font-bold text-white/80">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/45">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba lagi nanti, atau pilih chapter lain dari halaman manga.</p><Link to="/manga" className="ks-focus mt-6 inline-flex rounded-lg bg-purple px-5 py-3 text-sm font-bold text-white transition hover:bg-purple-hover">Kembali ke katalog</Link></div>
       )}
     </main>
   );

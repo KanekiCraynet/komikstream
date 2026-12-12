@@ -18,9 +18,11 @@ export function parseImages(raw: unknown): string[] {
 
 type SourceName = "bacakomik" | "komikindo";
 
+const SANKA_BASE = (process.env.SANKA_BASE_URL ?? "https://www.sankavollerei.web.id").replace(/\/$/, "");
+
 const SOURCE_URL: Record<SourceName, string> = {
-  bacakomik: "https://www.sankavollerei.web.id/comic/bacakomik",
-  komikindo: "https://www.sankavollerei.web.id/comic/komikindo",
+  bacakomik: `${SANKA_BASE}/comic/bacakomik`,
+  komikindo: `${SANKA_BASE}/comic/komikindo`,
 };
 
 export async function fetchSankaChapter(

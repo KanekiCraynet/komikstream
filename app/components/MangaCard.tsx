@@ -84,10 +84,15 @@ export default function MangaCard({
 
 export function getCover(chapters: unknown): string | undefined {
   if (!Array.isArray(chapters)) return undefined;
-  const cover = chapters.find(
-    (item): item is { cover?: unknown } => typeof item === "object" && item !== null,
-  )?.cover;
-  return typeof cover === "string" && cover.length > 0 ? cover : undefined;
+  for (const item of chapters) {
+    if (typeof item !== "object" || item === null) continue;
+    const obj = item as Record<string, unknown>;
+    for (const key of ["cover", "coverImage", "coverPortrait", "thumbnail", "image"]) {
+      const value = obj[key];
+      if (typeof value === "string" && value.length > 0) return value;
+    }
+  }
+  return undefined;
 }
 
 export function getLatestChapter(chapters: unknown): string | undefined {

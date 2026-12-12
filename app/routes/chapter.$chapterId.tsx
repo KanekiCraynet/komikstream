@@ -41,6 +41,12 @@ export async function loader(args: Route.LoaderArgs) {
       (await fetchSankaChapter(chapter.chapterId, "komikindo"))?.images ??
       (await fetchSankaChapter(chapter.chapterId, "bacakomik"))?.images ??
       [];
+    if (images.length) {
+      // Write back so later reads never depend on Sanka again.
+      await prisma.komikChapter
+        .update({ where: { id: chapter.id }, data: { images } })
+        .catch(() => undefined);
+    }
   }
   return {
     chapterId: chapter.chapterId,
