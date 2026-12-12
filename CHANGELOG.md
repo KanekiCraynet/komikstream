@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.45.3] - 2026-12-12
+
+### Bug Fixes
+- fix(deps,seo,auth): safe overrides, OG default, Clerk routing (46d7c28)
+
+### CI/CD
+- ci(migrate): force session pooler port 5432 (425a3da)
+
+
 ## [0.45.2] - 2026-12-12
 
 ### Bug Fixes
