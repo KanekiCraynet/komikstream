@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   isRouteErrorResponse,
+  useLocation,
   Links,
   Link,
   Meta,
@@ -37,6 +38,12 @@ export async function loader(args: Route.LoaderArgs) {
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+  {
+    rel: "stylesheet",
+    href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap",
+  },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -44,7 +51,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang="id">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#0b0b10" />
         <Meta />
         <Links />
       </head>
@@ -71,7 +79,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
 function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-ink">
+    <div className="flex min-h-screen flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-ink/85 backdrop-blur-xl">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
@@ -90,8 +98,8 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
             </details>
 
             <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="Beranda KomikStream">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple to-[#5b21b6] text-lg font-black text-white shadow-[0_8px_20px_rgb(139_61_255/0.4)]" aria-hidden="true">K</span>
-              <span className="hidden text-lg font-black tracking-tight sm:inline">Komik<span className="text-purple-soft">Stream</span></span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-purple font-display text-lg font-extrabold text-white" aria-hidden="true">K</span>
+              <span className="font-display text-[17px] font-extrabold tracking-tight">Komik<span className="text-purple-soft">Stream</span></span>
             </Link>
 
             <nav className="hidden h-full items-center text-sm md:flex" aria-label="Navigasi utama">
@@ -132,36 +140,69 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
       <footer className="mt-24 border-t border-white/[0.07] bg-surface/60">
         <div className="ks-container grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <p className="text-lg font-black tracking-tight">Komik<span className="text-purple-soft">Stream</span></p>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-white/45">Baca manga, manhwa, dan manhua favoritmu dengan nyaman, kapan saja, tanpa ribet.</p>
+            <p className="font-display text-lg font-extrabold tracking-tight">Komik<span className="text-purple-soft">Stream</span></p>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-muted">Baca manga, manhwa, dan manhua favoritmu dengan nyaman, kapan saja, tanpa ribet.</p>
           </div>
           <nav aria-label="Jelajahi">
             <p className="ks-eyebrow">Jelajahi</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/60">
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/">Beranda</Link></li>
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/manga">Katalog</Link></li>
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/bookmark">Bookmark</Link></li>
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/history">Riwayat baca</Link></li>
+            <ul className="mt-2 text-sm text-white/60">
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/">Beranda</Link></li>
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/manga">Katalog</Link></li>
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/bookmark">Bookmark</Link></li>
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/history">Riwayat baca</Link></li>
             </ul>
           </nav>
           <nav aria-label="Informasi">
             <p className="ks-eyebrow">Informasi</p>
-            <ul className="mt-4 space-y-2.5 text-sm text-white/60">
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/contact">Kontak</Link></li>
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/dmca">DMCA</Link></li>
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/privacy">Privasi</Link></li>
-              <li><Link className="ks-focus rounded transition hover:text-white" to="/terms">Ketentuan</Link></li>
+            <ul className="mt-2 text-sm text-white/60">
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/contact">Kontak</Link></li>
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/dmca">DMCA</Link></li>
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/privacy">Privasi</Link></li>
+              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/terms">Ketentuan</Link></li>
             </ul>
           </nav>
         </div>
         <div className="border-t border-white/[0.06]">
-          <div className="ks-container flex flex-col gap-1 py-5 text-xs text-white/35 sm:flex-row sm:justify-between">
+          <div className="ks-container flex flex-col gap-1 py-5 text-xs text-faint sm:flex-row sm:justify-between">
             <span>© {new Date().getFullYear()} KomikStream.</span>
             <span>Semua judul dan gambar milik pemilik hak cipta masing-masing.</span>
           </div>
         </div>
       </footer>
+      <BottomNav />
     </div>
+  );
+}
+
+const BOTTOM_NAV = [
+  { to: "/", label: "Beranda", icon: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" },
+  { to: "/manga", label: "Katalog", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
+  { to: "/search", label: "Cari", icon: "M11 4a7 7 0 1 0 4.9 12.3L21 21.4 19.6 22.8l-5.1-5.1A7 7 0 0 1 11 4z" },
+  { to: "/bookmark", label: "Bookmark", icon: "M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z" },
+  { to: "/account", label: "Akun", icon: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z" },
+] as const;
+
+/** Thumb-reach navigation on phones; hidden on desktop and in the reader
+ *  (chapter paths are /<slug>-chapter-<n> or /chapter/<id>), where the
+ *  reader's own bottom bar owns that space. */
+function BottomNav() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/chapter/") || pathname.includes("-chapter-")) return null;
+  return (
+    <nav aria-label="Navigasi bawah" className="ks-safe-b fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.08] bg-ink/95 backdrop-blur-xl md:hidden">
+      <div className="grid h-16 grid-cols-5">
+        {BOTTOM_NAV.map(({ to, label, icon }) => {
+          const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+          return (
+            <Link key={to} to={to} aria-current={active ? "page" : undefined}
+              className={`ks-focus flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${active ? "text-purple-soft" : "text-white/55 active:text-white"}`}>
+              <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+              {label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
@@ -210,7 +251,7 @@ function SearchOverlay() {
               type="search"
               name="q"
               placeholder="Cari manga…"
-              className="ks-focus min-h-11 min-w-0 flex-1 rounded-xl bg-ink px-4 text-sm text-white placeholder:text-white/35"
+              className="ks-focus min-h-11 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-white/35"
             />
             <button type="submit" aria-label="Cari" className="ks-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple text-white transition hover:bg-purple-hover">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
@@ -230,7 +271,7 @@ function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
 }
 
 function MobileNavLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <Link to={to} className="ks-focus block rounded-lg px-3 py-2.5 text-sm text-white/80 transition hover:bg-purple/20 hover:text-white">{children}</Link>;
+  return <Link to={to} className="ks-focus flex min-h-11 items-center rounded-lg px-3 text-sm text-white/80 transition hover:bg-purple/20 hover:text-white">{children}</Link>;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
@@ -252,7 +293,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <main className="ks-container flex min-h-[60vh] flex-col items-center justify-center py-24 text-center">
       <p className="ks-eyebrow">KomikStream</p>
-      <h1 className="mt-3 text-6xl font-black tracking-tight">{message}</h1>
+      <h1 className="mt-3 text-6xl font-extrabold tracking-tight">{message}</h1>
       <p className="mt-3 max-w-md text-sm leading-6 text-white/50">{details}</p>
       <Link to="/" className="ks-focus ks-btn-primary mt-8">Kembali ke beranda</Link>
       {stack && (

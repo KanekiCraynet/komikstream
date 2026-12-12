@@ -216,9 +216,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <div className="mb-5 flex items-end justify-between gap-4">
                 <div>
                   <p className="ks-eyebrow">Sedang ramai</p>
-                  <h2 id="trending-heading" className="mt-1.5 text-2xl font-black tracking-tight sm:text-3xl">Trending</h2>
+                  <h2 id="trending-heading" className="ks-h2 mt-1.5">Trending</h2>
                 </div>
-                <Link to="/manga" className="ks-focus shrink-0 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-white/80 transition hover:border-purple/60 hover:text-white">Semua komik →</Link>
+                <Link to="/manga" className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-white/15 px-4 text-[13px] font-bold text-white/80 transition hover:border-purple/60 hover:text-white">Semua komik →</Link>
               </div>
               {/* TRENDING CARD RAIL */}
               <TrendingRail>
@@ -231,7 +231,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         to={slug ? `/${slug}` : `/manga/${item.slug}`}
                         className="ks-focus group block cursor-pointer"
                       >
-                        <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/[0.07] bg-surface shadow-[0_10px_28px_rgb(0_0_0/0.4)] transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
+                        <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
                           {getCover(item.chapters) ? (
                             <img
                               src={getCover(item.chapters)!}
@@ -241,7 +241,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               draggable={false}
                             />
                           ) : (
-                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-purple/40 via-surface to-black" aria-hidden="true"><span className="text-3xl font-black text-white/90">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span></div>
+                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span></div>
                           )}
                         </div>
                         <div className="mt-2">
@@ -252,10 +252,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <span className="mt-0.5 block text-xs font-medium text-white/45">{labelChapter(slug)}</span>
                           )}
                           {m.rating && (
-                            <div className="mt-0.5 flex text-[12px] font-bold text-[#999]">
+                            <div className="mt-0.5 flex text-xs font-bold text-muted">
                               <div className="flex items-center gap-0.5">
                                 <Stars />
-                                <span className="ml-1 text-xs text-[#999]">{m.rating}</span>
+                                <span className="ml-1 text-xs text-muted">{m.rating}</span>
                               </div>
                             </div>
                           )}
@@ -271,7 +271,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <section aria-labelledby="latest-heading">
               <div className="mb-5 flex items-end justify-between gap-4">
                 <div><p className="ks-eyebrow">Baru diperbarui</p>
-                <h2 id="latest-heading" className="mt-1.5 text-2xl font-black tracking-tight sm:text-3xl">Update terbaru</h2></div>
+                <h2 id="latest-heading" className="ks-h2 mt-1.5">Update terbaru</h2></div>
               </div>
               {latestFeed.length ? (
                 <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
@@ -295,7 +295,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               }}
                             />
                           ) : (
-<div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-purple/40 to-black" aria-hidden="true"><span className="text-2xl font-black text-white/90">{initials(item.title)}</span></div>
+<div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-2xl font-extrabold text-purple-soft">{initials(item.title)}</span></div>
                           )}
                         </Link>
                         <div className="col-span-8 flex min-w-0 flex-col sm:col-span-9 md:col-span-8 lg:col-span-9">
@@ -303,12 +303,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <h3 className="mb-2.5 line-clamp-2 text-[15px] font-bold leading-5 transition-colors hover:text-purple-soft">{item.title}</h3>
                           </Link>
                           {item.komikChapters.length > 0 ? (
-                            <div className="flex flex-col gap-1.5 sm:pl-2">
+                            <div className="flex flex-col sm:pl-2">
                               {item.komikChapters.slice(0, 3).map((chapter) => (
                                 <Link
                                   key={chapter.chapterId}
                                   to={`/${chapter.chapterId}`}
-                                  className="ks-focus group/ch grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 -mx-2 transition hover:bg-white/[0.04]"
+                                  className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]"
                                 >
                                   <span className="flex min-w-0 items-center gap-1.5">
                                     <span className="shrink-0 text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">
@@ -322,9 +322,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               ))}
                             </div>
                           ) : metadataChapters(item.chapters, item.genres).length ? (
-                            <div className="flex flex-col gap-1.5 sm:pl-2">
+                            <div className="flex flex-col sm:pl-2">
                               {metadataChapters(item.chapters, item.genres).slice(0, 3).map((chapter) => (
-                                <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 -mx-2 transition hover:bg-white/[0.04]">
+                                <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
                                   <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.title ?? labelChapter(chapter.slug)}</span>
                                   {(chapter.date ?? chapter.releaseTime) && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date ?? chapter.releaseTime}</time>}
                                 </Link>
@@ -349,37 +349,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               )}
 
               {latestPageCount > 1 && (
-                <div className="flex items-center justify-center mt-4">
-                  <div className="flex items-center gap-2">
-                    <Link
-                      to={pageHref(searchParams, "latestPage", latestPage - 1)}
-                      aria-label="Halaman sebelumnya"
-                      aria-disabled={latestPage === 1}
-                      className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] transition cursor-pointer ${latestPage===1 ? "opacity-25 pointer-events-none" : "hover:bg-white/20"}`}
-                    >
-                      <svg className="w-3 h-3 lg:w-4 lg:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m15 18-6-6 6-6" /></svg>
-                    </Link>
-                    {Array.from({ length: latestPageCount }, (_, i) => i + 1).map((pageNum) => (
-                      <Link
-                        key={pageNum}
-                        to={pageHref(searchParams, "latestPage", pageNum)}
-                        aria-label={`Halaman ${pageNum}`}
+                <nav className="mt-6 flex items-center justify-center gap-1.5" aria-label="Pagination update terbaru">
+                  <Link to={pageHref(searchParams, "latestPage", latestPage - 1)} aria-label="Halaman sebelumnya" aria-disabled={latestPage === 1}
+                    className={`ks-focus ks-page-btn px-0 ${latestPage === 1 ? "pointer-events-none opacity-40" : ""}`}>‹</Link>
+                  {[...new Set([1, latestPage - 1, latestPage, latestPage + 1, latestPageCount].filter((n) => n >= 1 && n <= latestPageCount))]
+                    .sort((a, b) => a - b)
+                    .flatMap((pageNum, i, arr) => [
+                      ...(i > 0 && pageNum - arr[i - 1] > 1 ? [<span key={`gap-${pageNum}`} className="px-1 text-faint" aria-hidden="true">…</span>] : []),
+                      <Link key={pageNum} to={pageHref(searchParams, "latestPage", pageNum)} aria-label={`Halaman ${pageNum}`}
                         aria-current={latestPage === pageNum ? "page" : undefined}
-                        className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-full text-xs lg:text-sm font-bold transition cursor-pointer ${latestPage===pageNum ? "bg-purple text-white shadow-[0_8px_20px_rgb(139_61_255/0.35)]" : "border border-white/10 bg-white/[0.04] hover:bg-white/10"}`}
-                      >
-                        {pageNum}
-                      </Link>
-                    ))}
-                    <Link
-                      to={pageHref(searchParams, "latestPage", latestPage + 1)}
-                      aria-label="Halaman berikutnya"
-                      aria-disabled={latestPage === latestPageCount}
-                      className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] transition cursor-pointer ${latestPage===latestPageCount ? "opacity-25 pointer-events-none" : "hover:bg-white/20"}`}
-                    >
-                      <svg className="w-3 h-3 lg:w-4 lg:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m9 18 6-6-6-6" /></svg>
-                    </Link>
-                  </div>
-                </div>
+                        className={`ks-focus ks-page-btn px-0 ${latestPage === pageNum ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{pageNum}</Link>,
+                    ])}
+                  <Link to={pageHref(searchParams, "latestPage", latestPage + 1)} aria-label="Halaman berikutnya" aria-disabled={latestPage === latestPageCount}
+                    className={`ks-focus ks-page-btn px-0 ${latestPage === latestPageCount ? "pointer-events-none opacity-40" : ""}`}>›</Link>
+                </nav>
               )}
             </section>
           </div>
@@ -388,8 +371,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-80 xl:w-96">
             <div className="mb-3 md:mb-5">
               <p className="ks-eyebrow">Peringkat</p>
-              <h2 className="mt-1.5 text-2xl font-black tracking-tight">Populer</h2>
-              <div className="mt-3 grid h-10 w-full grid-cols-3 gap-1 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
+              <h2 className="ks-h2 mt-1.5">Populer</h2>
+              <div className="mt-3 grid h-12 w-full grid-cols-3 gap-1 rounded-full border border-white/[0.07] bg-surface p-1" role="tablist" aria-label="Periode popular">
                 {POPULAR_PERIODS.map(({ label: period }, index) => (
                   <button
                     key={period}
@@ -428,14 +411,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               <div className="h-16 w-12 bg-surface md:h-[72px] md:w-14" />
                             )}
                           </div>
-                          <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-black shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-white/60 border border-white/10"}`}>{index + 1}</span>
+                          <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-white/60 border border-white/10"}`}>{index + 1}</span>
                         </div>
                         <div className="min-w-0 flex-1 overflow-hidden">
                           <span className="line-clamp-2 block text-sm font-bold leading-5 text-white/90 transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
                           {meta.genres && meta.genres.length > 0 && (
-                            <p className="mt-1 line-clamp-1 text-[12px] leading-tight text-[#888]">
+                            <p className="mt-1 line-clamp-1 text-xs leading-tight text-faint">
                               <span>Genre: </span>
                               <span className="font-semibold text-white/80">
                                 {meta.genres.slice(0, 3).map((g) => g.title ?? g.name).join(", ")}
@@ -445,7 +428,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           {meta.rating && (
                             <div className="mt-1 flex items-center">
                               <div className="flex items-center gap-0.5"><Stars /></div>
-                              <span className="ml-1.5 text-[12px] italic text-[#999]">{meta.rating}</span>
+                              <span className="ml-1.5 text-xs text-muted">{meta.rating}</span>
                             </div>
                           )}
                         </div>
@@ -460,7 +443,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
             {genres.length > 0 && (
               <section className="mt-6 border-t border-white/10 pt-5" aria-labelledby="genre-heading">
-                <h2 id="genre-heading" className="mb-4 text-xl font-black tracking-tight">Genre</h2>
+                <h2 id="genre-heading" className="ks-h2 mb-4">Genre</h2>
                 <div className="flex flex-wrap gap-2">
                   {genres.map((genre) => (
                     <Link
@@ -479,9 +462,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
         {/* ── CATALOG CTA ── */}
         <section className="mt-8">
-          <div className="relative overflow-hidden rounded-3xl border border-purple/25 bg-gradient-to-r from-purple/25 via-surface to-surface p-6 text-center sm:flex sm:items-center sm:justify-between sm:p-8 sm:text-left">
+          <div className="rounded-2xl border border-white/[0.08] bg-surface p-6 text-center sm:flex sm:items-center sm:justify-between sm:p-8 sm:text-left">
             <div>
-              <p className="text-xl font-black tracking-tight">Ada {total} judul untuk dijelajahi</p>
+              <p className="font-display text-xl font-extrabold tracking-tight">Ada {total} judul untuk dijelajahi</p>
               <p className="mt-1 text-sm text-white/50">Dari rilis terbaru sampai seri legendaris.</p>
             </div>
             <Link to="/manga" className="ks-focus ks-btn-primary mt-4 shrink-0 sm:mt-0">

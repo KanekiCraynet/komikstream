@@ -1,32 +1,48 @@
 @import "tailwindcss";
 
+/* Design tokens — one accent (violet), neutral ink surfaces, no glow.
+   Type: Plus Jakarta Sans for display, Inter for body (loaded in root links).
+   Contrast on --color-ink: white 18.9, muted 8.6, faint 6.1, purple-soft 10.4,
+   gold 11.2; white on --color-purple 5.9 (AA normal text). */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Noto Sans", sans-serif;
-  --color-ink: #0a0910;
-  --color-surface: #14121c;
-  --color-elevated: #1b1826;
-  --color-hover: #221e31;
-  --color-border: #29243a;
-  --color-soft: #3d3655;
-  --color-purple: #8b3dff;
-  --color-purple-hover: #7c2ee6;
-  --color-purple-soft: #b794ff;
-  --color-gold: #f5b83d;
-  --color-muted: #a49eb8;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0b0b10;
+  --color-surface: #13131a;
+  --color-elevated: #1a1a23;
+  --color-hover: #22222e;
+  --color-border: #262633;
+  --color-soft: #34344a;
+  --color-purple: #7c3aed;
+  --color-purple-hover: #6d28d9;
+  --color-purple-soft: #c4b5fd;
+  --color-gold: #fbbf24;
+  --color-muted: #a8a8b8;
+  --color-faint: #8e8ea3;
 }
 
 html,
 body {
-  @apply bg-ink text-white antialiased;
+  @apply bg-ink font-sans text-base leading-relaxed text-white antialiased;
   overflow-x: hidden;
   min-height: 100%;
   color-scheme: dark;
   text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+a, button, summary, input {
+  touch-action: manipulation;
 }
 
 ::selection {
-  background: rgb(139 61 255 / 0.5);
+  background: rgb(124 58 237 / 0.45);
 }
 
 @layer components {
@@ -34,22 +50,36 @@ body {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
   .ks-surface {
-    @apply border border-white/[0.07] bg-surface;
+    @apply border border-white/[0.08] bg-surface;
   }
   .ks-focus {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-purple-soft focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
   }
+  /* Type scale */
   .ks-eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.22em] text-purple-soft;
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-purple-soft;
   }
+  .ks-h1 {
+    @apply font-display text-[2rem] font-extrabold leading-[1.12] tracking-tight sm:text-5xl;
+  }
+  .ks-h2 {
+    @apply font-display text-[1.375rem] font-extrabold leading-tight tracking-tight sm:text-[1.75rem];
+  }
+  .ks-meta {
+    @apply text-[13px] leading-5 text-muted;
+  }
+  /* Interactive: every target at least 44px tall */
   .ks-chip {
-    @apply inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/70 transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
+    @apply inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-[13px] font-medium text-white/75 transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
   }
   .ks-btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-purple px-6 text-sm font-bold text-white shadow-[0_10px_30px_rgb(139_61_255/0.35)] transition hover:bg-purple-hover active:scale-[0.98];
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-purple px-6 text-sm font-bold text-white transition hover:bg-purple-hover active:scale-[0.98];
   }
   .ks-btn-ghost {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 text-sm font-semibold text-white/85 backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
+  }
+  .ks-page-btn {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-white/80 transition hover:border-purple/50 hover:bg-purple/15 hover:text-white;
   }
   .ks-skeleton {
     @apply animate-pulse rounded-xl bg-white/[0.06];
@@ -62,6 +92,9 @@ body {
   .ks-rail::-webkit-scrollbar { display: none; }
   .ks-rail:active { cursor: grabbing; }
   .ks-rail > * { min-width: 0; }
+  .ks-safe-b {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 @keyframes ks-fade-up {

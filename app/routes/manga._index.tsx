@@ -3,7 +3,7 @@ import type { Route } from "./+types/manga._index";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { hasGenre } from "~/lib/manga-types";
+import { extractGenres, hasGenre, mergeMetadata, metadataChapters } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 
 export function meta() {
@@ -40,6 +40,7 @@ export async function loader(args: Route.LoaderArgs) {
           take: 1,
           select: { chapterId: true },
         },
+        _count: { select: { komikChapters: true } },
       },
     });
     const filtered = rows.filter((item) => hasGenre(item, genreSlug));
@@ -70,6 +71,7 @@ export async function loader(args: Route.LoaderArgs) {
         take: 1,
         select: { chapterId: true },
       },
+      _count: { select: { komikChapters: true } },
     },
     skip: offsetForPage(page, PAGE_SIZE),
     take: PAGE_SIZE,
@@ -86,7 +88,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="ks-eyebrow">Katalog</p>
-          <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl">
+          <h1 className="ks-h1 mt-2">
             {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
           </h1>
         </div>
@@ -94,23 +96,31 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       </div>
       {genres.length > 0 && (
         <div className="relative mb-8"><nav className="flex gap-2 overflow-x-auto pb-1 pr-10 [mask-image:linear-gradient(to_right,black_92%,transparent)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Filter genre">
-          <Link to="/manga" aria-current={!genreSlug ? "page" : undefined} className={`ks-focus shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${!genreSlug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>Semua</Link>
+          <Link to="/manga" aria-current={!genreSlug ? "page" : undefined} className={`ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition ${!genreSlug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>Semua</Link>
           {genres.map((genre) => (
-            <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} aria-current={genreSlug === genre.slug ? "page" : undefined} className={`ks-focus shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${genreSlug === genre.slug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>{genre.name}</Link>
+            <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} aria-current={genreSlug === genre.slug ? "page" : undefined} className={`ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition ${genreSlug === genre.slug ? "bg-purple text-white" : "border border-white/10 bg-white/[0.04] text-white/65 hover:border-purple/50 hover:text-white"}`}>{genre.name}</Link>
           ))}
         </nav><span className="pointer-events-none absolute inset-y-0 right-0 flex items-center bg-gradient-to-l from-ink to-transparent pl-8 text-white/50" aria-hidden="true">›</span></div>
       )}
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-        {items.map((item, index) => (
-          <MangaCard
-            key={item.id}
-            slug={item.slug}
-            title={item.title}
-            cover={getCover(item.chapters)}
-            latestChapter={getLatestChapter(item.chapters) ?? item.komikChapters[0]?.chapterId}
-            eager={index < 6}
-          />
-        ))}
+        {items.map((item, index) => {
+          const meta = mergeMetadata(item.chapters, item.genres);
+          return (
+            <MangaCard
+              key={item.id}
+              slug={item.slug}
+              title={item.title}
+              cover={getCover(item.chapters)}
+              latestChapter={getLatestChapter(item.chapters) ?? item.komikChapters[0]?.chapterId}
+              type={meta.type}
+              rating={meta.rating}
+              status={meta.status}
+              chapterCount={Math.max(item._count.komikChapters, metadataChapters(item.chapters, item.genres).length) || undefined}
+              genres={extractGenres(item.genres).map((g) => g.name)}
+              eager={index < 6}
+            />
+          );
+        })}
       </div>
       {items.length === 0 && (
         <div className="ks-surface rounded-3xl px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
@@ -121,7 +131,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           <Link
             to={pageHref(searchParams, "page", page - 1)}
             aria-disabled={page <= 1}
-            className={`ks-focus rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-bold transition ${page <= 1 ? "pointer-events-none opacity-40" : "hover:border-purple/50 hover:bg-purple/15"}`}
+            className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
           >
             ← Sebelumnya
           </Link>
@@ -131,7 +141,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           <Link
             to={pageHref(searchParams, "page", page + 1)}
             aria-disabled={page >= totalPages}
-            className={`ks-focus rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-bold transition ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:border-purple/50 hover:bg-purple/15"}`}
+            className={`ks-focus ks-page-btn ${page >= totalPages ? "pointer-events-none opacity-40" : ""}`}
           >
             Berikutnya →
           </Link>

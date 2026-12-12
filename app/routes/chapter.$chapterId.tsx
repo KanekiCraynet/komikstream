@@ -5,6 +5,19 @@ import { getCurrentUserId } from "~/lib/auth.server";
 import { fetchSankaChapter, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
+import { metadataChapters } from "~/lib/manga-types";
+
+/** Prev/next in reading order from the metadata chapter list (newest-first,
+ *  so the next chapter to read sits one index lower). */
+function neighbours(chapters: unknown, genres: unknown, chapterId: string) {
+  const list = metadataChapters(chapters, genres);
+  const i = list.findIndex((c) => c.slug === chapterId);
+  if (i < 0) return { prevChapter: null, nextChapter: null };
+  return {
+    prevChapter: list[i + 1]?.slug ?? null,
+    nextChapter: list[i - 1]?.slug ?? null,
+  };
+}
 
 const sankaLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
 const sankaAllowed = (args: Route.LoaderArgs) =>
@@ -13,6 +26,7 @@ const sankaAllowed = (args: Route.LoaderArgs) =>
 export async function loader(args: Route.LoaderArgs) {
   const chapter = await prisma.komikChapter.findUnique({
     where: { chapterId: args.params.chapterId },
+    include: { komik: { select: { slug: true, title: true, chapters: true, genres: true } } },
   });
   if (!chapter) {
     // Metadata-only chapter (no DB row yet): try Sanka directly before 404.
@@ -20,12 +34,20 @@ export async function loader(args: Route.LoaderArgs) {
       (await fetchSankaChapter(args.params.chapterId, "komikindo")) ??
       (await fetchSankaChapter(args.params.chapterId, "bacakomik"));
     if (!remote?.images.length) throw new Response("Not found", { status: 404 });
+    const mangaSlug = args.params.chapterId.replace(/-chapter-.*$/i, "");
+    const komik = await prisma.komik.findUnique({
+      where: { slug: mangaSlug },
+      select: { slug: true, title: true, chapters: true, genres: true },
+    });
     return {
       chapterId: args.params.chapterId,
       images: remote.images,
       tier: "free" as const,
       initialPage: null,
       authenticated: false,
+      mangaTitle: komik?.title ?? null,
+      detailHref: komik ? `/manga/${komik.slug}` : null,
+      ...neighbours(komik?.chapters, komik?.genres, args.params.chapterId),
     };
   }
 
@@ -72,6 +94,9 @@ export async function loader(args: Route.LoaderArgs) {
     tier,
     initialPage,
     authenticated,
+    mangaTitle: chapter.komik.title,
+    detailHref: `/manga/${chapter.komik.slug}`,
+    ...neighbours(chapter.komik.chapters, chapter.komik.genres, chapter.chapterId),
   };
 }
 
@@ -87,6 +112,10 @@ export default function ChapterPage({ loaderData }: Route.ComponentProps) {
       tier={loaderData.tier}
       initialPage={loaderData.initialPage}
       authenticated={loaderData.authenticated}
+      mangaTitle={loaderData.mangaTitle}
+      detailHref={loaderData.detailHref}
+      prevChapter={loaderData.prevChapter}
+      nextChapter={loaderData.nextChapter}
     />
   );
 }

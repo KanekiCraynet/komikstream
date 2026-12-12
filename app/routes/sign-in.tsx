@@ -14,7 +14,7 @@ export default function SignInPage({ loaderData }: Route.ComponentProps) {
   if (!loaderData.enabled) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-400">Sign-in is currently disabled.</p>
+        <p className="text-muted">Sign-in is currently disabled.</p>
       </main>
     );
   }

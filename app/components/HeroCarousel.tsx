@@ -55,11 +55,11 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-ink to-transparent" />
 
-      <div className="ks-container pb-8 pt-10 sm:pt-14"><div>
-        <div key={active.id} className="ks-fade-up flex items-end gap-6 sm:gap-10">
+      <div className="ks-container pb-8 pt-8 sm:pt-14"><div>
+        <div key={active.id} className="ks-fade-up flex items-end gap-4 sm:gap-8 lg:gap-10">
           <Link
             to={active.detailHref}
-            className="ks-focus group hidden w-40 shrink-0 overflow-hidden rounded-2xl border border-white/15 shadow-[0_24px_60px_rgb(0_0_0/0.55)] sm:block md:w-52"
+            className="ks-focus group block w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 min-[400px]:w-28 sm:w-40 md:w-52"
             aria-label={`Lihat detail ${active.title}`}
           >
             {active.cover ? (
@@ -70,13 +70,13 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 loading="eager"
               />
             ) : (
-              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple/40 to-black" aria-hidden="true"><span className="text-4xl font-black text-white/90">{active.title.split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join("")}</span></div>
+              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-4xl font-extrabold text-purple-soft">{active.title.split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join("")}</span></div>
             )}
           </Link>
 
           <div className="min-w-0 flex-1 pb-1">
             <p className="ks-eyebrow">Unggulan minggu ini</p>
-            <h1 className="mt-3 line-clamp-2 min-h-[2.1em] text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-2.5 line-clamp-3 font-display text-[1.75rem] font-extrabold leading-[1.12] tracking-tight min-[400px]:text-[2rem] sm:line-clamp-2 sm:min-h-[2.24em] sm:text-5xl lg:text-6xl">
               {active.title}
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/70">
@@ -93,7 +93,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 </span>
               ))}
             </div>
-            <p className="mt-4 line-clamp-3 min-h-[4.5rem] max-w-2xl text-sm leading-6 text-white/60 sm:text-base sm:leading-7">
+            <p className="mt-3 line-clamp-3 max-w-2xl text-sm leading-6 text-white/65 sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
               {active.synopsis ??
                 [active.genres?.slice(0, 3).join(", "), active.status, active.chapterCount ? `${active.chapterCount} chapter tersedia` : "Segera hadir di KuroManga"]
                   .filter(Boolean)
@@ -115,9 +115,9 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </Link>
             </div>
           </div>
-          <aside className="hidden w-60 shrink-0 self-center rounded-3xl border border-white/10 bg-black/35 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
+          <aside className="hidden w-60 shrink-0 self-center rounded-2xl border border-white/10 bg-black/35 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
             <dl className="space-y-4 text-sm">
-              <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Rating</dt><dd className="mt-1 font-black text-gold">{active.rating ?? "—"}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Rating</dt><dd className="mt-1 font-extrabold text-gold">{active.rating ?? "—"}</dd></div>
               <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Chapter</dt><dd className="mt-1 font-bold text-white/85">{active.chapterCount ? `${active.chapterCount} chapter` : "Segera hadir"}</dd></div>
               {active.status && <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Status</dt><dd className="mt-1 font-bold text-white/85">{active.status}</dd></div>}
               {active.genres?.length ? <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Genre</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{active.genres.slice(0, 4).map((g) => <span key={g} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/75">{g}</span>)}</dd></div> : null}
@@ -134,7 +134,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               aria-selected={index === selected}
               aria-label={slide.title}
               onClick={() => setSelected(index)}
-              className={`ks-focus relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border transition duration-300 sm:h-[4.5rem] sm:w-14 ${
+              className={`ks-focus relative h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-lg border transition duration-300 sm:h-[4.5rem] sm:w-14 ${
                 index === selected
                   ? "border-purple opacity-100 ring-2 ring-purple/60"
                   : "border-white/10 opacity-45 hover:opacity-85"

@@ -6,6 +6,10 @@ interface MangaCardProps {
   cover?: string;
   latestChapter?: string;
   type?: string;
+  rating?: string;
+  chapterCount?: number;
+  status?: string;
+  genres?: string[];
   compact?: boolean;
   eager?: boolean;
 }
@@ -16,6 +20,10 @@ export default function MangaCard({
   cover,
   latestChapter,
   type,
+  rating,
+  chapterCount,
+  status,
+  genres,
   compact = false,
   eager = false,
 }: MangaCardProps) {
@@ -29,7 +37,7 @@ export default function MangaCard({
         to={`/manga/${slug}`}
         className="ks-focus group flex items-center gap-3 rounded-lg p-1.5 transition hover:bg-hover"
       >
-        {cover ? <img src={cover} alt={`${title} cover`} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-elevated object-cover" loading={eager ? "eager" : "lazy"} /> : <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-purple/50 to-black text-lg font-black text-white/85" aria-hidden="true">{initials(title)}</span>}
+        {cover ? <img src={cover} alt={`${title} cover`} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-elevated object-cover" loading={eager ? "eager" : "lazy"} /> : <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-elevated text-lg font-extrabold text-white/85" aria-hidden="true">{initials(title)}</span>}
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-1 text-sm font-semibold text-white transition group-hover:text-purple-soft">
             {title}
@@ -43,26 +51,26 @@ export default function MangaCard({
   return (
     <Link
       to={`/manga/${slug}`}
-      className="ks-focus group block min-w-0 rounded-2xl transition duration-300 hover:-translate-y-1.5"
+      className="ks-focus group block min-w-0 rounded-xl transition duration-300 hover:-translate-y-1"
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/[0.07] bg-surface shadow-[0_8px_24px_rgb(0_0_0/0.35)] transition duration-300 group-hover:border-purple/60 group-hover:shadow-[0_20px_44px_rgb(139_61_255/0.28)]">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/[0.08] bg-surface transition duration-300 group-hover:border-purple/60">
         {cover ? (
           <img
             src={cover}
             alt={`${title} cover`}
             width={300} height={400}
-            className="h-full w-full animate-pulse bg-elevated object-cover object-top transition duration-500 group-hover:scale-[1.06]"
+            className="h-full w-full bg-elevated object-cover object-top transition duration-500 group-hover:scale-[1.04]"
             loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined}
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple/40 via-surface to-black p-3" aria-hidden="true">
-            <span className="text-4xl font-black tracking-tight text-white/90">{initials(title)}</span>
+          <div className="flex h-full flex-col items-center justify-center gap-2 bg-elevated p-3" aria-hidden="true">
+            <span className="font-display text-4xl font-extrabold tracking-tight text-purple-soft">{initials(title)}</span>
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span>
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 to-transparent" />
         {type && (
-          <span className="absolute left-2 top-2 rounded-full bg-purple px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow">
+          <span className="absolute left-2 top-2 rounded-md bg-black/75 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
             {type}
           </span>
         )}
@@ -72,10 +80,20 @@ export default function MangaCard({
           </span>
         )}
       </div>
-      <div className="px-0.5 pt-3">
-        <h3 className="line-clamp-2 h-10 text-sm font-semibold leading-5 text-white/90 transition group-hover:text-purple-soft">
+      <div className="px-0.5 pt-2.5">
+        <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white/90 transition group-hover:text-purple-soft">
           {title}
         </h3>
+        {(rating || chapterCount || status) && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+            {rating && <span className="font-bold text-gold">★ {rating}</span>}
+            {chapterCount ? <span>{chapterCount} chapter</span> : null}
+            {status && <span>{status}</span>}
+          </p>
+        )}
+        {genres?.length ? (
+          <p className="mt-0.5 line-clamp-1 text-xs text-faint">{genres.slice(0, 3).join(" · ")}</p>
+        ) : null}
       </div>
     </Link>
   );

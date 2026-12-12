@@ -11,7 +11,7 @@ export function headers() {
 }
 
 export function meta() {
-  return [{ title: "Bookmarks — KomikStream" }];
+  return [{ title: "Bookmark — KomikStream" }];
 }
 
 export async function loader(args: Route.LoaderArgs) {
@@ -50,25 +50,25 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
 
   if (items.length === 0) {
     return (
-      <main className="max-w-3xl mx-auto p-4">
-        <h1 className="text-xl font-bold mb-4">Bookmarks</h1>
-        <p className="text-gray-400">No bookmarks yet.</p>
+      <main className="ks-container max-w-3xl py-10">
+        <h1 className="ks-h2 mb-5">Bookmark</h1>
+        <p className="text-muted">Belum ada bookmark. Jelajahi katalog dan simpan judul favoritmu.</p>
       </main>
     );
   }
 
   return (
-    <main className="max-w-3xl mx-auto p-4">
-      <h1 className="text-xl font-bold mb-4">Bookmarks ({total})</h1>
+    <main className="ks-container max-w-3xl py-10">
+      <h1 className="ks-h2 mb-5">Bookmark ({total})</h1>
       <div className="space-y-2">
         {items.map((b) => (
           <div
             key={b.id}
-            className="flex items-center justify-between bg-neutral-900 rounded p-3"
+            className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2"
           >
             <Link
               to={`/komik/${b.contentId}`}
-              className="hover:text-blue-400 truncate"
+              className="ks-focus flex min-h-11 min-w-0 items-center truncate rounded font-medium text-white/85 transition hover:text-purple-soft"
             >
               {b.contentId}
             </Link>
@@ -76,7 +76,7 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
               <input type="hidden" name="contentId" value={b.contentId} />
               <button
                 aria-label={`Remove bookmark ${b.contentId}`}
-                className="text-sm text-red-400 hover:text-red-300 shrink-0 ml-2"
+                className="ks-focus ml-2 inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
               >
                 Remove
               </button>
@@ -88,14 +88,14 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
         <Link
           to={`?page=${page - 1}`}
           aria-disabled={page <= 1}
-          className={`px-3 py-1 bg-neutral-800 rounded ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
+          className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
         >
           Sebelumnya
         </Link>
         <Link
           to={`?page=${page + 1}`}
           aria-disabled={page * LIMIT >= total}
-          className={`px-3 py-1 bg-neutral-800 rounded ${page * LIMIT >= total ? "pointer-events-none opacity-40" : ""}`}
+          className={`ks-focus ks-page-btn ${page * LIMIT >= total ? "pointer-events-none opacity-40" : ""}`}
         >
           Berikutnya
         </Link>

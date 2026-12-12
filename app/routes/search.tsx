@@ -4,6 +4,8 @@ import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery } from "~/lib/search-query";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
+import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
+import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
 
 const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
@@ -33,6 +35,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const results = await prisma.komik.findMany({
     where: { title: { contains: q, mode: "insensitive" } },
     orderBy: { updatedAt: "desc" },
+    select: {
+      id: true, slug: true, title: true, genres: true, chapters: true,
+      komikChapters: { orderBy: { createdAt: "desc" }, take: 1, select: { chapterId: true } },
+      _count: { select: { komikChapters: true } },
+    },
     skip: offsetForPage(page, PAGE_SIZE),
     take: PAGE_SIZE,
   });
@@ -44,13 +51,13 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   return (
     <div className="ks-container py-10 sm:py-14">
-      <p className="ks-eyebrow">Pencarian</p><h1 className="mb-8 mt-2 text-4xl font-black tracking-tight sm:text-5xl">{q ? `Hasil untuk “${q}”` : "Cari manga"}</h1><form className="mb-10 flex max-w-2xl gap-2">
+      <p className="ks-eyebrow">Pencarian</p><h1 className="ks-h1 mb-8 mt-2">{q ? `Hasil untuk “${q}”` : "Cari manga"}</h1><form className="mb-10 flex max-w-2xl gap-2">
         <input
           name="q"
           defaultValue={q}
           placeholder="Cari manga…"
           maxLength={100}
-          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-sm text-white placeholder:text-white/35"
+          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-base text-white placeholder:text-white/35"
         />
         <button
           type="submit"
@@ -73,22 +80,31 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
       )}
 
       {!tooShort && q && total > 0 && (
-        <p className="mb-4 text-sm text-gray-500">
+        <p className="mb-4 text-sm text-muted">
           {total} hasil untuk &quot;{q}&quot;
           {totalPages > 1 ? ` — halaman ${page} dari ${totalPages}` : ""}
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-        {results.map((m) => (
-          <Link
-            key={m.id}
-            to={`/manga/${m.slug}`}
-            className="ks-focus group rounded-2xl border border-white/[0.07] bg-surface p-5 transition hover:-translate-y-0.5 hover:border-purple/50"
-          >
-            <h2 className="line-clamp-2 text-base font-bold leading-6 transition group-hover:text-purple-soft">{m.title}</h2>
-          </Link>
-        ))}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        {results.map((m, index) => {
+          const meta = mergeMetadata(m.chapters, m.genres);
+          return (
+            <MangaCard
+              key={m.id}
+              slug={m.slug}
+              title={m.title}
+              cover={getCover(m.chapters)}
+              latestChapter={getLatestChapter(m.chapters) ?? m.komikChapters[0]?.chapterId}
+              type={meta.type}
+              rating={meta.rating}
+              status={meta.status}
+              chapterCount={Math.max(m._count.komikChapters, metadataChapters(m.chapters, m.genres).length) || undefined}
+              genres={extractGenres(m.genres).map((g) => g.name)}
+              eager={index < 6}
+            />
+          );
+        })}
       </div>
 
       {totalPages > 1 && (
@@ -96,7 +112,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           <Link
             to={pageHref(searchParams, "page", page - 1)}
             aria-disabled={page <= 1}
-            className={`rounded-md bg-white/10 px-3 py-2 text-sm font-bold ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-white/20"}`}
+            className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
           >
             ← Sebelumnya
           </Link>
@@ -106,7 +122,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           <Link
             to={pageHref(searchParams, "page", page + 1)}
             aria-disabled={page >= totalPages}
-            className={`rounded-md bg-white/10 px-3 py-2 text-sm font-bold ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-white/20"}`}
+            className={`ks-focus ks-page-btn ${page >= totalPages ? "pointer-events-none opacity-40" : ""}`}
           >
             Berikutnya →
           </Link>

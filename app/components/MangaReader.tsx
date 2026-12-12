@@ -12,6 +12,10 @@ interface Props {
   tier: "free" | "premium";
   initialPage: number | null;
   authenticated: boolean;
+  mangaTitle?: string | null;
+  detailHref?: string | null;
+  prevChapter?: string | null;
+  nextChapter?: string | null;
 }
 
 function useStoredPage(chapterId: string, totalImages: number, initialPage: number | null, authenticated: boolean) {
@@ -57,7 +61,7 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
   return [page, goTo] as const;
 }
 
-export default function MangaReader({ chapterId, images, tier, initialPage, authenticated }: Props) {
+export default function MangaReader({ chapterId, images, tier, initialPage, authenticated, mangaTitle, detailHref, prevChapter, nextChapter }: Props) {
   // NOTE: the second element is goTo (the persisting navigator), NOT a
   // bare state setter — it is named goTo here on purpose. An earlier
   // review misread the old `setPage` alias as a raw setState and
@@ -147,40 +151,62 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
   }, [images, isPremium]);
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-black pb-16">
+    <main className="min-h-[calc(100vh-4rem)] bg-black pb-24">
       <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-black/85 px-3 py-2.5 backdrop-blur-xl sm:px-6">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
-          <Link to="/manga" className="ks-focus rounded-full px-3 py-1.5 text-xs font-bold text-white/60 transition hover:bg-white/10 hover:text-white">← Katalog</Link>
-          <span className="hidden text-white/20 sm:inline">/</span>
-          <span className="max-w-[12rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterId.replaceAll("-", " ")}</span>
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+          <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-bold text-white/65 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
+          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterId.replace(/^[a-z0-9-]+-chapter-/i, "Chapter ").replaceAll("-", " ")}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
             {(["vertical", "horizontal", "ltr", "rtl"] satisfies Mode[]).map((value) => (
-              <button key={value} type="button" aria-label={`Reading mode ${value}`} onClick={() => setMode(value)} className={`ks-focus min-h-8 min-w-9 rounded-full px-2.5 text-[11px] font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
+              <button key={value} type="button" aria-label={`Reading mode ${value}`} onClick={() => setMode(value)} className={`ks-focus min-h-11 min-w-11 rounded-full px-2.5 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>
                 {value === "vertical" ? "V" : value === "horizontal" ? "H" : value === "ltr" ? "→" : "←"}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:opacity-25">‹</button>
-          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-10 w-10 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:opacity-25">›</button>
+          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:opacity-25">‹</button>
+          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:opacity-25">›</button>
         </div>
         {images.length > 0 && (
-          <div className="mx-auto mt-2.5 h-1 max-w-4xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
+          <div className="mx-auto mt-2.5 h-1 max-w-3xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
             <div className="h-full rounded-full bg-purple transition-[width] duration-300" style={{ width: `${((page + 1) / images.length) * 100}%` }} />
           </div>
         )}
       </div>
 
       {images.length ? (
-        <div ref={scrollRef} className={`mx-auto max-w-4xl ${wrapper}`}>
+        <div className="relative mx-auto max-w-3xl">
+        <div ref={scrollRef} className={wrapper}>
           {items.map((item) => item.kind === "ad" ? (
             <div key={item.key} className="my-5 flex h-20 items-center justify-center border border-dashed border-white/10 text-[10px] uppercase tracking-widest text-white/25" data-ad-unit>Advertisement</div>
           ) : (
             <img key={item.index} src={item.url} alt={`Halaman ${item.index + 1} dari ${chapterId}`} className={`${imageClass} bg-elevated object-contain`} data-idx={item.index} loading={item.index < 3 ? "eager" : "lazy"} onError={(event) => { const image = event.currentTarget; image.style.minHeight = "240px"; image.alt = `Halaman ${item.index + 1} gagal dimuat`; }} />
           ))}
         </div>
+        {mode !== "vertical" && images.length > 1 && (
+          <>
+            <button type="button" aria-label="Halaman sebelumnya" onClick={() => advance(mode === "rtl" ? 1 : -1)} className="absolute inset-y-0 left-0 z-10 w-[28%] cursor-w-resize" />
+            <button type="button" aria-label="Halaman berikutnya" onClick={() => advance(mode === "rtl" ? -1 : 1)} className="absolute inset-y-0 right-0 z-10 w-[28%] cursor-e-resize" />
+          </>
+        )}
+        </div>
       ) : (
-        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-black tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/45">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba lagi nanti, atau pilih chapter lain dari halaman manga.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-8">Kembali ke katalog</Link></div>
+        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/45">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba lagi nanti, atau pilih chapter lain dari halaman manga.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-8">Kembali ke katalog</Link></div>
+      )}
+      {(prevChapter || nextChapter || detailHref) && (
+        <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
+          <div className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6">
+            {prevChapter ? (
+              <Link to={`/${prevChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-start rounded-full px-3 text-sm font-bold text-white/75 transition hover:bg-white/10 hover:text-white">‹ <span className="hidden sm:inline">Chapter</span> sebelumnya</Link>
+            ) : <span />}
+            <span className="text-xs font-bold tabular-nums text-white/55">{images.length ? `${page + 1} / ${images.length}` : ""}</span>
+            {nextChapter ? (
+              <Link to={`/${nextChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-end rounded-full bg-purple px-4 text-sm font-bold text-white transition hover:bg-purple-hover">Chapter berikutnya ›</Link>
+            ) : detailHref ? (
+              <Link to={detailHref} className="ks-focus inline-flex min-h-11 items-center justify-self-end rounded-full px-3 text-sm font-bold text-white/75 transition hover:bg-white/10 hover:text-white">Kembali ke detail</Link>
+            ) : <span />}
+          </div>
+        </nav>
       )}
     </main>
   );
