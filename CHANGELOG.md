@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.0] - 2026-12-12
+
+### Features
+- feat(auth): Clerk id-ID localization, KuroManga titles (9e03080)
+
+
 ## [0.45.4] - 2026-12-12
 
 ### Bug Fixes
