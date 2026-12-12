@@ -3,7 +3,7 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/privacy";
 import { seoMeta } from "~/lib/seo";
 export function meta() {
-  return seoMeta({ title: "Privacy Policy — KuroManga", description: "Kebijakan privasi KuroManga: data akun, bookmark, dan riwayat baca yang disimpan.", path: "/privacy" });
+  return seoMeta({ title: "Kebijakan Privasi — KuroManga", description: "Kebijakan privasi KuroManga: data akun, bookmark, dan riwayat baca yang disimpan.", path: "/privacy" });
 }
 
 export default function PrivacyPage() {

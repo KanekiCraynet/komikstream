@@ -3,7 +3,7 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/terms";
 import { seoMeta } from "~/lib/seo";
 export function meta() {
-  return seoMeta({ title: "Terms of Service — KuroManga", description: "Ketentuan layanan KuroManga untuk penggunaan situs dan konten.", path: "/terms" });
+  return seoMeta({ title: "Ketentuan Layanan — KuroManga", description: "Ketentuan layanan KuroManga untuk penggunaan situs dan konten.", path: "/terms" });
 }
 
 export default function TermsPage() {

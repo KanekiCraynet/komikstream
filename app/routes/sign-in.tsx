@@ -5,7 +5,7 @@ import { clerkEnabled } from "~/lib/auth.server";
 import { seoMeta } from "~/lib/seo";
 
 export function meta() {
-  return seoMeta({ title: "Sign in — KuroManga", noindex: true });
+  return seoMeta({ title: "Masuk — KuroManga", noindex: true });
 }
 
 export async function loader(_args: Route.LoaderArgs) {

@@ -12,7 +12,7 @@ export function headers() {
 }
 
 export function meta() {
-  return seoMeta({ title: "History — KuroManga", noindex: true });
+  return seoMeta({ title: "Riwayat Baca — KuroManga", noindex: true });
 }
 
 export async function loader(args: Route.LoaderArgs) {

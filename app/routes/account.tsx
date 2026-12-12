@@ -19,7 +19,7 @@ export function headers() {
 }
 
 export function meta() {
-  return seoMeta({ title: "Account — KuroManga", noindex: true });
+  return seoMeta({ title: "Akun — KuroManga", noindex: true });
 }
 
 export async function loader(args: Route.LoaderArgs) {

@@ -3,7 +3,7 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/contact";
 import { seoMeta } from "~/lib/seo";
 export function meta() {
-  return seoMeta({ title: "Contact — KuroManga", description: "Hubungi KuroManga untuk pertanyaan, laporan konten, dan permintaan penghapusan.", path: "/contact" });
+  return seoMeta({ title: "Kontak — KuroManga", description: "Hubungi KuroManga untuk pertanyaan, laporan konten, dan permintaan penghapusan.", path: "/contact" });
 }
 
 export default function ContactPage() {
