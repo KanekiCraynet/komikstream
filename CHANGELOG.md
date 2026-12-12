@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.43.2] - 2026-12-12
+
+### Bug Fixes
+- fix(qc): img proxy SSRF, cron timing-safe, sync batch, CI on main (bf699c3)
+
+
 ## [0.43.1] - 2026-12-12
 
 ### Bug Fixes
