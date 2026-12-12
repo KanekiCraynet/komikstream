@@ -16,7 +16,7 @@ concurrency:
 jobs:
   migrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: ./.github/actions/setup
@@ -28,4 +28,17 @@ jobs:
           DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "::error::DATABASE_URL secret missing"; exit 1; fi
+          # Prisma migrate needs a session connection: advisory locks hang on
+          # the transaction pooler (:6543). Derive the session-pooler URL
+          # (:5432, no pgbouncer param) from whichever secret is set.
+          base="${DIRECT_URL:-$DATABASE_URL}"
+          direct="$(printf '%s' "$base" | sed -e 's/:6543\//:5432\//' -e 's/:6543?/:5432?/' -e 's/:6543$/:5432/' -e 's/[?&]pgbouncer=[^&]*//')"
+          case "$direct" in
+            *'?'*) ;;
+            *'&'*) direct="${direct/&/?}" ;;
+          esac
+          direct="${direct%\?}"
+          direct="${direct%&}"
+          export DIRECT_URL="$direct"
+          export DATABASE_URL="$direct"
           pnpm exec prisma migrate deploy
