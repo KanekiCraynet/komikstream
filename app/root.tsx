@@ -26,8 +26,13 @@ export const middleware: Route.MiddlewareFunction[] = clerkEnabled
 export async function loader(args: Route.LoaderArgs) {
   const genres = await listGenres();
   if (!clerkEnabled) return { genres, auth: null };
-  const auth = await rootAuthLoader(args);
-  return { genres, auth };
+  try {
+    const auth = await rootAuthLoader(args);
+    return { genres, auth };
+  } catch (error) {
+    console.error("root: clerk auth loader failed, serving as guest", error);
+    return { genres, auth: null };
+  }
 }
 
 export const links: Route.LinksFunction = () => [
