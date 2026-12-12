@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.44.2] - 2026-12-12
+
+### Bug Fixes
+- fix(ui): reader timeout, header consistency, hero panel, uniform cards (3d849db)
+
+
 ## [0.44.1] - 2026-12-12
 
 ### Bug Fixes
