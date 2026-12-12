@@ -2,10 +2,32 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
 import { clampPage } from "~/lib/progress-utils";
-import { chapterLabel, imgProxy } from "~/lib/chapter-label";
+import { chapterLabel, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
 
 type Mode = "vertical" | "horizontal" | "ltr" | "rtl";
+
+/** One reader page: proxy-first for hotlink hosts, then direct, then an
+ *  explicit error state with retry (never a silent broken image). */
+function ReaderPage({ url, index, chapterId, className }: { url: string; index: number; chapterId: string; className: string }) {
+  const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 failed
+  const [nonce, setNonce] = useState(0);
+  const primary = readerSrc(url);
+  const alternate = primary === url ? imgProxy(url) : url;
+  if (stage === 2) {
+    return (
+      <div data-idx={index} className="flex min-h-60 w-full shrink-0 snap-center flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center">
+        <p className="text-sm font-bold text-white/70">Halaman {index + 1} gagal dimuat</p>
+        <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setStage(0); setNonce((n) => n + 1); }}>Coba lagi</button>
+      </div>
+    );
+  }
+  return (
+    <img referrerPolicy="no-referrer" key={nonce} src={stage === 0 ? primary : alternate}
+      alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`${className} bg-elevated object-contain`}
+      data-idx={index} loading={index < 3 ? "eager" : "lazy"} onError={() => setStage((s) => s + 1)} />
+  );
+}
 
 interface Props {
   chapterId: string;
@@ -181,7 +203,7 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
           {items.map((item) => item.kind === "ad" ? (
             <div key={item.key} className="my-5 flex h-20 items-center justify-center border border-dashed border-white/10 text-[10px] uppercase tracking-widest text-white/25" data-ad-unit>Advertisement</div>
           ) : (
-            <img referrerPolicy="no-referrer" key={item.index} src={item.url} alt={`Halaman ${item.index + 1} ${chapterLabel(chapterId)}`} className={`${imageClass} bg-elevated object-contain`} data-idx={item.index} loading={item.index < 3 ? "eager" : "lazy"} onError={(event) => { const image = event.currentTarget; if (!image.dataset.proxied) { image.dataset.proxied = "1"; image.src = imgProxy(item.url); return; } image.style.minHeight = "240px"; image.alt = `Halaman ${item.index + 1} gagal dimuat`; }} />
+            <ReaderPage key={item.index} url={item.url} index={item.index} chapterId={chapterId} className={imageClass} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (

@@ -33,9 +33,13 @@ export async function loader(args: Route.LoaderArgs) {
   });
   if (!chapter) {
     // Metadata-only chapter (no DB row yet): try Sanka directly before 404.
-    const remote = !sankaAllowed(args) ? null :
-      (await fetchSankaChapter(args.params.chapterId, "komikindo")) ??
-      (await fetchSankaChapter(args.params.chapterId, "bacakomik"));
+    // bacakomik first: clean single-host /media/ pages, no ad gif
+    // (komikindo prepends a blogger gambling banner, verified live).
+    // Empty-images success must not block the second source.
+    let remote = !sankaAllowed(args) ? null :
+      await fetchSankaChapter(args.params.chapterId, "bacakomik");
+    if (!remote?.images.length && sankaAllowed(args))
+      remote = await fetchSankaChapter(args.params.chapterId, "komikindo");
     if (!remote?.images.length) throw new Response("Not found", { status: 404 });
     const mangaSlug = args.params.chapterId.replace(/-chapter-.*$/i, "");
     const komik = await prisma.komik.findUnique({
@@ -80,10 +84,9 @@ export async function loader(args: Route.LoaderArgs) {
 
   let images = parseImages(chapter.images);
   if (!images.length && sankaAllowed(args)) {
-    images =
-      (await fetchSankaChapter(chapter.chapterId, "komikindo"))?.images ??
-      (await fetchSankaChapter(chapter.chapterId, "bacakomik"))?.images ??
-      [];
+    images = (await fetchSankaChapter(chapter.chapterId, "bacakomik"))?.images ?? [];
+    if (!images.length)
+      images = (await fetchSankaChapter(chapter.chapterId, "komikindo"))?.images ?? [];
     if (images.length) {
       // Write back so later reads never depend on Sanka again.
       await prisma.komikChapter

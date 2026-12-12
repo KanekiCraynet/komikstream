@@ -8,6 +8,20 @@ describe("parseImages", () => {
     ]);
   });
 
+  it("drops komikindo ad gif and dedupes rotating-host pages", () => {
+    expect(
+      parseImages([
+        { id: 1, url: "https://blogger.googleusercontent.com/img/b/x/s1600/ad.gif" },
+        { id: 2, url: "https://a.lol/media/1/ch/page1.jpeg?mi_delivery=1" },
+        { id: 3, url: "https://ss.b.asia/media/1/ch/page2.jpeg?mi_delivery=1" },
+        { id: 4, url: "https://c.lol/media/1/ch/page1.jpeg?mi_delivery=1" },
+      ]),
+    ).toEqual([
+      "https://a.lol/media/1/ch/page1.jpeg?mi_delivery=1",
+      "https://ss.b.asia/media/1/ch/page2.jpeg?mi_delivery=1",
+    ]);
+  });
+
   it("supports {id,url}[] for komikindo images", () => {
     expect(
       parseImages([

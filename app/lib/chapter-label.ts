@@ -25,3 +25,17 @@ export function chapterLabelShort(raw?: string | null, fallback = "Chapter terba
 export function imgProxy(url: string): string {
   return `/api/img?url=${encodeURIComponent(url)}`;
 }
+
+/** Rotating chapter-media hosts 403 any foreign Referer and are flaky
+ *  direct from browsers; serve those through /api/img first (verified:
+ *  direct 200 no-referrer, 403 with kuromanga Referer, proxy 200).
+ *  Mirrors the proxy allowlist in app/routes/api.img.ts. */
+export function readerSrc(url: string): string {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if ((host.endsWith(".lol") || host.endsWith(".asia")) && u.pathname.startsWith("/media/"))
+      return imgProxy(url);
+  } catch { /* fall through */ }
+  return url;
+}

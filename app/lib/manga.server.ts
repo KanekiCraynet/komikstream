@@ -1,6 +1,6 @@
 export function parseImages(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  return raw
+  const urls = raw
     .map((item: unknown): string | null => {
       if (typeof item === "string") return item;
       if (
@@ -13,7 +13,24 @@ export function parseImages(raw: unknown): string[] {
       }
       return null;
     })
-    .filter((url): url is string => url !== null && url.startsWith("https://")).slice(0, 300);
+    .filter((url): url is string => url !== null && url.startsWith("https://"));
+  // Ad/banner filtering (verified live 12 Dec): komikindo prepends a
+  // blogger.googleusercontent.com gambling .gif before the real pages,
+  // which live under /media/ on rotating .lol/.asia hosts. When most
+  // images are /media/ pages, anything outside /media/ is an ad.
+  // Also drop standalone .gif banners and dedupe by filename (same page
+  // served from several rotating hosts).
+  const media = urls.filter((u) => { try { return new URL(u).pathname.startsWith("/media/"); } catch { return false; } });
+  const pool = media.length >= Math.max(2, urls.length - 2) ? media : urls;
+  const seen = new Set<string>();
+  return pool.filter((u) => {
+    let name: string;
+    try { name = new URL(u).pathname.split("/").pop() ?? u; } catch { return false; }
+    if (/\.gif$/i.test(name) && pool.length > 1) return false;
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  }).slice(0, 300);
 }
 
 type SourceName = "bacakomik" | "komikindo";
