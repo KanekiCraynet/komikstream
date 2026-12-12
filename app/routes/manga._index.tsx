@@ -75,7 +75,10 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       {genres.length > 0 && (
         <div className="mb-4"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll fill /></div>
       )}
-      <form method="get" className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
+      {/* key remounts the uncontrolled form when URL filters change
+          (back/forward, genre chip, reset) so defaultValues resync. */}
+      <form key={`${genreSlug ?? ""}|${filters.q}|${filters.sort}|${filters.status}|${filters.type}`}
+        method="get" className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
         {genreSlug && <input type="hidden" name="genre" value={genreSlug} />}
         <input name="q" defaultValue={filters.q} placeholder="Cari di katalog…" maxLength={100}
           className="ks-focus min-h-11 min-w-0 flex-1 basis-48 rounded-full border border-white/10 bg-surface px-4 text-sm text-white placeholder:text-white/35" />
