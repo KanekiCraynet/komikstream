@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.41.0] - 2026-12-12
+
+### Features
+- feat(ui): mobile bottom nav, typography and color system, complete card/detail data (4b002fc)
+
+
 ## [0.40.3] - 2026-12-12
 
 ### Bug Fixes
