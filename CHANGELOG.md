@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.44.0] - 2026-12-12
+
+### Features
+- feat(seo): meta OG canonical JSON-LD sitemap robots, neutral header (726dd08)
+
+
 ## [0.43.4] - 2026-12-12
 
 ### Bug Fixes
