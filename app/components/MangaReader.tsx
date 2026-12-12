@@ -7,29 +7,48 @@ import { upsertHistory } from "~/lib/actions/history";
 
 type Mode = "vertical" | "horizontal";
 
-/** One reader page: proxy-first for hotlink hosts, then direct, then an
- *  explicit error state with retry (never a silent broken image). */
+const READER_MODE_KEY = "kuromanga:reader-mode";
+
+/** Cache-bust only our own proxy URL on retry; signed source URLs are
+ *  left byte-for-byte intact. */
+function withRetry(src: string, nonce: number) {
+  if (!nonce || !src.startsWith("/api/img")) return src;
+  return `${src}${src.includes("?") ? "&" : "?"}_retry=${nonce}`;
+}
+
+/** One reader page: proxy-first for hotlink hosts, then direct, then one
+ *  automatic primary retry, then an explicit error state with retry
+ *  (never a silent broken image). */
 function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index: number; chapterId: string; horizontal: boolean }) {
-  const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 failed
+  const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 primary retry, 3 failed
   const [loaded, setLoaded] = useState(false);
   const [nonce, setNonce] = useState(0);
   const primary = readerSrc(url);
   const alternate = primary === url ? imgProxy(url) : url;
-  if (stage === 2) {
+  const eager = index < 3;
+  if (stage === 3) {
     return (
       <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "h-[calc(100dvh-11rem)]" : ""}`}>
         <p className="text-sm font-bold text-white/70">Halaman {index + 1} gagal dimuat</p>
-        <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setStage(0); setNonce((n) => n + 1); }}>Coba lagi</button>
+        <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setLoaded(false); setStage(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
     );
   }
+  const src = stage === 0 ? withRetry(primary, nonce)
+    : stage === 1 ? withRetry(alternate, nonce)
+    : withRetry(primary, nonce + 1);
   return (
     <div data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] animate-pulse bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">Memuat halaman {index + 1}…</span>}
-      <img referrerPolicy="no-referrer" key={nonce} src={stage === 0 ? primary : alternate}
+      <img referrerPolicy="no-referrer" key={`${stage}-${nonce}`} src={src}
+        // Cached images can finish before hydration attaches onLoad;
+        // the ref check ends the skeleton for those instead of leaving
+        // "Memuat halaman…" over an already-loaded page.
+        ref={(img) => { if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
         alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`block h-auto w-full bg-elevated ${loaded ? "" : "opacity-0"}`}
-        loading={index < 3 ? "eager" : "lazy"} onLoad={() => setLoaded(true)}
-        onError={() => { setLoaded(false); setStage((s) => s + 1); }} />
+        loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "low"} decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => { setLoaded(false); setStage((s) => Math.min(s + 1, 3)); }} />
     </div>
   );
 }
@@ -100,7 +119,19 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // goTo calls for the already-current page (each call used to reset
   // the 500ms sync debounce, starving the history sync while scrolling).
   const [page, goTo] = useStoredPage(chapterId, images.length, initialPage, authenticated);
-  const [mode, setMode] = useState<Mode>("vertical");
+  const [mode, setModeState] = useState<Mode>("vertical");
+  // Restore the reader's preferred mode after hydration (SSR/first
+  // paint stays vertical), and persist every explicit switch.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(READER_MODE_KEY);
+      if (saved === "vertical" || saved === "horizontal") setModeState(saved);
+    } catch { /* storage unavailable: keep default */ }
+  }, []);
+  const setMode = useCallback((value: Mode) => {
+    setModeState(value);
+    try { localStorage.setItem(READER_MODE_KEY, value); } catch { /* ignore */ }
+  }, []);
   const scrollRef = useRef<HTMLDivElement>(null);
   const resumed = useRef(false);
   // Latest page for the IntersectionObserver callback (avoids a stale
