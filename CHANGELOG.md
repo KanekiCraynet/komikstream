@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.42.0] - 2026-12-12
+
+### Features
+- feat(sync): catalog sync job with daily cron (8483a4c)
+
+
 ## [0.41.5] - 2026-12-12
 
 ### Bug Fixes
