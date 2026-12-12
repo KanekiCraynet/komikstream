@@ -74,6 +74,7 @@ Copy `.env.example` → `.env`. Grup wajib/opsional:
 - `CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` + `CLERK_WEBHOOK_SIGNING_SECRET` — auth (kosong = guest-only)
 - `IPAYMU_VA`, `IPAYMU_API_KEY`, `IPAYMU_SANDBOX` — pembayaran (kosong = langganan disabled)
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` — web push (kosong = push disabled)
+- `CRON_SECRET` — wajib untuk `/api/cron/sync` (Vercel Cron harian 02:00 WIB, sync katalog dari Sanka, 10 judul/run; kosong = route tertutup 503). Lokal: `DATABASE_URL=... node scripts/sync-catalog.ts --limit 10 [--slug <slug>]`
 - `APP_URL` — dipakai iPaymu return/notify URL (default `http://localhost:3000`; dev server Vite berjalan di `http://localhost:5173`, jadi set `APP_URL` ke URL dev saat menguji pembayaran lokal)
 
 Semua fitur berbayar/auth **fail-safe**: env kosong = fitur mati sopan, bukan crash.

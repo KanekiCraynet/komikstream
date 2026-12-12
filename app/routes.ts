@@ -33,6 +33,7 @@ export default [
     route("bookmarks", "routes/api.bookmarks.ts"),
     route("health", "routes/api.health.ts"),
     route("img", "routes/api.img.ts"),
+    route("cron/sync", "routes/api.cron.sync.ts"),
     route("push/subscribe", "routes/api.push.subscribe.ts"),
     route("push/unsubscribe", "routes/api.push.unsubscribe.ts"),
     route("subscription/create", "routes/api.subscription.create.ts"),

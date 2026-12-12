@@ -1,0 +1,135 @@
+// Catalog sync: fill Komik metadata + KomikChapter rows from Sanka.
+// bacakomik first, komikindo fallback (same order as the reader).
+// Batch-limited and resumable: each run takes the least-recently-updated
+// titles, so repeated runs walk the whole catalog. Idempotent upserts;
+// chapter images stay lazy (reader fetches + caches on first view).
+import { parseImages } from "./manga.server.ts";
+import { mergeMetadata, type MangaMetadata, type SankaChapter } from "./manga-types.ts";
+
+export type SyncDb = {
+  komik: {
+    findMany(args: unknown): Promise<{ id: string; slug: string; title: string; genres: unknown; chapters: unknown }[]>;
+    update(args: unknown): Promise<unknown>;
+  };
+  komikChapter: {
+    upsert(args: unknown): Promise<unknown>;
+  };
+};
+
+type SourceName = "bacakomik" | "komikindo";
+const SANKA_BASE = (process.env.SANKA_BASE_URL ?? "https://www.sankavollerei.web.id").replace(/\/$/, "");
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export type SyncDetail = MangaMetadata & { cover?: string; chapters: SankaChapter[] };
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() && v.trim() !== "-" ? v.trim() : undefined);
+
+/** Normalize both Sanka detail shapes into MangaMetadata + chapter list. */
+export function parseDetail(source: SourceName, body: unknown): SyncDetail | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, any>;
+  if (b.success === false) return null;
+  const chaptersOf = (raw: unknown): SankaChapter[] =>
+    Array.isArray(raw)
+      ? raw.filter((c: any) => c && typeof c.slug === "string" && c.slug)
+          .map((c: any) => ({ title: str(c.title) ?? "", slug: c.slug, date: str(c.date) ?? str(c.releaseTime) }))
+      : [];
+  if (source === "bacakomik") {
+    const d = b.detail;
+    if (!d || typeof d !== "object") return null;
+    return {
+      cover: str(d.cover), rating: str(d.rating), otherTitle: str(d.otherTitle),
+      status: str(d.status), type: str(d.type), author: str(d.author), artist: str(d.artist),
+      release: str(d.release), series: str(d.series), reader: str(d.reader),
+      synopsis: str(d.synopsis),
+      genres: Array.isArray(d.genres) ? d.genres.filter((g: any) => g?.title || g?.name) : undefined,
+      chapters: chaptersOf(d.chapters),
+    };
+  }
+  const d = b.data;
+  if (!d || typeof d !== "object") return null;
+  const det = (d.detail ?? {}) as Record<string, any>;
+  return {
+    cover: str(d.image) ?? str(d.cover), rating: str(d.rating),
+    otherTitle: str(det.alternativeTitle), status: str(det.status), type: str(det.type),
+    author: str(det.author), artist: str(det.illustrator) ?? str(det.artist),
+    release: str(det.release), synopsis: str(d.synopsis) ?? str(det.synopsis),
+    genres: Array.isArray(d.genres)
+      ? d.genres.filter((g: any) => g?.name).map((g: any) => ({ name: g.name, slug: String(g.slug ?? "").replace(/^\/?genres\//, "") }))
+      : undefined,
+    chapters: chaptersOf(d.chapters ?? d.chapterList),
+  };
+}
+
+async function fetchDetail(slug: string, source: SourceName): Promise<SyncDetail | null> {
+  try {
+    const res = await fetch(`${SANKA_BASE}/comic/${source}/detail/${encodeURIComponent(slug)}`, {
+      headers: { "user-agent": "KomikStream catalog sync" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    return parseDetail(source, await res.json());
+  } catch {
+    return null;
+  }
+}
+
+/** Merge fresh detail over stored metadata; never blank out known fields. */
+export function mergeDetail(existing: MangaMetadata, fresh: SyncDetail): Record<string, unknown> {
+  const head: Record<string, unknown> = { ...existing };
+  for (const [k, v] of Object.entries(fresh)) {
+    if (v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0)) head[k] = v;
+  }
+  return head;
+}
+
+export async function syncCatalog(
+  db: SyncDb,
+  opts: { limit?: number; delayMs?: number; slug?: string; log?: (m: string) => void } = {},
+) {
+  const limit = Math.min(Math.max(opts.limit ?? 10, 1), 50);
+  const delayMs = opts.delayMs ?? 1500; // polite: ~1 req / 1.5s to Sanka
+  const log = opts.log ?? (() => {});
+  const rows = await db.komik.findMany({
+    where: opts.slug ? { slug: opts.slug } : undefined,
+    orderBy: { updatedAt: "asc" }, // resumable: stalest first
+    take: opts.slug ? 1 : limit,
+    select: { id: true, slug: true, title: true, genres: true, chapters: true },
+  });
+  const result = { scanned: rows.length, synced: 0, chapters: 0, failed: [] as string[] };
+  for (const row of rows) {
+    let detail = await fetchDetail(row.slug, "bacakomik");
+    if (!detail || detail.chapters.length === 0) {
+      await sleep(delayMs);
+      detail = (await fetchDetail(row.slug, "komikindo")) ?? detail;
+    }
+    if (!detail) {
+      result.failed.push(row.slug);
+      log(`fail ${row.slug}`);
+      // Touch updatedAt so a permanently-missing slug doesn't block the queue.
+      await db.komik.update({ where: { id: row.id }, data: { title: row.title } });
+      await sleep(delayMs);
+      continue;
+    }
+    const head = mergeDetail(mergeMetadata(row.chapters, row.genres), detail);
+    await db.komik.update({
+      where: { id: row.id },
+      data: { chapters: [head], ...(detail.genres?.length ? { genres: [{ genres: detail.genres }] } : {}) },
+    });
+    // Chapter rows metadata-only; images cached lazily by the reader.
+    // parseImages reused if a source ever embeds images in detail.
+    for (const ch of detail.chapters) {
+      const images = parseImages((ch as any).images);
+      await db.komikChapter.upsert({
+        where: { chapterId: ch.slug },
+        create: { komikId: row.id, chapterId: ch.slug, ...(images.length ? { images } : {}) },
+        update: images.length ? { images } : {},
+      });
+      result.chapters++;
+    }
+    result.synced++;
+    log(`ok ${row.slug} chapters=${detail.chapters.length}`);
+    await sleep(delayMs);
+  }
+  return result;
+}
