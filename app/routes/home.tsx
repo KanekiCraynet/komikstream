@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
+import { data, Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
 import { getCover, initials } from "~/components/MangaCard";
 import HeroCarousel from "~/components/HeroCarousel";
@@ -153,7 +154,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     listGenres(),
     loadPopular(),
   ]);
-  return { manga, latest, latestPage, latestPageCount, total, genres, popular };
+  return data({ manga, latest, latestPage, latestPageCount, total, genres, popular }, { headers: publicCacheHeaders(request) });
 }
 
 const labelChapter = (id: string) => chapterLabelShort(id);
@@ -465,4 +466,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </div>
     </div>
   );
+}
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
 }

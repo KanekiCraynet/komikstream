@@ -1,4 +1,6 @@
+import { data } from "react-router";
 import type { Route } from "./+types/chapter.$chapterId";
+import { publicCacheHeaders } from "~/lib/cache-headers";
 import MangaReader from "~/components/MangaReader";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
@@ -96,7 +98,7 @@ export async function loader(args: Route.LoaderArgs) {
         .catch(() => undefined);
     }
   }
-  return {
+  return data({
     chapterId: chapter.chapterId,
     images,
     tier,
@@ -105,7 +107,7 @@ export async function loader(args: Route.LoaderArgs) {
     mangaTitle: chapter.komik.title,
     detailHref: `/manga/${chapter.komik.slug}`,
     ...neighbours(chapter.komik.chapters, chapter.komik.genres, chapter.chapterId),
-  };
+  }, { headers: publicCacheHeaders(args.request) });
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -127,4 +129,8 @@ export default function ChapterPage({ loaderData }: Route.ComponentProps) {
       nextChapter={loaderData.nextChapter}
     />
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
 }

@@ -1,3 +1,6 @@
+import { data } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
+import type { Route } from "./+types/terms";
 export function meta() {
   return [{ title: "Terms of Service — KuroManga" }];
 }
@@ -40,4 +43,12 @@ export default function TermsPage() {
       </p>
     </main>
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
+}
+
+export function loader({ request }: Route.LoaderArgs) {
+  return data(null, { headers: publicCacheHeaders(request) });
 }

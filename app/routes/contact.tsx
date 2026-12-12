@@ -1,3 +1,6 @@
+import { data } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
+import type { Route } from "./+types/contact";
 export function meta() {
   return [{ title: "Contact — KuroManga" }];
 }
@@ -20,4 +23,12 @@ export default function ContactPage() {
       <p>We aim to respond within 48 hours on business days.</p>
     </main>
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
+}
+
+export function loader({ request }: Route.LoaderArgs) {
+  return data(null, { headers: publicCacheHeaders(request) });
 }

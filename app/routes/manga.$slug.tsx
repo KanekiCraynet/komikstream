@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, redirect, useSearchParams } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
+import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
@@ -65,10 +66,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const slimHead = (raw: unknown) => Array.isArray(raw) && typeof raw[0] === "object" && raw[0] !== null
     ? [{ ...(raw[0] as Record<string, unknown>), chapters: metaSlice }]
     : raw;
-  return { manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
+  return data({ manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
     chapters, totalChapters, chpage: page, chpageCount: filteredPageCount, chq,
     latestChapter: numbered[0]?.slug ?? latest?.chapterId ?? null,
-    firstChapterId: numbered.at(-1)?.slug ?? oldest?.chapterId ?? null };
+    firstChapterId: numbered.at(-1)?.slug ?? oldest?.chapterId ?? null }, { headers: publicCacheHeaders(request) });
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -186,4 +187,8 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
       </section>
     </main>
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
 }

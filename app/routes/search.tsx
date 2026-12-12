@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from "react-router";
+import { data, Link, useSearchParams } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/search";
 import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery } from "~/lib/search-query";
@@ -43,9 +44,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     skip: offsetForPage(page, PAGE_SIZE),
     take: PAGE_SIZE,
   });
-  return { q, total, page, pageCount: totalPages, tooShort: false,
+  return data({ q, total, page, pageCount: totalPages, tooShort: false,
     results: results.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
-      chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) };
+      chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) }, { headers: publicCacheHeaders(request) });
 }
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
@@ -133,4 +134,8 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
       )}
     </div>
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
 }

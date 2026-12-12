@@ -1,3 +1,6 @@
+import { data } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
+import type { Route } from "./+types/privacy";
 export function meta() {
   return [{ title: "Privacy Policy — KuroManga" }];
 }
@@ -28,4 +31,12 @@ export default function PrivacyPage() {
       </p>
     </main>
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
+}
+
+export function loader({ request }: Route.LoaderArgs) {
+  return data(null, { headers: publicCacheHeaders(request) });
 }

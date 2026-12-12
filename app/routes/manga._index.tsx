@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from "react-router";
+import { data, Link, useSearchParams } from "react-router";
+import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import GenrePills from "~/components/GenrePills";
@@ -55,7 +56,7 @@ export async function loader(args: Route.LoaderArgs) {
       offsetForPage(page, PAGE_SIZE),
       offsetForPage(page, PAGE_SIZE) + PAGE_SIZE,
     );
-    return { items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres };
+    return data({ items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres }, { headers: publicCacheHeaders(args.request) });
   }
 
   // No genre filter: true SQL pagination (skip/take + count).
@@ -80,7 +81,7 @@ export async function loader(args: Route.LoaderArgs) {
     skip: offsetForPage(page, PAGE_SIZE),
     take: PAGE_SIZE,
   });
-  return { items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres };
+  return data({ items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres }, { headers: publicCacheHeaders(args.request) });
 }
 
 export default function MangaIndex({ loaderData }: Route.ComponentProps) {
@@ -149,4 +150,8 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       </section>
     </div>
   );
+}
+
+export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
+  return loaderHeaders;
 }
