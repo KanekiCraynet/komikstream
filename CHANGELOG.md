@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.7] - 2026-12-12
+
+### Bug Fixes
+- fix(qa5): catalog cover paint, text contrast, hero thumbs (089f791)
+
+
 ## [0.46.6] - 2026-12-12
 
 ### Bug Fixes
