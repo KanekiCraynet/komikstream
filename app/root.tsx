@@ -80,17 +80,22 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
 function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.ReactNode }) {
   const navigation = useNavigation();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [genreOpen, setGenreOpen] = useState(false);
+  // <details> survives client navigation; close both menus on route change.
+  useEffect(() => { setMenuOpen(false); setGenreOpen(false); }, [location.pathname, location.search]);
   const loading = navigation.state !== "idle";
   return (
     <div className="flex min-h-screen flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="sticky top-0 z-50 border-b border-border bg-ink shadow-[0_2px_16px_rgb(0_0_0/0.35)]">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
-            <details className="group relative md:hidden">
+            <details className="group relative md:hidden" open={menuOpen} onToggle={(e) => setMenuOpen(e.currentTarget.open)}>
               <summary className="ks-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>
-              <nav className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
+              <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
                 <MobileNavLink to="/">Beranda</MobileNavLink>
                 <MobileNavLink to="/manga">Katalog</MobileNavLink>
                 <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-white/40">Genre</div>
@@ -108,7 +113,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
             <nav className="hidden h-full items-center text-sm md:flex" aria-label="Navigasi utama">
               <NavLink to="/">Beranda</NavLink>
               <NavLink to="/manga">Katalog</NavLink>
-              <details className="group relative h-full">
+              <details className="group relative h-full" open={genreOpen} onToggle={(e) => setGenreOpen(e.currentTarget.open)}>
                 <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-white/85 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre">
                   Genre
                   <svg className="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" /></svg>
@@ -118,6 +123,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
                     <Link
                       key={genre.slug}
                       to={`/manga?genre=${genre.slug}`}
+                      onClick={() => setGenreOpen(false)}
                       className="ks-focus rounded-lg px-3 py-2 text-sm text-white/80 transition hover:bg-purple/20 hover:text-white"
                     >
                       {genre.name}
@@ -214,8 +220,23 @@ function BottomNav() {
   );
 }
 
+type Suggestion = { slug: string; title: string; cover?: string };
 function SearchOverlay() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const location = useLocation();
+  useEffect(() => { setOpen(false); }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!open || query.trim().length < 2) { setSuggestions([]); return; }
+    const t = setTimeout(() => {
+      fetch(`/api/search-suggest?q=${encodeURIComponent(query.trim())}`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows) => setSuggestions(Array.isArray(rows) ? rows : []))
+        .catch(() => setSuggestions([]));
+    }, 200);
+    return () => clearTimeout(t);
+  }, [open, query]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -252,12 +273,15 @@ function SearchOverlay() {
             if (event.currentTarget === event.target) setOpen(false);
           }}
         >
-          <form action="/search" method="get" className="flex w-full max-w-xl items-center gap-2 rounded-2xl border border-white/10 bg-elevated p-2.5 shadow-[0_32px_80px_rgb(0_0_0/0.6)]">
+          <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-elevated p-2.5 shadow-[0_32px_80px_rgb(0_0_0/0.6)]">
+          <form action="/search" method="get" className="flex items-center gap-2">
             <input
               autoFocus
               required
               type="search"
               name="q"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari manga…"
               className="ks-focus min-h-11 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-white/35"
             />
@@ -268,6 +292,19 @@ function SearchOverlay() {
               <span aria-hidden="true">×</span>
             </button>
           </form>
+          {suggestions.length > 0 && (
+            <ul className="mt-2 divide-y divide-white/[0.06]" aria-label="Saran pencarian">
+              {suggestions.map((s) => (
+                <li key={s.slug}>
+                  <Link to={`/manga/${s.slug}`} onClick={() => setOpen(false)} className="ks-focus flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06]">
+                    {s.cover ? <img referrerPolicy="no-referrer" src={s.cover} alt="" width={32} height={44} className="h-11 w-8 shrink-0 rounded bg-white/[0.08] object-cover" /> : <span className="h-11 w-8 shrink-0 rounded bg-white/[0.08]" aria-hidden="true" />}
+                    <span className="truncate text-sm font-semibold text-white/90">{s.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
         </div>
       )}
     </>

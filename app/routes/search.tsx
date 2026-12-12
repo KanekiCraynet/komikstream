@@ -54,7 +54,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
   const { q, results, total, page, pageCount: totalPages, tooShort } = loaderData;
   const [searchParams] = useSearchParams();
   return (
-    <div className="ks-container py-10 sm:py-14">
+    <div className="ks-container py-10 sm:py-14"><div className="ks-panel">
       <p className="ks-eyebrow">Pencarian</p><h1 className="ks-h1 mb-8 mt-2">{q ? `Hasil untuk “${q}”` : "Cari manga"}</h1><form className="mb-10 flex max-w-2xl gap-2">
         <input
           name="q"
@@ -79,13 +79,13 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       {!tooShort && q && results.length === 0 && (
         <p className="ks-surface rounded-3xl py-16 text-center text-sm text-white/50">
-          Tidak ditemukan &quot;{q}&quot;.
+          Tidak ada hasil. Coba kata kunci lain.
         </p>
       )}
 
       {!tooShort && q && total > 0 && (
         <p className="mb-4 text-sm text-muted">
-          {total} hasil untuk &quot;{q}&quot;
+          {total} hasil
           {totalPages > 1 ? ` — halaman ${page} dari ${totalPages}` : ""}
         </p>
       )}
@@ -104,7 +104,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
               type={meta.type}
               rating={meta.rating}
               status={meta.status}
-              chapterCount={Math.max(m._count.komikChapters, m.metaChapterCount) || undefined}
+              chapterCount={m.metaChapterCount || m._count.komikChapters || undefined}
               genres={extractGenres(m.genres).map((g) => g.name)}
               eager={index < 6}
             />
@@ -133,7 +133,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </nav>
       )}
-    </div>
+    </div></div>
   );
 }
 

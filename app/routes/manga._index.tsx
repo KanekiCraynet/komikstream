@@ -129,7 +129,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               type={meta.type}
               rating={meta.rating}
               status={meta.status}
-              chapterCount={Math.max(item._count.komikChapters, item.metaChapterCount) || undefined}
+              chapterCount={item.metaChapterCount || item._count.komikChapters || undefined}
               genres={extractGenres(item.genres).map((g) => g.name)}
               eager={index < 6}
             />

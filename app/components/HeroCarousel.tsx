@@ -66,7 +66,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               <img referrerPolicy="no-referrer"
                 src={active.cover}
                 alt={`${active.title} cover`}
-                className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                className="aspect-[3/4] w-full bg-white/[0.07] object-cover transition duration-500 group-hover:scale-[1.04]"
                 loading="eager"
               />
             ) : (
@@ -135,7 +135,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               }`}
             >
               {slide.cover ? (
-                <img referrerPolicy="no-referrer" src={slide.cover} alt="" className="h-full w-full object-cover" loading="lazy" />
+                <img referrerPolicy="no-referrer" src={slide.cover} alt="" className="h-full w-full bg-white/[0.07] object-cover" loading="lazy" />
               ) : (
                 <span className="flex h-full items-center justify-center bg-elevated px-1 text-center text-[9px] font-bold leading-tight">
                   {slide.title}

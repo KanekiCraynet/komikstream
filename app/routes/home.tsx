@@ -225,7 +225,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               : extractGenres(item.genres).map((g) => g.name)),
             synopsis: meta.synopsis,
             status: meta.status,
-            chapterCount: Math.max(item.komikChapters.length, item.metaChapterCount),
+            chapterCount: item.metaChapterCount || item.komikChapters.length,
             detailHref: `/manga/${item.slug}`,
           };
         })}
@@ -253,12 +253,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         to={slug ? `/${slug}` : `/manga/${item.slug}`}
                         className="ks-focus group block cursor-pointer"
                       >
-                        <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-elevated transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
+                        <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-white/[0.07] animate-pulse transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
                           {getCover(item.chapters) ? (
                             <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
                               alt={item.title}
-                              className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.06]"
+                              className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.06]"
                               loading="lazy"
                               draggable={false}
                             />
@@ -302,7 +302,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
                               alt={`${item.title} cover`}
-                              className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.05]"
+                              className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.05]"
                               loading="lazy"
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
@@ -402,7 +402,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               <img referrerPolicy="no-referrer"
                                 src={getCover(item.chapters)!}
                                 alt={item.title}
-                                className="h-[74px] w-14 object-cover transition-transform duration-300 group-hover:scale-105"
+                                className="h-[74px] w-14 bg-white/[0.07] object-cover transition-transform duration-300 group-hover:scale-105"
                                 loading="lazy"
                               />
                             ) : (

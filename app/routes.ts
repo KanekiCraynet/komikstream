@@ -32,6 +32,7 @@ export default [
     route("history", "routes/api.history.tsx"),
     route("bookmarks", "routes/api.bookmarks.ts"),
     route("health", "routes/api.health.ts"),
+    route("search-suggest", "routes/api.search-suggest.ts"),
     route("img", "routes/api.img.ts"),
     route("cron/sync", "routes/api.cron.sync.ts"),
     route("push/subscribe", "routes/api.push.subscribe.ts"),

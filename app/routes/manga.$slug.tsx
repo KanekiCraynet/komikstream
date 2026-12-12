@@ -24,10 +24,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   });
   // Metadata chapter list is ordered newest-first by the source; restored
   // DB rows share one timestamp, so prefer metadata order when present.
-  const totalChapters = Math.max(
-    dbChapters,
-    metadataChapters(manga.chapters, manga.genres).length,
-  );
+  // Canonical rows only: metadata list (already canonical-filtered) wins;
+  // DB count is fallback and may include legacy placeholders pre-cleanup.
+  const metaCount = metadataChapters(manga.chapters, manga.genres).length;
+  const totalChapters = metaCount || dbChapters;
   const chpageCount = pageCount(totalChapters, CHAPTER_PAGE_SIZE);
   const chpage = parsePage(
     new URL(request.url).searchParams.get("chpage"),
@@ -142,7 +142,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-8 pt-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
           <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-3 backdrop-blur">
             <div className="overflow-hidden rounded-lg">
-              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>}
+              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>}
             </div>
             <dl className="mt-3 space-y-2 text-[13px]">
               {metadata.rating && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {formatRating(metadata.rating)}</dd></div>}
@@ -163,7 +163,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
             {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-[15px] leading-7 text-white/70">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/55">
-              {metadata.series && <div><dt className="inline text-white/35">Series: </dt><dd className="inline font-medium text-white/80">{metadata.series}</dd></div>}
+              {metadata.series && <div><dt className="inline text-white/35">Seri: </dt><dd className="inline font-medium text-white/80">{metadata.series}</dd></div>}
             </dl>
             <div className="mt-7 flex flex-wrap gap-3">
               {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
@@ -181,7 +181,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         </div>
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
-          <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder="Cari chapter… (mis. 559)" aria-label="Cari chapter" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35" />
+          <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder={`Cari chapter…${latestSlug ? ` (mis. ${latestSlug.match(/chapter-(\d+(?:\.\d+)?)/i)?.[1] ?? ""})` : ""}`} aria-label="Cari chapter" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35" />
           <button type="submit" className="ks-focus shrink-0 text-sm font-semibold text-purple-soft hover:text-white">Cari</button>
         </form>
         {metaPage.length ? (
