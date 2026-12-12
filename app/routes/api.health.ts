@@ -9,6 +9,8 @@ export async function loader() {
   let errorCode: string | undefined;
   try {
     await prisma.$queryRaw`SELECT 1`;
+    const komikCount = await prisma.komik.count();
+    (health.checks as Record<string, unknown>).komikCount = komikCount;
   } catch (error) {
     health.status = "unhealthy";
     health.checks.database = "disconnected";
