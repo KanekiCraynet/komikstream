@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router";
+import { Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
@@ -8,12 +8,22 @@ import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination"
 const CHAPTER_PAGE_SIZE = 30;
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const manga = await prisma.komik.findUnique({ where: { slug: params.slug } });
+  const manga =
+    (await prisma.komik.findUnique({ where: { slug: params.slug } })) ??
+    (await prisma.komik.findUnique({ where: { id: params.slug } }));
   if (!manga) throw new Response("Not found", { status: 404 });
+  // Canonical slug redirect: old UUID/id URLs (pre-migration-6) keep working.
+  if (manga.slug !== params.slug) throw redirect(`/manga/${encodeURIComponent(manga.slug)}`, 301);
   // Count first so ?chpage= can be clamped before the page is fetched.
-  const totalChapters = await prisma.komikChapter.count({
+  const dbChapters = await prisma.komikChapter.count({
     where: { komikId: manga.id },
   });
+  // Metadata chapter list is ordered newest-first by the source; restored
+  // DB rows share one timestamp, so prefer metadata order when present.
+  const totalChapters = Math.max(
+    dbChapters,
+    metadataChapters(manga.chapters, manga.genres).length,
+  );
   const chpageCount = pageCount(totalChapters, CHAPTER_PAGE_SIZE);
   const chpage = parsePage(
     new URL(request.url).searchParams.get("chpage"),
@@ -46,7 +56,8 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const metadata = mergeMetadata(manga.chapters, manga.genres);
   const metaChapters = metadataChapters(manga.chapters, manga.genres);
-  const chapterTotal = totalChapters || metaChapters.length;
+  const chapterTotal = Math.max(totalChapters, metaChapters.length);
+  const metaPage = metaChapters.slice((chpage - 1) * CHAPTER_PAGE_SIZE, chpage * CHAPTER_PAGE_SIZE);
   const firstChapter = latestChapter ?? metaChapters[0]?.slug ?? null;
   const cover = getCover(manga.chapters);
   const apiChapters = new Map((metadata.chapters ?? []).map((chapter) => [chapter.slug, chapter]));
@@ -90,7 +101,21 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           <div><p className="ks-eyebrow">Daftar bacaan</p><h2 id="chapter-heading" className="mt-1.5 text-3xl font-black tracking-tight">Chapter</h2></div>
           {chapterTotal > 0 && <span className="text-sm text-white/45">{chapterTotal} chapter{chpageCount > 1 ? ` · halaman ${chpage} dari ${chpageCount}` : ""}</span>}
         </div>
-        {chapters.length ? (
+        {metaPage.length ? (
+          <ol className="overflow-hidden rounded-3xl border border-white/[0.07] bg-surface">
+            {metaPage.map((chapter, index) => (
+              <li key={chapter.slug} className={index > 0 ? "border-t border-white/[0.06]" : ""}>
+                <Link className="ks-focus group flex items-center gap-4 px-5 py-4 transition hover:bg-purple/[0.08]" to={`/${chapter.slug}`}>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
+                    <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+                  </span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapter.title ?? chapter.slug.replaceAll("-", " ")}</strong>{chapter.date && <small className="mt-0.5 block text-xs text-white/40">{chapter.date}</small>}</span>
+                  <span className="shrink-0 text-sm text-white/30" aria-hidden="true">→</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : chapters.length ? (
           <ol className="overflow-hidden rounded-3xl border border-white/[0.07] bg-surface">
             {chapters.map((chapter, index) => { const apiChapter = apiChapters.get(chapter.chapterId); return (
               <li key={chapter.id} className={index > 0 ? "border-t border-white/[0.06]" : ""}>
@@ -105,17 +130,6 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                   <span className="shrink-0 text-sm text-white/30 transition group-hover:translate-x-0.5 group-hover:text-purple-soft" aria-hidden="true">→</span>
                 </Link>
               </li> ); })}
-          </ol>
-        ) : metaChapters.length ? (
-          <ol className="overflow-hidden rounded-3xl border border-white/[0.07] bg-surface">
-            {metaChapters.slice(0, 30).map((chapter, index) => (
-              <li key={chapter.slug} className={index > 0 ? "border-t border-white/[0.06]" : ""}>
-                <Link className="ks-focus group flex items-center gap-4 px-5 py-4 transition hover:bg-purple/[0.08]" to={`/${chapter.slug}`}>
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapter.title ?? chapter.slug.replaceAll("-", " ")}</strong>{chapter.date && <small className="mt-0.5 block text-xs text-white/40">{chapter.date}</small>}</span>
-                  <span className="shrink-0 text-sm text-white/30" aria-hidden="true">→</span>
-                </Link>
-              </li>
-            ))}
           </ol>
         ) : <p className="ks-surface rounded-2xl px-6 py-6 text-center text-sm text-white/50">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p>}
         {chpageCount > 1 && (

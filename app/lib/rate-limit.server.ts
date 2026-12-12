@@ -39,6 +39,7 @@ export function createRateLimiter(
   return {
     check(key: string): RateLimitResult {
       const nowMs = now();
+      if (buckets.size > 10000) for (const [k, v] of buckets) if (nowMs >= v.resetAt) buckets.delete(k);
       let bucket = buckets.get(key);
       if (!bucket || nowMs >= bucket.resetAt) {
         bucket = { count: 0, resetAt: nowMs + windowMs };
@@ -71,6 +72,8 @@ export function createRateLimiter(
  * iPaymu signature (see its call site).
  */
 export function getClientIp(request: Request): string {
+  const vercelIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip");
+  if (vercelIp?.trim()) return vercelIp.trim();
   const netlifyIp = request.headers.get("x-nf-client-connection-ip");
   if (netlifyIp?.trim()) return netlifyIp.trim();
   const forwarded = request.headers.get("x-forwarded-for");

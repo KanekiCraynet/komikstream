@@ -6,6 +6,10 @@ import { requireSameOrigin } from "~/lib/csrf.server";
 
 const LIMIT = 20;
 
+export function headers() {
+  return { "Cache-Control": "private, no-store" };
+}
+
 export function meta() {
   return [{ title: "History — KomikStream" }];
 }
@@ -13,10 +17,7 @@ export function meta() {
 export async function loader(args: Route.LoaderArgs) {
   const userId = await getCurrentUserId(args);
   if (!userId) return { items: [], total: 0, page: 1 };
-  const page = Math.max(
-    1,
-    Number(new URL(args.request.url).searchParams.get("page") ?? "1") || 1,
-  );
+  const page = Math.min(1000, Math.max(1, Math.floor(Number(new URL(args.request.url).searchParams.get("page")) || 1)));
   const where = { userId, contentType: "komik" };
   const [items, total] = await Promise.all([
     prisma.history.findMany({

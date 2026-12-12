@@ -22,7 +22,7 @@ export async function loader() {
     console.error("health: database check failed", errorCode);
   }
 
-  return Response.json(errorCode ? { ...health, errorCode } : health, {
+  return Response.json(health, {
     status: health.status === "healthy" ? 200 : 503,
     headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
   });

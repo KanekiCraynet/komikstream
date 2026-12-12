@@ -91,7 +91,7 @@ export function getCover(chapters: unknown): string | undefined {
     const obj = item as Record<string, unknown>;
     for (const key of ["cover", "coverImage", "coverPortrait", "thumbnail", "image", "poster", "coverUrl"]) {
       const value = obj[key];
-      if (typeof value === "string" && value.startsWith("http")) return value;
+      if (typeof value === "string" && value.startsWith("https://")) return value;
     }
   }
   return undefined;

@@ -13,7 +13,7 @@ export function parseImages(raw: unknown): string[] {
       }
       return null;
     })
-    .filter((url): url is string => url !== null && url.length > 0);
+    .filter((url): url is string => url !== null && url.startsWith("https://")).slice(0, 300);
 }
 
 type SourceName = "bacakomik" | "komikindo";

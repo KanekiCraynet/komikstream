@@ -13,6 +13,10 @@ import {
 } from "~/lib/subscription.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 
+export function headers() {
+  return { "Cache-Control": "private, no-store" };
+}
+
 export function meta() {
   return [{ title: "Account — KomikStream" }];
 }

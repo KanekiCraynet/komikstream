@@ -4,12 +4,30 @@ import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { fetchSankaChapter, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
+import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
+
+const sankaLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
+const sankaAllowed = (args: Route.LoaderArgs) =>
+  sankaLimiter.check(`${getClientIp(args.request)}:${args.params.chapterId}`).allowed;
 
 export async function loader(args: Route.LoaderArgs) {
   const chapter = await prisma.komikChapter.findUnique({
     where: { chapterId: args.params.chapterId },
   });
-  if (!chapter) throw new Response("Not found", { status: 404 });
+  if (!chapter) {
+    // Metadata-only chapter (no DB row yet): try Sanka directly before 404.
+    const remote = !sankaAllowed(args) ? null :
+      (await fetchSankaChapter(args.params.chapterId, "komikindo")) ??
+      (await fetchSankaChapter(args.params.chapterId, "bacakomik"));
+    if (!remote?.images.length) throw new Response("Not found", { status: 404 });
+    return {
+      chapterId: args.params.chapterId,
+      images: remote.images,
+      tier: "free" as const,
+      initialPage: null,
+      authenticated: false,
+    };
+  }
 
   let authenticated = false;
   let tier: "free" | "premium" = "free";
@@ -36,7 +54,7 @@ export async function loader(args: Route.LoaderArgs) {
   }
 
   let images = parseImages(chapter.images);
-  if (!images.length) {
+  if (!images.length && sankaAllowed(args)) {
     images =
       (await fetchSankaChapter(chapter.chapterId, "komikindo"))?.images ??
       (await fetchSankaChapter(chapter.chapterId, "bacakomik"))?.images ??

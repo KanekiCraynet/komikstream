@@ -3,6 +3,9 @@ import type { Route } from "./+types/search";
 import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery } from "~/lib/search-query";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
+
+const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 export function meta() {
   return [{ title: "Cari manga — KomikStream" }];
@@ -11,6 +14,7 @@ export function meta() {
 const PAGE_SIZE = 20;
 
 export async function loader({ request }: Route.LoaderArgs) {
+  if (!searchLimiter.check(getClientIp(request)).allowed) throw new Response("Terlalu banyak permintaan", { status: 429 });
   const params = new URL(request.url).searchParams;
   const { query: q, tooShort } = normalizeSearchQuery(params.get("q"));
   // Under 2 chars (or empty): no DB query at all — empty result + a clear

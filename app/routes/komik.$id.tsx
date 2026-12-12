@@ -14,11 +14,11 @@ export async function loader({ params }: Route.LoaderArgs) {
     where: { chapterId: id },
     select: { chapterId: true },
   });
-  if (chapter) throw redirect(`/${chapter.chapterId}`);
+  if (chapter) throw redirect(`/${encodeURIComponent(chapter.chapterId)}`);
 
   const manga = await prisma.komik.findFirst({
     where: { OR: [{ id }, { slug: id }] },
     select: { slug: true },
   });
-  throw redirect(manga ? `/manga/${manga.slug}` : "/manga");
+  throw redirect(manga ? `/manga/${encodeURIComponent(manga.slug)}` : "/manga");
 }
