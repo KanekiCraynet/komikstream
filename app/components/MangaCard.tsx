@@ -1,11 +1,12 @@
 import { Link } from "react-router";
-import { chapterLabelShort, imgProxy } from "~/lib/chapter-label";
+import { chapterLabelShort, formatRating, imgProxy } from "~/lib/chapter-label";
 
 interface MangaCardProps {
   slug: string;
   title: string;
   cover?: string;
   latestChapter?: string;
+  latestChapterLabel?: string;
   type?: string;
   rating?: string;
   chapterCount?: number;
@@ -20,6 +21,7 @@ export default function MangaCard({
   title,
   cover,
   latestChapter,
+  latestChapterLabel,
   type,
   rating,
   chapterCount,
@@ -28,7 +30,8 @@ export default function MangaCard({
   compact = false,
   eager = false,
 }: MangaCardProps) {
-  const chapterLabel = latestChapter ? chapterLabelShort(latestChapter) : undefined;
+  const chapterLabel = latestChapterLabel ?? (latestChapter ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
+  rating = formatRating(rating);
 
   if (compact) {
     return (
@@ -48,7 +51,7 @@ export default function MangaCard({
   }
 
   return (
-    <article className="group flex min-w-0 flex-col rounded-xl border border-border bg-surface p-2.5 transition duration-300 hover:-translate-y-1 hover:border-purple/60">
+    <article className="group flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-2.5 transition duration-300 hover:-translate-y-1 hover:border-purple/60">
       <Link to={`/manga/${slug}`} className="ks-focus block rounded-lg">
         <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-elevated">
           {cover ? (
@@ -81,9 +84,8 @@ export default function MangaCard({
           {title}
         </h3>
       </Link>
-      {chapterLabel && <p className="mt-0.5 truncate text-[13px] text-muted">{chapterLabel}{chapterCount ? ` · ${chapterCount} chapter` : ""}</p>}
-      {(rating || status) && (
-        <p className="mt-1 flex items-center gap-1 text-[13px]">
+      <p className="mt-0.5 min-h-5 truncate text-[13px] text-muted">{chapterLabel ? `${chapterLabel}${chapterCount ? ` · ${chapterCount} chapter` : ""}` : "\u00a0"}</p>
+      <p className="mt-1 flex min-h-5 items-center gap-1 text-[13px]">
           {rating && (<>
             <span className="flex items-center gap-0.5" aria-hidden="true">
               {Array.from({ length: 5 }, (_, i) => (
@@ -93,13 +95,12 @@ export default function MangaCard({
             <span className="font-semibold text-gold">{rating}</span>
           </>)}
           {status && <span className="ml-1 truncate text-faint">{status}</span>}
+          {!rating && !status && <span aria-hidden="true">{"\u00a0"}</span>}
         </p>
-      )}
-      {genres?.length ? (
-        <p className="mt-0.5 line-clamp-1 text-xs text-faint">{genres.slice(0, 3).join(" · ")}</p>
-      ) : null}
+      <p className="mt-0.5 min-h-4 line-clamp-1 text-xs text-faint">{genres?.length ? genres.slice(0, 3).join(" · ") : "\u00a0"}</p>
+      <div className="h-3 shrink-0" aria-hidden="true" />
       <Link to="/bookmark" aria-label={`Bookmark ${title}`}
-        className="ks-focus mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-elevated text-[13px] font-semibold text-white/85 transition hover:border-purple hover:bg-purple hover:text-white">
+        className="ks-focus mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-elevated text-[13px] font-semibold text-white/85 transition hover:border-purple hover:bg-purple hover:text-white">
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z" /></svg>
         Bookmark
       </Link>
@@ -125,11 +126,9 @@ export function getCover(chapters: unknown): string | undefined {
 
 export function getLatestChapter(chapters: unknown): string | undefined {
   if (!Array.isArray(chapters)) return undefined;
-  const chapter = chapters.find(
-    (item): item is { chapterId?: unknown; slug?: unknown; chapter?: unknown } =>
-      typeof item === "object" && item !== null,
-  );
-  const value = chapter?.chapterId ?? chapter?.slug ?? chapter?.chapter;
-  if (typeof value !== "string" || value.length === 0) return undefined;
-  return value;
+  const head = chapters[0] as Record<string, unknown> | undefined;
+  const list = Array.isArray(head?.chapters) ? head.chapters : [];
+  const first = list[0] as Record<string, unknown> | undefined;
+  const value = first?.slug ?? first?.chapterId ?? head?.chapterId ?? head?.latestChapter;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }

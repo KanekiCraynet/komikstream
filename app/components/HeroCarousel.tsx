@@ -90,10 +90,9 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 {active.status && <span>{active.status}</span>}
             </div>
             <p className="mt-3 line-clamp-3 max-w-2xl text-sm leading-6 text-white/65 sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
-              {active.synopsis ??
-                [active.genres?.slice(0, 3).join(", "), active.status, active.chapterCount ? `${active.chapterCount} chapter tersedia` : "Segera hadir di KuroManga"]
-                  .filter(Boolean)
-                  .join(" · ")}
+              {active.synopsis
+                ? (active.synopsis.length > 240 ? `${active.synopsis.slice(0, 240).replace(/\s+\S*$/, "")}…` : active.synopsis)
+                : "Sinopsis belum tersedia untuk judul ini."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               {active.chapterCount ? (
@@ -113,7 +112,6 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           </div>
           <aside className="hidden w-60 shrink-0 self-center rounded-xl border border-border bg-surface/90 p-5 backdrop-blur lg:block" aria-label="Info judul unggulan">
             <dl className="space-y-4 text-sm">
-{active.rating && <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Rating</dt><dd className="mt-1 font-extrabold text-gold">{active.rating}</dd></div>}
               {active.genres?.length ? <div><dt className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/40">Genre</dt><dd className="mt-1.5 flex flex-wrap gap-1.5">{active.genres.slice(0, 4).map((g) => <span key={g} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/75">{g}</span>)}</dd></div> : null}
             </dl>
           </aside>

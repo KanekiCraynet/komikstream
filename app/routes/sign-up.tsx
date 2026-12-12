@@ -3,7 +3,7 @@ import type { Route } from "./+types/sign-up";
 import { clerkEnabled } from "~/lib/auth.server";
 
 export function meta() {
-  return [{ title: "Sign up — KomikStream" }];
+  return [{ title: "Sign up — KuroManga" }];
 }
 
 export async function loader(_args: Route.LoaderArgs) {

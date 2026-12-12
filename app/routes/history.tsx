@@ -11,7 +11,7 @@ export function headers() {
 }
 
 export function meta() {
-  return [{ title: "History — KomikStream" }];
+  return [{ title: "History — KuroManga" }];
 }
 
 export async function loader(args: Route.LoaderArgs) {

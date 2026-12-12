@@ -4,7 +4,7 @@ import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, hasGenre, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, hasGenre, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 
 export function meta() {
@@ -13,7 +13,7 @@ export function meta() {
 
 const PAGE_SIZE = 30;
 const slimItems = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
-  rows.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length,
+  rows.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
     chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) }));
 
 export async function loader(args: Route.LoaderArgs) {
@@ -109,7 +109,8 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               slug={item.slug}
               title={item.title}
               cover={getCover(item.chapters)}
-              latestChapter={getLatestChapter(item.chapters) ?? item.komikChapters[0]?.chapterId}
+              latestChapter={item.latest?.slug ?? item.komikChapters[0]?.chapterId}
+              latestChapterLabel={item.latest?.label}
               type={meta.type}
               rating={meta.rating}
               status={meta.status}

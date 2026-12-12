@@ -1,5 +1,5 @@
 export function meta() {
-  return [{ title: "DMCA — KomikStream" }];
+  return [{ title: "DMCA — KuroManga" }];
 }
 
 export default function DmcaPage() {

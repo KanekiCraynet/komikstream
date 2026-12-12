@@ -1,5 +1,5 @@
 export function meta() {
-  return [{ title: "Terms of Service — KomikStream" }];
+  return [{ title: "Terms of Service — KuroManga" }];
 }
 
 export default function TermsPage() {

@@ -5,12 +5,12 @@ import { normalizeSearchQuery } from "~/lib/search-query";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
-import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
 
 const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 export function meta() {
-  return [{ title: "Cari manga — KomikStream" }];
+  return [{ title: "Cari manga — KuroManga" }];
 }
 
 const PAGE_SIZE = 20;
@@ -44,7 +44,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     take: PAGE_SIZE,
   });
   return { q, total, page, pageCount: totalPages, tooShort: false,
-    results: results.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length,
+    results: results.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
       chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) };
 }
 
@@ -97,7 +97,8 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
               slug={m.slug}
               title={m.title}
               cover={getCover(m.chapters)}
-              latestChapter={getLatestChapter(m.chapters) ?? m.komikChapters[0]?.chapterId}
+              latestChapter={m.latest?.slug ?? m.komikChapters[0]?.chapterId}
+              latestChapterLabel={m.latest?.label}
               type={meta.type}
               rating={meta.rating}
               status={meta.status}

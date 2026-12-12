@@ -1,6 +1,9 @@
+import { chapterLabelShort, formatRating, latestChapter } from "./chapter-label";
+
 export type SankaChapter = {
   title?: string;
   slug: string;
+  number?: number;
   date?: string;
   releaseTime?: string;
 };
@@ -28,7 +31,7 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
   const str = (v: unknown) =>
     typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined;
   m.synopsis ||=  str(m.description) ?? str(m.summary);
-  m.rating ||=  str(m.score);
+  m.rating = formatRating(m.rating ?? str(m.score));
   m.author ||=  str(m.authors);
   m.artist ||=  str(m.artists);
   m.otherTitle ||=  str(m.alternativeTitle);
@@ -115,4 +118,14 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
   const head = { ...(raw[0] as Record<string, unknown>) };
   if (Array.isArray(head.chapters)) head.chapters = head.chapters.slice(0, keepChapters);
   return [head];
+}
+
+/** Latest chapter slug + short label from full metadata, computed before
+ *  slimming. Max number wins; index-from-oldest when slugs carry none. */
+export function latestChapterMeta(chapters: unknown, genres?: unknown) {
+  const list = metadataChapters(chapters, genres);
+  const latest = latestChapter(list);
+  return latest
+    ? { slug: latest.slug, label: chapterLabelShort([latest.title, latest.slug], latest.number), count: list.length }
+    : undefined;
 }

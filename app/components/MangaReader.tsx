@@ -31,6 +31,7 @@ function ReaderPage({ url, index, chapterId, className }: { url: string; index: 
 
 interface Props {
   chapterId: string;
+  chapterLabelText?: string;
   images: string[];
   tier: "free" | "premium";
   initialPage: number | null;
@@ -84,7 +85,7 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
   return [page, goTo] as const;
 }
 
-export default function MangaReader({ chapterId, images, tier, initialPage, authenticated, mangaTitle, detailHref, prevChapter, nextChapter }: Props) {
+export default function MangaReader({ chapterId, chapterLabelText, images, tier, initialPage, authenticated, mangaTitle, detailHref, prevChapter, nextChapter }: Props) {
   // NOTE: the second element is goTo (the persisting navigator), NOT a
   // bare state setter — it is named goTo here on purpose. An earlier
   // review misread the old `setPage` alias as a raw setState and
@@ -179,7 +180,7 @@ export default function MangaReader({ chapterId, images, tier, initialPage, auth
       <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-black/85 px-3 py-2.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
           <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-bold text-white/65 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
-          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabel(chapterId)}</span>
+          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
             {(["vertical", "horizontal", "ltr", "rtl"] satisfies Mode[]).map((value) => (

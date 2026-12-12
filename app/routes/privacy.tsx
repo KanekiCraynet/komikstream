@@ -1,5 +1,5 @@
 export function meta() {
-  return [{ title: "Privacy Policy — KomikStream" }];
+  return [{ title: "Privacy Policy — KuroManga" }];
 }
 
 export default function PrivacyPage() {

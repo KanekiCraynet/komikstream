@@ -11,7 +11,7 @@ export function headers() {
 }
 
 export function meta() {
-  return [{ title: "Bookmark — KomikStream" }];
+  return [{ title: "Bookmark — KuroManga" }];
 }
 
 export async function loader(args: Route.LoaderArgs) {

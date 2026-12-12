@@ -1,24 +1,73 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CUID = /^c[a-z0-9]{20,}$/i;
 
-/** Human chapter label, never a raw UUID/cuid. Parses "…-chapter-261",
- *  "chapter-12.5", "Chapter 7" titles; fallback when no number exists. */
-export function chapterLabel(raw?: string | null, fallback = "Chapter terbaru"): string {
-  if (!raw) return fallback;
-  const s = raw.trim();
-  if (UUID.test(s) || CUID.test(s)) return fallback;
-  const m = s.match(/chapter[-_\s]*(\d+(?:\.\d+)?)/i) ?? s.match(/^ch\.?\s*(\d+(?:\.\d+)?)$/i);
-  if (m) return `Chapter ${m[1]}`;
-  // Bare slug with trailing number, e.g. "one-piece-1098" — only when the
-  // tail is not part of a UUID fragment.
-  const tail = s.match(/-(\d+(?:\.\d+)?)$/);
-  if (tail && !/[0-9a-f]{8}-/i.test(s)) return `Chapter ${tail[1]}`;
-  return fallback;
+/** Chapter number from title/slug, trying every candidate (a bare title
+ *  like "Wind Breaker" must not hide the number in its slug). */
+export function chapterNumber(raw?: string | (string | null | undefined)[] | null): number | null {
+  for (const item of Array.isArray(raw) ? raw : [raw]) {
+    if (!item) continue;
+    const s = item.trim();
+    if (!s || UUID.test(s) || CUID.test(s)) continue;
+    const m = s.match(/chapter[-_\s]*(\d+(?:\.\d+)?)/i)
+      ?? s.match(/\bch\.?\s*(\d+(?:\.\d+)?)\b/i)
+      ?? (!/[0-9a-f]{8}-/i.test(s) ? s.match(/-(\d+(?:\.\d+)?)(?:[-_].*)?$/) : null);
+    if (m) return parseFloat(m[1]);
+  }
+  return null;
 }
 
-export function chapterLabelShort(raw?: string | null, fallback = "Chapter terbaru"): string {
-  const label = chapterLabel(raw, fallback);
-  return label.replace(/^Chapter /, "Ch. ");
+export const formatChapterNumber = (n: number) =>
+  Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+
+/** Human chapter label, never a raw UUID/cuid. Fallback may be a derived
+ *  number (index from oldest) when title/slug carry none. */
+export function chapterLabel(
+  raw?: string | (string | null | undefined)[] | null,
+  fallback: string | number = "Chapter terbaru",
+): string {
+  const n = chapterNumber(raw);
+  if (n !== null) return `Chapter ${formatChapterNumber(n)}`;
+  return typeof fallback === "number" ? `Chapter ${formatChapterNumber(fallback)}` : fallback;
+}
+
+export function chapterLabelShort(
+  raw?: string | (string | null | undefined)[] | null,
+  fallback: string | number = "Chapter terbaru",
+): string {
+  return chapterLabel(raw, fallback).replace(/^Chapter /, "Ch. ");
+}
+
+export type NumberedChapter<T> = T & { number: number };
+
+/** Assign a number to every chapter: parsed when present, else index from
+ *  oldest. Source lists are newest-first; an ascending parsed sequence
+ *  flips the index direction. */
+export function assignChapterNumbers<T extends { slug: string; title?: string }>(
+  list: T[],
+): NumberedChapter<T>[] {
+  const parsed = list.map((c) => chapterNumber([c.title, c.slug]));
+  const known = parsed.filter((n): n is number => n !== null);
+  const ascending = known.length > 1 && known[0] < known[known.length - 1];
+  return list.map((c, i) => ({
+    ...c,
+    number: parsed[i] ?? (ascending ? i + 1 : list.length - i),
+  }));
+}
+
+/** Latest = max chapter number, never the oldest row sync inserted last. */
+export function latestChapter<T extends { slug: string; title?: string }>(
+  list: T[],
+): NumberedChapter<T> | undefined {
+  const numbered = assignChapterNumbers(list);
+  return numbered.reduce<NumberedChapter<T> | undefined>(
+    (best, c) => (!best || c.number > best.number ? c : best), undefined);
+}
+
+/** Rating always one decimal ("9" -> "9.0", "8.75" -> "8.8"). */
+export function formatRating(raw?: string | number | null): string | undefined {
+  if (raw === null || raw === undefined || raw === "" || raw === "-") return undefined;
+  const n = typeof raw === "number" ? raw : parseFloat(String(raw).replace(",", "."));
+  return Number.isFinite(n) ? n.toFixed(1) : undefined;
 }
 
 /** Proxy URL for hotlink-blocked image hosts (reader/cover onError fallback). */

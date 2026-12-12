@@ -1,5 +1,5 @@
 export function meta() {
-  return [{ title: "Contact — KomikStream" }];
+  return [{ title: "Contact — KuroManga" }];
 }
 
 export default function ContactPage() {

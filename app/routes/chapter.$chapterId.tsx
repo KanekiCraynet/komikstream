@@ -6,17 +6,19 @@ import { fetchSankaChapter, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { metadataChapters } from "~/lib/manga-types";
-import { chapterLabel } from "~/lib/chapter-label";
+import { assignChapterNumbers, chapterLabel } from "~/lib/chapter-label";
 
 /** Prev/next in reading order from the metadata chapter list (newest-first,
  *  so the next chapter to read sits one index lower). */
 function neighbours(chapters: unknown, genres: unknown, chapterId: string) {
-  const list = metadataChapters(chapters, genres);
+  const list = assignChapterNumbers(metadataChapters(chapters, genres))
+    .sort((a, b) => b.number - a.number);
   const i = list.findIndex((c) => c.slug === chapterId);
-  if (i < 0) return { prevChapter: null, nextChapter: null };
+  if (i < 0) return { prevChapter: null, nextChapter: null, chapterLabelText: chapterLabel(chapterId) };
   return {
     prevChapter: list[i + 1]?.slug ?? null,
     nextChapter: list[i - 1]?.slug ?? null,
+    chapterLabelText: chapterLabel([list[i].title, list[i].slug], list[i].number),
   };
 }
 
@@ -107,7 +109,7 @@ export async function loader(args: Route.LoaderArgs) {
 }
 
 export function meta({ data }: Route.MetaArgs) {
-  return [{ title: data ? `${data.mangaTitle ?? "Komik"} ${chapterLabel(data.chapterId)} | Komikstream` : "Not found" }];
+  return [{ title: data ? `${data.mangaTitle ?? "Komik"} ${data.chapterLabelText} | KuroManga` : "Not found — KuroManga" }];
 }
 
 export default function ChapterPage({ loaderData }: Route.ComponentProps) {
@@ -120,6 +122,7 @@ export default function ChapterPage({ loaderData }: Route.ComponentProps) {
       authenticated={loaderData.authenticated}
       mangaTitle={loaderData.mangaTitle}
       detailHref={loaderData.detailHref}
+      chapterLabelText={loaderData.chapterLabelText}
       prevChapter={loaderData.prevChapter}
       nextChapter={loaderData.nextChapter}
     />

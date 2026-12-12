@@ -10,9 +10,9 @@ import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
-import { chapterLabel, chapterLabelShort } from "~/lib/chapter-label";
+import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating } from "~/lib/chapter-label";
 
-export const meta: Route.MetaFunction = () => [{ title: "KomikStream — Baca Manga" }];
+export const meta: Route.MetaFunction = () => [{ title: "KuroManga — Baca Manga" }];
 
 const LATEST_PAGE_SIZE = 9;
 const POPULAR_LIMIT = 10;
@@ -140,7 +140,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     komikChapters: { orderBy: { createdAt: "desc" as const }, take: 3, select: { chapterId: true, createdAt: true } },
   };
   const slim = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
-    rows.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) }));
+    rows.map((r) => {
+      const numbered = assignChapterNumbers(metadataChapters(r.chapters, r.genres));
+      const top = [...numbered].sort((a, b) => b.number - a.number).slice(0, 3)
+        .map((c) => ({ slug: c.slug, label: chapterLabelShort([c.title, c.slug], c.number), date: c.date ?? c.releaseTime }));
+      return { ...r, metaChapterCount: numbered.length, topChapters: top, chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) };
+    });
   const [manga, latest, genres, popular] = await Promise.all([
     prisma.komik.findMany({ select: cardSelect, orderBy: { updatedAt: "desc" }, take: 24 }).then(slim),
     prisma.komik.findMany({ select: cardSelect, orderBy: { updatedAt: "desc" },
@@ -198,15 +203,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       {/* ── HERO: EMBLA COVER CAROUSEL (center-active, drag + hover) ── */}
       <HeroCarousel
         slides={hero.map((item) => {
-          const slug = chSlug(item);
+          const slug = item.topChapters[0]?.slug ?? chSlug(item);
           const meta = mergeMetadata(item.chapters, item.genres);
           return {
             id: item.id,
             href: slug ? `/${slug}` : `/manga/${item.slug}`,
             title: item.title,
             cover: getCover(item.chapters),
-            rating: meta.rating ? String(meta.rating) : undefined,
-            chapterLabel: slug ? labelChapter(slug) : undefined,
+            rating: formatRating(meta.rating),
+            chapterLabel: item.topChapters[0]?.label ?? (slug ? labelChapter(slug) : undefined),
             genres: (meta.genres?.map((g) => g.title ?? g.name).filter((g): g is string => Boolean(g)).length
               ? meta.genres!.map((g) => g.title ?? g.name).filter((g): g is string => Boolean(g))
               : extractGenres(item.genres).map((g) => g.name)),
@@ -232,8 +237,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {/* TRENDING CARD RAIL */}
               <TrendingRail>
                 {trending.map((item) => {
-                  const m = parseMangaMetadata(item.genres);
-                  const slug = chSlug(item);
+                  const m = parseMangaMetadata(item.chapters);
+                  const slug = item.topChapters[0]?.slug ?? chSlug(item);
                   return (
                     <div key={item.id} className="w-[144px] flex-shrink-0 md:w-[150px]">
                       <Link
@@ -250,7 +255,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               draggable={false}
                             />
                           ) : (
-                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">KomikStream</span></div>
+                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>
                           )}
                         </div>
                         <div className="mt-2">
@@ -258,7 +263,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             {item.title}
                           </span>
                           {slug && (
-                            <span className="mt-0.5 block truncate text-[13px] text-muted">{labelChapter(slug)}</span>
+                            <span className="mt-0.5 block truncate text-[13px] text-muted">{item.topChapters[0]?.label ?? labelChapter(slug)}</span>
                           )}
                           {m.rating && (
                             <div className="mt-0.5 flex text-xs font-bold text-muted">
@@ -285,7 +290,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {latestFeed.length ? (
                 <div className="grid grid-cols-1 gap-x-6 xl:grid-cols-2">
                   {latestFeed.map((item) => {
-                    const slug = chSlug(item);
+                    const slug = item.topChapters[0]?.slug ?? chSlug(item);
                     return (
                       <article key={item.id} className="flex gap-4 border-b border-border/60 py-4 last:border-b-0">
                         <Link
@@ -311,31 +316,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           <Link to={slug ? `/${slug}` : `/manga/${item.slug}`} className="ks-focus rounded-sm">
                             <h3 className="mb-2.5 line-clamp-2 text-[15px] font-bold leading-5 transition-colors hover:text-purple-soft">{item.title}</h3>
                           </Link>
-                          {item.komikChapters.length > 0 ? (
+                          {item.topChapters.length ? (
                             <div className="flex flex-col sm:pl-2">
-                              {item.komikChapters.slice(0, 3).map((chapter) => (
-                                <Link
-                                  key={chapter.chapterId}
-                                  to={`/${chapter.chapterId}`}
-                                  className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]"
-                                >
-                                  <span className="flex min-w-0 items-center gap-1.5">
-                                    <span className="shrink-0 text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">
-                                      {labelChapter(chapter.chapterId)}
-                                    </span>
-                                  </span>
-                                  <time className="shrink-0 text-[11px] tabular-nums text-white/60" dateTime={new Date(chapter.createdAt).toISOString()}>
-                                    {relativeTime(chapter.createdAt)}
-                                  </time>
-                                </Link>
-                              ))}
-                            </div>
-                          ) : metadataChapters(item.chapters, item.genres).length ? (
-                            <div className="flex flex-col sm:pl-2">
-                              {metadataChapters(item.chapters, item.genres).slice(0, 3).map((chapter) => (
+                              {item.topChapters.map((chapter) => (
                                 <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
-                                  <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapterLabel(chapter.title ?? chapter.slug)}</span>
-                                  {(chapter.date ?? chapter.releaseTime) && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date ?? chapter.releaseTime}</time>}
+                                  <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.label}</span>
+                                  {chapter.date && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date}</time>}
                                 </Link>
                               ))}
                             </div>
@@ -343,7 +329,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <p className="text-xs leading-5 text-white/55">
                               {[extractGenres(item.genres).slice(0, 3).map((g) => g.name).join(", "),
                                 mergeMetadata(item.chapters, item.genres).status,
-                                mergeMetadata(item.chapters, item.genres).rating ? `★ ${mergeMetadata(item.chapters, item.genres).rating}` : undefined,
+                                formatRating(mergeMetadata(item.chapters, item.genres).rating) ? `★ ${formatRating(mergeMetadata(item.chapters, item.genres).rating)}` : undefined,
                                ].filter(Boolean).join(" · ") ||
                                 `Baru ditambahkan · ${new Date(item.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}`}
                             </p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chapterLabel, chapterLabelShort } from "./chapter-label";
+import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, latestChapter } from "./chapter-label";
 
 describe("chapterLabel", () => {
   it("parses slug chapter number", () => {
@@ -12,5 +12,24 @@ describe("chapterLabel", () => {
     expect(chapterLabel("clxyz1234567890abcdefghij")).toBe("Chapter terbaru");
     expect(chapterLabel(undefined)).toBe("Chapter terbaru");
     expect(chapterLabel("some-slug")).toBe("Chapter terbaru");
+  });
+});
+
+describe("chapter numbering", () => {
+  it("slug number beats bare title, leading zeros stripped", () => {
+    expect(chapterLabel(["Wind Breaker", "wind-breaker-chapter-559"])).toBe("Chapter 559");
+    expect(chapterLabel("x-chapter-00")).toBe("Chapter 0");
+  });
+  it("index from oldest when no numbers, latest is max", () => {
+    const list = [{ slug: "a" }, { slug: "b" }, { slug: "c" }];
+    expect(assignChapterNumbers(list).map((c) => c.number)).toEqual([3, 2, 1]);
+    expect(latestChapter(list)?.slug).toBe("a");
+    const mixed = [{ slug: "x-chapter-1" }, { slug: "x-chapter-3865" }];
+    expect(latestChapter(mixed)?.number).toBe(3865);
+  });
+  it("rating one decimal", () => {
+    expect(formatRating("9")).toBe("9.0");
+    expect(formatRating("8.75")).toBe("8.8");
+    expect(formatRating("-")).toBeUndefined();
   });
 });
