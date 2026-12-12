@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.40.2] - 2026-12-12
+
+### Bug Fixes
+- fix(ui): populer tabs, hero info panel, detail empty state, metadata backfill (988ae5f)
+
+
 ## [0.40.1] - 2026-12-12
 
 ### Bug Fixes
