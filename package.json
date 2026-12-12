@@ -15,6 +15,7 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@clerk/localizations": "4.13.10",
     "@clerk/react-router": "3.5.12",
     "@prisma/adapter-pg": "7.8.0",
     "@prisma/client": "7.8.0",

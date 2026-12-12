@@ -107,7 +107,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
   if (!user) {
     return (
       <main className="max-w-xl mx-auto p-4">
-        <h1 className="text-xl font-bold">Account</h1>
+        <h1 className="text-xl font-bold">Akun</h1>
         <p className="text-muted mt-2">Masuk untuk mengelola bookmark, riwayat, dan preferensi.</p>
         <div className="mt-4 flex gap-3">
           <Link to="/sign-in" className="rounded-lg bg-purple px-4 py-2 text-sm font-semibold text-white">Masuk</Link>
@@ -119,11 +119,11 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="max-w-xl mx-auto p-4 space-y-6">
-      <h1 className="text-xl font-bold">Account</h1>
+      <h1 className="text-xl font-bold">Akun</h1>
       <p className="text-sm text-muted">Email: {user.email}</p>
 
       <section>
-        <h2 className="text-lg font-semibold mb-2">Subscription</h2>
+        <h2 className="text-lg font-semibold mb-2">Langganan</h2>
         <p className="text-sm text-muted">
           Tier:{" "}
           <span
@@ -137,8 +137,8 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
         {sub?.subscription?.endsAt && (
           <p className="text-xs text-faint">
             {sub.subscription.status === "grace"
-              ? "Grace period until"
-              : "Expires"}
+              ? "Masa tenggang sampai"
+              : "Berakhir"}
             : {new Date(sub.subscription.endsAt).toLocaleDateString()}
           </p>
         )}
@@ -146,24 +146,24 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
           <Form method="post" className="mt-2">
             <input type="hidden" name="intent" value="cancel-subscription" />
             <button className="text-sm text-red-400 hover:text-red-300">
-              Cancel subscription
+              Batalkan langganan
             </button>
           </Form>
         )}
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold mb-2">Danger zone</h2>
+        <h2 className="text-lg font-semibold mb-2">Zona berbahaya</h2>
         <Form
           method="post"
           onSubmit={(e) => {
-            if (!confirm("Delete account? This removes bookmarks and history."))
+            if (!confirm("Hapus akun? Bookmark dan riwayat akan terhapus."))
               e.preventDefault();
           }}
         >
           <input type="hidden" name="intent" value="delete-account" />
           <button className="rounded border border-red-500 px-3 py-1 text-sm text-red-400 hover:bg-red-500/10">
-            Delete account
+            Hapus akun
           </button>
         </Form>
       </section>

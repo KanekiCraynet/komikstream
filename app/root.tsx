@@ -14,6 +14,7 @@ import { ClerkProvider } from "@clerk/react-router";
 
 import type { Route } from "./+types/root";
 import { clerkEnabled, clerkMiddleware, rootAuthLoader } from "~/lib/auth.server";
+import { clerkLocalization } from "~/lib/clerk-localization";
 import { listGenres } from "~/lib/genres.server";
 import type { GenreItem } from "~/lib/manga-types";
 import "./app.css";
@@ -72,7 +73,11 @@ export default function App({ loaderData }: Route.ComponentProps) {
   // client bundle never imports auth.server.
   if (!clerkProvider || !auth) return <SiteFrame genres={genres}><Outlet /></SiteFrame>;
   return (
-    <ClerkProvider loaderData={auth}>
+    <ClerkProvider
+      loaderData={auth}
+      localization={clerkLocalization}
+      appearance={{ variables: { colorPrimary: "#9333ea" } }}
+    >
       <SiteFrame genres={genres}><Outlet /></SiteFrame>
     </ClerkProvider>
   );
