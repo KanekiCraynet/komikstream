@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.38.7] - 2026-12-12
+
+### Bug Fixes
+- fix: restore covers, cache chapters, reader empty state (2263c72)
+
+### Chores
+- chore: redeploy with clerk webhook secret (fd2e1ce)
+
+
 ## [0.38.6] - 2026-12-12
 
 ### Bug Fixes
