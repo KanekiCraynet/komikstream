@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.1] - 2026-12-12
+
+### Bug Fixes
+- fix(qa): reader horizontal, rating stars, decimal comma, account card (42bcad2)
+
+
 ## [0.46.0] - 2026-12-12
 
 ### Features
