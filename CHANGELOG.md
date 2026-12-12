@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.44.1] - 2026-12-12
+
+### Bug Fixes
+- fix(sync): verified slug aliases, two-source search fallback (0ed1ed4)
+
+
 ## [0.44.0] - 2026-12-12
 
 ### Features
