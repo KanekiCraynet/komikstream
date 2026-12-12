@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.41.3] - 2026-12-12
+
+### Bug Fixes
+- fix: chapter labels never UUID, image no-referrer + proxy fallback (1ac8eae)
+
+### Chores
+- chore: redeploy after migration resolve (0a57a48)
+
+
 ## [0.41.2] - 2026-12-12
 
 ### Bug Fixes
