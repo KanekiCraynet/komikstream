@@ -53,7 +53,10 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
     return (
       <main className="ks-container max-w-3xl py-10">
         <h1 className="ks-h2 mb-5">Bookmark</h1>
-        <p className="text-muted">Belum ada bookmark. Jelajahi katalog dan simpan judul favoritmu.</p>
+        <div className="rounded-2xl border border-border bg-surface px-6 py-14 text-center">
+          <p className="text-muted">Belum ada bookmark. Simpan judul favoritmu dari katalog.</p>
+          <Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link>
+        </div>
       </main>
     );
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "./manga-types";
+import { extractGenres, mergeMetadata, metadataChapters, ratingOf, slimMetadata } from "./manga-types";
 
 describe("extractGenres", () => {
   it("dedupes and sorts {name,slug} objects", () => {
@@ -90,5 +90,15 @@ describe("metadataChapters UUID placeholders", () => {
       { slug: "x-chapter-3" },
     ]}];
     expect(metadataChapters(chapters).map((c) => c.slug)).toEqual(["x-chapter-3"]);
+  });
+});
+
+describe("ratingOf (single source: search/catalog/detail)", () => {
+  it("chapters blob wins over stale genres blob", () => {
+    expect(ratingOf([{ rating: "8.75" }], [{ rating: "6.0" }])).toBe("8,8");
+  });
+  it("falls back to genres blob when chapters has none", () => {
+    expect(ratingOf([{ title: "x" }], [{ rating: 7.5 }])).toBe("7,5");
+    expect(ratingOf([], [])).toBeUndefined();
   });
 });

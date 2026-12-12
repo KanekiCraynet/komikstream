@@ -5,7 +5,7 @@ import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, ratingOf, slimMetadata } from "~/lib/manga-types";
 import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
@@ -29,7 +29,7 @@ export function meta({ data }: Route.MetaArgs) {
 
 const PAGE_SIZE = 30;
 const slimItems = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
-  rows.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
+  rows.map((r) => ({ ...r, rating: ratingOf(r.chapters, r.genres), metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
     chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) }));
 
 export async function loader(args: Route.LoaderArgs) {
@@ -111,7 +111,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               latestChapter={item.latest?.slug ?? item.komikChapters[0]?.chapterId}
               latestChapterLabel={item.latest?.label}
               type={meta.type}
-              rating={meta.rating}
+              rating={item.rating}
               status={meta.status}
               chapterCount={item.metaChapterCount || item._count.komikChapters || undefined}
               genres={extractGenres(item.genres).map((g) => g.name)}
@@ -122,7 +122,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       </div>
       {items.length === 0 && (
         <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
-          {genreLabel ? `Tidak ada manga yang cocok dengan filter ini.` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-6">Lihat semua katalog</Link></div>
+          {genreLabel ? `Tidak ada manga yang cocok dengan filter ini.` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link></div>
       )}
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">

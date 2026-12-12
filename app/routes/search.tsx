@@ -6,7 +6,7 @@ import { normalizeSearchQuery } from "~/lib/search-query";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
-import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, ratingOf, slimMetadata } from "~/lib/manga-types";
 import { seoMeta } from "~/lib/seo";
 import { hasCanonicalChapters } from "~/lib/catalog";
 
@@ -44,7 +44,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const page = parsePage(params.get("page"), totalPages);
   const results = matches.slice(offsetForPage(page, PAGE_SIZE), offsetForPage(page, PAGE_SIZE) + PAGE_SIZE);
   return data({ q, total, page, pageCount: totalPages, tooShort: false,
-    results: results.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
+    results: results.map((r) => ({ ...r, rating: ratingOf(r.chapters, r.genres), metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
       chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) }, { headers: publicCacheHeaders(request) });
 }
 
@@ -69,16 +69,13 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         </button>
       </form>
 
-      {tooShort && (
-        <p className="ks-surface rounded-3xl py-16 text-center text-sm text-white/50">
-          Pencarian minimal 2 karakter.
-        </p>
-      )}
-
-      {!tooShort && q && results.length === 0 && (
-        <p className="ks-surface rounded-3xl py-16 text-center text-sm text-white/50">
-          Tidak ada hasil. Coba kata kunci lain.
-        </p>
+      {(tooShort || !q || results.length === 0) && (
+        <div className="ks-surface rounded-3xl px-6 py-16 text-center">
+          <p className="text-sm text-white/50">
+            {tooShort ? "Pencarian minimal 2 karakter." : q ? `Tidak ada hasil untuk “${q}”. Coba kata kunci lain.` : "Ketik judul manga, manhwa, atau manhua untuk mulai mencari."}
+          </p>
+          <Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link>
+        </div>
       )}
 
       {!tooShort && q && total > 0 && (
@@ -100,7 +97,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
               latestChapter={m.latest?.slug ?? m.komikChapters[0]?.chapterId}
               latestChapterLabel={m.latest?.label}
               type={meta.type}
-              rating={meta.rating}
+              rating={m.rating}
               status={meta.status}
               chapterCount={m.metaChapterCount || m._count.komikChapters || undefined}
               genres={extractGenres(m.genres).map((g) => g.name)}

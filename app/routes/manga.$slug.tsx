@@ -4,8 +4,8 @@ import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
-import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
-import { assignChapterNumbers, chapterLabel, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
+import { extractGenres, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";
+import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import { relativeChapterTime } from "~/lib/catalog";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
@@ -84,7 +84,7 @@ export function meta({ data }: Route.MetaArgs) {
   const { manga, totalChapters } = data;
   const metadata = mergeMetadata(manga.chapters, manga.genres);
   const cover = getCover(manga.chapters);
-  const rating = Number(String(metadata.rating ?? "").replace(",", "."));
+  const rating = Number(String(ratingOf(manga.chapters, manga.genres) ?? "").replace(",", "."));
   return seoMeta({
     title: `${manga.title} — Baca ${totalChapters} Chapter | KuroManga`,
     description:
@@ -150,7 +150,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
               {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">KuroManga</span></div>}
             </div>
             <dl className="mt-3 space-y-2 text-[13px]">
-              {metadata.rating && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {formatRating(metadata.rating)}</dd></div>}
+              {ratingOf(manga.chapters, manga.genres) && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {ratingOf(manga.chapters, manga.genres)}</dd></div>}
               {chapterTotal > 0 && <div className="flex justify-between gap-2"><dt className="text-faint">Chapter</dt><dd className="font-semibold text-white/90">{chapterTotal}</dd></div>}
               {metadata.status && <div className="flex justify-between gap-2"><dt className="text-faint">Status</dt><dd className="font-semibold text-white/90">{metadata.status}</dd></div>}
               {metadata.type && <div className="flex justify-between gap-2"><dt className="text-faint">Tipe</dt><dd className="font-semibold text-white/90">{metadata.type}</dd></div>}
@@ -219,7 +219,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                 </Link>
               </li> ); })}
           </ol>
-        ) : <p className="rounded-xl border border-border bg-ink/30 px-6 py-6 text-center text-sm text-white/50">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p>}
+        ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-white/50">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
           <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination chapter">
             <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}>← Sebelumnya</Link>

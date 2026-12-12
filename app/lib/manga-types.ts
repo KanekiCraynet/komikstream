@@ -130,6 +130,13 @@ export function mergeMetadata(chapters: unknown, genres?: unknown): MangaMetadat
     );
   return { ...clean(parseMangaMetadata(genres)), ...clean(parseMangaMetadata(chapters)) };
 }
+/** THE rating for a title — single source for search, catalog, home and
+ *  detail. Chapters blob wins over genres blob; never read rating from
+ *  one blob alone (trending did, and disagreed with detail). */
+export function ratingOf(chapters: unknown, genres?: unknown): string | undefined {
+  return mergeMetadata(chapters, genres).rating;
+}
+
 /** Chapter list from metadata JSON (fallback when KomikChapter rows absent). */
 export function metadataChapters(chapters: unknown, genres?: unknown): SankaChapter[] {
   const list = mergeMetadata(chapters, genres).chapters;

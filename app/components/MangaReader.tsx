@@ -100,7 +100,7 @@ interface Props {
   nextChapter?: string | null;
 }
 
-function useStoredPage(chapterId: string, totalImages: number, initialPage: number | null, authenticated: boolean) {
+function useStoredPage(chapterId: string, totalImages: number, initialPage: number | null, authenticated: boolean, meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null }) {
   const [page, setPage] = useState(0);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Last page not yet synced to /api/history (authenticated path only;
@@ -108,8 +108,13 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
   const pendingSync = useRef<{ chapterId: string; page: number } | null>(null);
 
   useEffect(() => {
-    setPage(clampPage(initialPage ?? getChapterPage(chapterId), totalImages));
-  }, [chapterId, initialPage, totalImages]);
+    const start = clampPage(initialPage ?? getChapterPage(chapterId), totalImages);
+    setPage(start);
+    // Record the visit itself: guests who open a chapter and never turn
+    // a page still get a /history entry (goTo only fires on page change).
+    if (!authenticated && totalImages > 0) setChapterPage(chapterId, start, meta);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapterId, initialPage, totalImages, authenticated]);
 
   // Best-effort immediate flush; failures are swallowed so a late
   // unmount/navigation never turns into an unhandled rejection.
@@ -122,14 +127,14 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
 
   const goTo = useCallback((value: number) => {
     const next = clampPage(value, totalImages);
-    if (!authenticated) setChapterPage(chapterId, next);
+    if (!authenticated) setChapterPage(chapterId, next, meta);
     setPage(next);
     if (authenticated) {
       pendingSync.current = { chapterId, page: next };
       if (syncTimer.current) clearTimeout(syncTimer.current);
       syncTimer.current = setTimeout(flushPendingSync, 500);
     }
-  }, [authenticated, chapterId, flushPendingSync, totalImages]);
+  }, [authenticated, chapterId, flushPendingSync, totalImages, meta]);
 
   // Unmount: flush a still-pending debounced sync instead of dropping
   // it (previously the timer was just cleared and the progress lost).
@@ -152,7 +157,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // invariant stays obvious, and the observer now also skips redundant
   // goTo calls for the already-current page (each call used to reset
   // the 500ms sync debounce, starving the history sync while scrolling).
-  const [page, goTo] = useStoredPage(chapterId, images.length, initialPage, authenticated);
+  const [page, goTo] = useStoredPage(chapterId, images.length, initialPage, authenticated, { title: mangaTitle, chapterLabel: chapterLabelText ?? chapterLabel(chapterId), detailHref });
   const [mode, setModeState] = useState<Mode>("vertical");
   // Restore the reader's preferred mode after hydration (SSR/first
   // paint stays vertical), and persist every explicit switch.

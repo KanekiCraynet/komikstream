@@ -31,11 +31,14 @@ export default function MangaCard({
   compact = false,
   eager = false,
 }: MangaCardProps) {
-  const chapterLabel = latestChapterLabel?.replace(/^Chapter\s+/i, "Ch. ") ?? (isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter, chapterCount ?? "Chapter terbaru") : undefined);
-  const latestNum = chapterLabel?.match(/Ch\.\s*([\d.,]+)/)?.[1]?.replace(",", ".");
-  // Count shown only when it agrees with the latest number (559 rows vs
-  // Ch. 556 read as a bug); otherwise latest label alone is the truth.
-  const showCount = !!chapterCount && latestNum !== undefined && Number(latestNum) === chapterCount;
+  // Uniform everywhere: "Ch. N" only. The old "Ch. 112 · 112 chapter"
+  // suffix appeared on some cards and not others (count==latest only),
+  // which read as inconsistent data. chapterCount stays a prop for
+  // callers but is no longer rendered on cards.
+  void chapterCount;
+  const chapterLabel = latestChapterLabel
+    ? chapterLabelShort(latestChapterLabel)
+    : isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter) : undefined;
   rating = formatRating(rating);
   const [coverLoaded, setCoverLoaded] = useState(false);
 
@@ -92,7 +95,7 @@ export default function MangaCard({
           {title}
         </h3>
       </Link>
-      <p className="mt-0.5 h-5 truncate text-[13px] leading-5 text-muted">{chapterLabel ? `${chapterLabel}${showCount ? ` · ${chapterCount} chapter` : ""}` : "\u00a0"}</p>
+      <p className="mt-0.5 h-5 truncate text-[13px] leading-5 text-muted">{chapterLabel ?? "\u00a0"}</p>
       <p className="mt-1 flex h-5 items-center gap-1 truncate text-[13px] leading-5">
           {status ? <span className="truncate text-faint">{status}</span> : <span aria-hidden="true">{"\u00a0"}</span>}
         </p>

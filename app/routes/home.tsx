@@ -8,7 +8,7 @@ import TrendingRail from "~/components/TrendingRail";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
 import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
@@ -255,7 +255,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {/* TRENDING CARD RAIL */}
               <TrendingRail>
                 {trending.map((item) => {
-                  const m = parseMangaMetadata(item.chapters);
+                  const m = mergeMetadata(item.chapters, item.genres);
                   const slug = item.topChapters[0]?.slug ?? chSlug(item);
                   return (
                     <div key={item.id} className="w-[144px] flex-shrink-0 lg:w-[calc(20%_-_0.6rem_-_1px)]">
@@ -354,7 +354,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   })}
                 </div>
               ) : (
-                <div className="ks-surface rounded-2xl py-16 text-center text-sm text-white/50">Belum ada data.</div>
+                <div className="ks-surface rounded-2xl px-6 py-16 text-center"><p className="text-sm text-white/50">Belum ada update terbaru.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>
               )}
 
               {latestPageCount > 1 && (
@@ -442,7 +442,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 })}
               </ol>
             ) : (
-              <p className="py-4 text-center text-xs text-white/40">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p>
+              <div className="py-6 text-center"><p className="text-xs text-white/40">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-4">Jelajahi katalog</Link></div>
             )}
 
             </section>

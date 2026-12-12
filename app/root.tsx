@@ -230,15 +230,17 @@ function SearchOverlay() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [searched, setSearched] = useState(false);
   const location = useLocation();
   useEffect(() => { setOpen(false); }, [location.pathname, location.search]);
   useEffect(() => {
-    if (!open || query.trim().length < 2) { setSuggestions([]); return; }
+    if (!open || query.trim().length < 2) { setSuggestions([]); setSearched(false); return; }
+    setSearched(false);
     const t = setTimeout(() => {
       fetch(`/api/search-suggest?q=${encodeURIComponent(query.trim())}`)
         .then((r) => (r.ok ? r.json() : []))
-        .then((rows) => setSuggestions(Array.isArray(rows) ? rows : []))
-        .catch(() => setSuggestions([]));
+        .then((rows) => { setSuggestions(Array.isArray(rows) ? rows : []); setSearched(true); })
+        .catch(() => { setSuggestions([]); setSearched(true); });
     }, 200);
     return () => clearTimeout(t);
   }, [open, query]);
@@ -297,6 +299,13 @@ function SearchOverlay() {
               <span aria-hidden="true">×</span>
             </button>
           </form>
+          {searched && suggestions.length === 0 && (
+            <div className="px-4 py-8 text-center">
+              <p className="text-sm text-white/55">Tidak ada hasil untuk “{query.trim()}”.</p>
+              <p className="mt-1 text-xs text-white/35">Coba kata kunci lain, atau jelajahi katalog.</p>
+              <Link to="/manga" onClick={() => setOpen(false)} className="ks-focus ks-btn-primary mt-4">Jelajahi katalog</Link>
+            </div>
+          )}
           {suggestions.length > 0 && (
             <ul className="mt-2 divide-y divide-white/[0.06]" aria-label="Saran pencarian">
               {suggestions.map((s) => (
@@ -340,10 +349,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     stack = error.stack;
   }
 
+  const is404 = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <main className="ks-container flex min-h-[60vh] flex-col items-center justify-center py-24 text-center">
+    <SiteFrame genres={[]}>
+    <main className="ks-container mx-auto flex min-h-[60vh] w-full flex-col items-center justify-center py-24 text-center">
+      <title>{is404 ? "404 — Halaman tidak ditemukan | KuroManga" : "Terjadi kesalahan | KuroManga"}</title>
       <p className="ks-eyebrow">KuroManga</p>
-      <h1 className="mt-3 text-6xl font-extrabold tracking-tight">{message}</h1>
+      <h1 className="mt-3 text-center text-6xl font-extrabold tracking-tight">{message}</h1>
       <p className="mt-3 max-w-md text-sm leading-6 text-white/50">{details}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/" className="ks-focus ks-btn-primary">Kembali ke beranda</Link>
@@ -351,10 +363,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         <Link to="/search" className="ks-focus ks-btn-ghost">Cari manga</Link>
       </div>
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
+        <pre className="w-full p-4 overflow-x-auto text-left">
           <code>{stack}</code>
         </pre>
       )}
     </main>
+    </SiteFrame>
   );
 }
