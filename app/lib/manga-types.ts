@@ -61,6 +61,7 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
   m.otherTitle = latinAltTitle(str(m.otherTitle) ?? str(m.alternativeTitle));
   m.release ||=  str(m.releaseYear);
   m.reader ||=  str(m.viewCount);
+  if (typeof m.series === "string") m.series = m.series.replace(/^series\s*:\s*/i, "").trim() || undefined;
   for (const k of ["synopsis", "rating", "author", "artist", "status", "type"] as const)
     if (typeof m[k] === "string" && (!(m[k] as string).trim() || (m[k] as string).trim() === "-")) delete m[k];
   return m;
@@ -132,7 +133,10 @@ export function mergeMetadata(chapters: unknown, genres?: unknown): MangaMetadat
 /** Chapter list from metadata JSON (fallback when KomikChapter rows absent). */
 export function metadataChapters(chapters: unknown, genres?: unknown): SankaChapter[] {
   const list = mergeMetadata(chapters, genres).chapters;
-  return Array.isArray(list) ? list.filter((c) => c && isCanonicalChapterId(c.slug)) : [];
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  return list.filter((c) => c && isCanonicalChapterId(c.slug)
+    && !seen.has(c.slug) && (seen.add(c.slug), true));
 }
 
 /** Trim metadata JSON before it is serialized to the client. The raw

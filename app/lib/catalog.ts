@@ -1,5 +1,5 @@
 import { isCanonicalChapterId } from "./chapter-label";
-import { hasGenre, mergeMetadata, metadataChapters } from "./manga-types";
+import { extractGenres, hasGenre, mergeMetadata, metadataChapters, type GenreItem } from "./manga-types";
 
 export type CatalogSort = "latest" | "rating" | "az" | "chapters";
 export const CATALOG_SORTS: { key: CatalogSort; label: string }[] = [
@@ -68,6 +68,19 @@ export function canonicalChapterCount(row: CatalogRow): number {
 }
 export const hasCanonicalChapters = (row: CatalogRow) => canonicalChapterCount(row) > 0;
 
+/** Genres that actually yield results (empty series do not count). */
+export function genresWithResults(rows: CatalogRow[]): GenreItem[] {
+  const seen = new Map<string, string>();
+  for (const row of rows) {
+    if (!hasCanonicalChapters(row)) continue;
+    for (const g of [...extractGenres(row.genres),
+      ...extractGenres(mergeMetadata(row.chapters, row.genres).genres)])
+      if (!seen.has(g.slug)) seen.set(g.slug, g.name);
+  }
+  return [...seen.entries()].map(([slug, name]) => ({ name, slug }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFilters): T[] {
   const q = f.q.toLowerCase();
   const kept = rows.filter((row) => {
@@ -97,7 +110,7 @@ const ID_MONTHS: Record<string, number> = {
   jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6,
   agu: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11,
 };
-export function parseChapterDate(raw?: string): Date | null {
+export function parseChapterDate(raw?: string, now = Date.now()): Date | null {
   if (!raw) return null;
   const s = raw.trim();
   const rel = s.match(/(\d+)\s*(menit|mnt|jam|hari|minggu|bulan|tahun|minutes?|hours?|days?|weeks?|months?|years?|h|d)\b/i);
@@ -109,7 +122,7 @@ export function parseChapterDate(raw?: string): Date | null {
       : /minggu|week/.test(unit) ? 604_800_000
       : /bulan|month/.test(unit) ? 2_592_000_000
       : 31_536_000_000;
-    return new Date(Date.now() - parseInt(rel[1], 10) * mult);
+    return new Date(now - parseInt(rel[1], 10) * mult);
   }
   const id = s.match(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/);
   if (id && ID_MONTHS[id[2].slice(0, 3).toLowerCase()] !== undefined)
@@ -119,7 +132,15 @@ export function parseChapterDate(raw?: string): Date | null {
 }
 
 export function relativeChapterTime(raw?: string, now = Date.now()): { label?: string; isNew: boolean } {
-  const d = parseChapterDate(raw);
+  const d = parseChapterDate(raw, now);
+  // Relative-only source dates ("11 bulan yang lalu") have no true
+  // calendar date; normalize wording instead of inventing one.
+  if (d && raw && /lalu|ago/i.test(raw) && now - d.getTime() >= 30 * 86_400_000) {
+    const days = Math.floor((now - d.getTime()) / 86_400_000);
+    const label = days < 365 ? `${Math.max(1, Math.round(days / 30))} bulan lalu`
+      : `${Math.max(1, Math.round(days / 365))} tahun lalu`;
+    return { label, isNew: false };
+  }
   if (!d) return { label: raw?.trim() || undefined, isNew: false };
   const diff = now - d.getTime();
   const isNew = diff >= 0 && diff < 86_400_000;

@@ -13,7 +13,7 @@ import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination"
 import { rankKomikIds, windowStart } from "~/lib/popular";
 import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
-import { hasCanonicalChapters, relativeChapterTime } from "~/lib/catalog";
+import { hasCanonicalChapters, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
 
 export const meta: Route.MetaFunction = () =>
   seoMeta({
@@ -151,7 +151,10 @@ export async function loader({ request }: Route.LoaderArgs) {
       const top = [...numbered].sort((a, b) => b.number - a.number).slice(0, 3)
         .map((c) => { const t = relativeChapterTime(c.date ?? c.releaseTime);
           return { slug: c.slug, label: chapterLabelShort([c.title, c.slug], c.number), date: t.label, isNew: t.isNew }; });
-      return { ...r, metaChapterCount: numbered.length, topChapters: top, chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) };
+      const latestAt = Math.max(0, ...numbered.map((c) =>
+        parseChapterDate(c.date ?? c.releaseTime)?.getTime() ?? 0));
+      return { ...r, metaChapterCount: numbered.length, topChapters: top, latestAt,
+        chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) };
     });
   const [all, genres, popular] = await Promise.all([
     prisma.komik.findMany({ select: { ...cardSelect, _count: { select: { komikChapters: true } } },
@@ -163,7 +166,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   const latestPageCount = pageCount(total, LATEST_PAGE_SIZE);
   const latestPage = Math.min(requestedPage, Math.max(latestPageCount, 1));
   const manga = all.slice(0, 24);
-  const latest = all.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
+  // Update terbaru sorts by the newest chapter's actual date, not the
+  // row's sync time; undated series fall back to updatedAt.
+  const byChapterDate = [...all].sort((a, b) =>
+    (b.latestAt || new Date(b.updatedAt).getTime()) -
+    (a.latestAt || new Date(a.updatedAt).getTime()));
+  const latest = byChapterDate.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
     offsetForPage(latestPage, LATEST_PAGE_SIZE) + LATEST_PAGE_SIZE);
   return data({ manga, latest, latestPage, latestPageCount, total, genres, popular }, { headers: publicCacheHeaders(request) });
 }

@@ -7,7 +7,7 @@ import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
-import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 
 export function meta({ data }: Route.MetaArgs) {
@@ -133,9 +133,11 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           >
             ← Sebelumnya
           </Link>
-          <span className="text-sm text-white/50" aria-current="page">
-            Halaman {page} dari {totalPages}
-          </span>
+          {pageWindow(page, totalPages).map((n, i) => n === "…"
+            ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
+            : <Link key={n} to={pageHref(searchParams, "page", n)} aria-label={`Halaman ${n}`}
+                aria-current={page === n ? "page" : undefined}
+                className={`ks-focus ks-page-btn px-0 ${page === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
           <Link
             to={pageHref(searchParams, "page", page + 1)}
             aria-disabled={page >= totalPages}

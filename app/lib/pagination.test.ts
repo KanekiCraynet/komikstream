@@ -3,6 +3,7 @@ import {
   offsetForPage,
   pageCount,
   pageHref,
+  pageWindow,
   parsePage,
 } from "./pagination";
 
@@ -76,5 +77,13 @@ describe("pageHref", () => {
     expect(pageHref(new URLSearchParams(), "latestPage", 2)).toBe(
       "?latestPage=2",
     );
+  });
+});
+
+describe("pageWindow", () => {
+  it("ellipsis gaps", () => {
+    expect(pageWindow(1, 3)).toEqual([1, 2, 3]);
+    expect(pageWindow(5, 20)).toEqual([1, "…", 4, 5, 6, "…", 20]);
+    expect(pageWindow(20, 20)).toEqual([1, "…", 19, 20]);
   });
 });

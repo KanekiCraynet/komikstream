@@ -30,8 +30,8 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
 
   return (
     <div className="group/rail relative">
-      <div className="ks-rail overflow-hidden px-1 py-1" ref={emblaRef}>
-        <div className="ks-rail__container flex gap-3 pr-6">{children}</div>
+      <div className="ks-rail overflow-hidden py-1" ref={emblaRef}>
+        <div className="ks-rail__container flex gap-3">{children}</div>
       </div>
 
       {(

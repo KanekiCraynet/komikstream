@@ -28,6 +28,14 @@ export function offsetForPage(page: number, pageSize: number): number {
   return (Math.max(1, Math.floor(page)) - 1) * pageSize;
 }
 
+/** Page numbers with ellipsis gaps: [1, "…", 4, 5, 6, "…", 20]. */
+export function pageWindow(page: number, total: number): (number | "…")[] {
+  if (total < 1) return [];
+  const nums = [...new Set([1, page - 1, page, page + 1, total]
+    .filter((n) => n >= 1 && n <= total))].sort((a, b) => a - b);
+  return nums.flatMap((n, i) => (i > 0 && n - nums[i - 1] > 1 ? ["…" as const, n] : [n]));
+}
+
 /**
  * Build a `?key=page` href that keeps the other current query params
  * (e.g. `?genre=` on /manga, `?q=` on /search). `params` comes from

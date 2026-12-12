@@ -1,5 +1,6 @@
 import { prisma } from "~/lib/db.server";
-import { extractGenres, type GenreItem } from "~/lib/manga-types";
+import type { GenreItem } from "~/lib/manga-types";
+import { genresWithResults } from "~/lib/catalog";
 
 // 5-minute in-process cache + single-flight; genre list changes only on seed.
 const TTL_MS = 5 * 60 * 1000;
@@ -10,16 +11,13 @@ export async function listGenres(): Promise<GenreItem[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.items;
   inflight ??= (async () => {
     try {
-      // Only the genre subfields, not the full chapters JSON (chapter lists).
-      const rows = await prisma.$queryRaw<{ genres: unknown; metaGenres: unknown }[]>`
-        SELECT "genres", "chapters" -> 0 -> 'genres' AS "metaGenres" FROM "Komik"`;
-      const merged = new Map<string, string>();
-      for (const row of rows) {
-        for (const g of extractGenres(row.genres)) if (!merged.has(g.name)) merged.set(g.name, g.slug);
-        for (const g of extractGenres(row.metaGenres)) if (!merged.has(g.name)) merged.set(g.name, g.slug);
-      }
-      const items = [...merged.entries()].map(([name, slug]) => ({ name, slug }))
-        .sort((a, b) => a.name.localeCompare(b.name));
+      const rows = await prisma.komik.findMany({
+        select: { title: true, genres: true, chapters: true, updatedAt: true,
+          komikChapters: { take: 1, select: { chapterId: true } },
+          _count: { select: { komikChapters: true } } },
+      });
+      // Only genres with at least one readable (canonical-chapter) series.
+      const items = genresWithResults(rows);
       cache = { at: Date.now(), items };
       return items;
     } catch (error) {

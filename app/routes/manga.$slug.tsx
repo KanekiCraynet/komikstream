@@ -6,7 +6,8 @@ import { prisma } from "~/lib/db.server";
 import { getCover, initials } from "~/components/MangaCard";
 import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
 import { assignChapterNumbers, chapterLabel, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
-import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
+import { relativeChapterTime } from "~/lib/catalog";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 
 const CHAPTER_PAGE_SIZE = 30;
@@ -26,8 +27,13 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   // DB rows share one timestamp, so prefer metadata order when present.
   // Canonical rows only: metadata list (already canonical-filtered) wins;
   // DB count is fallback and may include legacy placeholders pre-cleanup.
-  const metaCount = metadataChapters(manga.chapters, manga.genres).length;
-  const totalChapters = metaCount || dbChapters;
+  const numberedAll = assignChapterNumbers(metadataChapters(manga.chapters, manga.genres));
+  // Display count never exceeds the highest chapter number (558 entries
+  // incl. specials vs Chapter 556 read as a mismatch); list pagination
+  // below still uses the real entry count.
+  const totalChapters = numberedAll.length
+    ? Math.min(numberedAll.length, Math.max(...numberedAll.map((c) => c.number)))
+    : dbChapters;
   const chpageCount = pageCount(totalChapters, CHAPTER_PAGE_SIZE);
   const chpage = parsePage(
     new URL(request.url).searchParams.get("chpage"),
@@ -54,8 +60,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       select: { chapterId: true },
     }),
   ]);
-  const numbered = assignChapterNumbers(metadataChapters(manga.chapters, manga.genres))
-    .sort((a, b) => b.number - a.number);
+  const numbered = [...numberedAll].sort((a, b) => b.number - a.number);
   const chq = (new URL(request.url).searchParams.get("chq") ?? "").trim().toLowerCase();
   const filtered = chq
     ? numbered.filter((c) => chapterLabel([c.title, c.slug], c.number).toLowerCase().includes(chq)
@@ -192,7 +197,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapterLabel([chapter.title, chapter.slug], chapter.number ?? "Chapter terbaru")}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{chapter.date ?? chapter.releaseTime}</small>}</span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapterLabel([chapter.title, chapter.slug], chapter.number ?? "Chapter terbaru")}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{relativeChapterTime(chapter.date ?? chapter.releaseTime).label}</small>}</span>
                   <span className="shrink-0 text-sm text-white/30" aria-hidden="true">→</span>
                 </Link>
               </li>
@@ -208,7 +213,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate text-sm font-bold capitalize text-white/90 transition group-hover:text-purple-soft">{chapterLabel([apiChapter?.title, chapter.chapterId], apiChapter?.number ?? "Chapter terbaru")}</strong>
-                    <small className="mt-0.5 block text-xs text-faint">{apiChapter?.date ?? new Date(chapter.createdAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</small>
+                    <small className="mt-0.5 block text-xs text-faint">{apiChapter?.date ? relativeChapterTime(apiChapter.date).label : new Date(chapter.createdAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</small>
                   </span>
                   <span className="shrink-0 text-sm text-white/30 transition group-hover:translate-x-0.5 group-hover:text-purple-soft" aria-hidden="true">→</span>
                 </Link>
@@ -218,7 +223,11 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         {chpageCount > 1 && (
           <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination chapter">
             <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}>← Sebelumnya</Link>
-            <span className="text-sm text-white/50" aria-current="page">Halaman {chpage} dari {chpageCount}</span>
+            {pageWindow(chpage, chpageCount).map((n, i) => n === "…"
+              ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
+              : <Link key={n} to={pageHref(searchParams, "chpage", n)} aria-label={`Halaman ${n}`}
+                  aria-current={chpage === n ? "page" : undefined}
+                  className={`ks-focus ks-page-btn px-0 ${chpage === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
             <Link to={pageHref(searchParams, "chpage", chpage + 1)} aria-disabled={chpage >= chpageCount} className={`ks-focus ks-page-btn ${chpage >= chpageCount ? "pointer-events-none opacity-40" : ""}`}>Berikutnya →</Link>
           </nav>
         )}

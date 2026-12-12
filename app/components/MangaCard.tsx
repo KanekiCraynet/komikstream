@@ -65,9 +65,10 @@ export default function MangaCard({
               src={cover}
               alt={`${title} cover`}
               width={300} height={400}
+              ref={(img) => { if (img?.complete && img.naturalWidth > 0) setCoverLoaded(true); }}
               onLoad={() => setCoverLoaded(true)}
               className={`h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04] ${coverLoaded ? "opacity-100" : "opacity-0"}`}
-              loading={eager ? "eager" : "lazy"} onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} fetchPriority={eager ? "high" : undefined}
+              loading={eager ? "eager" : "lazy"} decoding="async" onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);} else setCoverLoaded(true);}} fetchPriority={eager ? "high" : undefined}
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-3" aria-hidden="true">

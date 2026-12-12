@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canonicalChapterCount, filterSortCatalog, normalizeStatus,
+  canonicalChapterCount, filterSortCatalog, genresWithResults, normalizeStatus,
   parseCatalogFilters, relativeChapterTime,
 } from "./catalog";
 
@@ -49,5 +49,16 @@ describe("catalog", () => {
     expect(relativeChapterTime("10 Des 2026", now).label).toContain("hari lalu");
     expect(relativeChapterTime("kemarin-ish", now))
       .toEqual({ label: "kemarin-ish", isNew: false });
+    // >30d absolute date shows the date; relative-only stays normalized.
+    expect(relativeChapterTime("2026-10-01T00:00:00Z", now).label).toMatch(/2026/);
+    expect(relativeChapterTime("11 bulan yang lalu", now).label).toBe("11 bulan lalu");
+    expect(relativeChapterTime("1 tahun yang lalu", now).label).toBe("1 tahun lalu");
   });
-});
+  it("genres with zero readable results are hidden", () => {
+    const rows = [
+      row("Full", { chapters: [ch(1)], genres: [{ name: "Action" }] }),
+      row("Empty", { chapters: [], genres: [{ name: "Ghost" }] }),
+    ];
+    expect(genresWithResults(rows).map((g) => g.name)).toEqual(["Action"]);
+  });
+  });
