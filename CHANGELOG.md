@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.43.0] - 2026-12-12
+
+### Features
+- feat(ui): Asura-reference design adaptation (08f6394)
+
+### Chores
+- chore: redeploy with CRON_SECRET (964ac60)
+
+
 ## [0.42.0] - 2026-12-12
 
 ### Features
