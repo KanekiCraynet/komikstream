@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { genreHref } from "~/lib/catalog";
 
 /** Compact genre pill row: shows `limit` pills (~2 rows) with a
  *  show-more toggle instead of an unbalanced wall of pills. */
@@ -11,6 +12,7 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
   fill?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [searchParams] = useSearchParams();
   // Always keep the active genre visible even when collapsed.
   const visible = expanded ? genres
     : [...genres.slice(0, limit), ...genres.slice(limit).filter((g) => g.slug === activeSlug)];
@@ -22,10 +24,10 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
   return (
     <nav className="flex flex-wrap gap-1.5" aria-label="Filter genre">
       {includeAll && (
-        <Link to="/manga" aria-current={!activeSlug ? "page" : undefined} className={pill(!activeSlug)}>Semua</Link>
+        <Link to={genreHref(searchParams, null)} aria-current={!activeSlug ? "page" : undefined} className={pill(!activeSlug)}>Semua</Link>
       )}
       {visible.map((genre) => (
-        <Link key={genre.slug} to={`/manga?genre=${genre.slug}`}
+        <Link key={genre.slug} to={genreHref(searchParams, genre.slug)}
           aria-current={activeSlug === genre.slug ? "page" : undefined}
           className={pill(activeSlug === genre.slug)}>{genre.name}</Link>
       ))}

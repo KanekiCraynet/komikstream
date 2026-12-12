@@ -35,6 +35,19 @@ export function parseCatalogFilters(params: URLSearchParams): CatalogFilters {
   };
 }
 
+/** Genre chip href: switch genre but keep active q/sort/status/type
+ *  filters; page resets since the result set changes. */
+export function genreHref(params: URLSearchParams, slug: string | null): string {
+  const next = new URLSearchParams();
+  for (const key of ["q", "sort", "status", "type"]) {
+    const v = params.get(key);
+    if (v) next.set(key, v);
+  }
+  if (slug) next.set("genre", slug);
+  const qs = next.toString();
+  return qs ? `/manga?${qs}` : "/manga";
+}
+
 /** Normalize scraper status spellings (ID + EN) to ongoing/completed. */
 export function normalizeStatus(raw?: string): string {
   const s = (raw ?? "").trim().toLowerCase();

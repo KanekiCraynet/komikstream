@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canonicalChapterCount, filterSortCatalog, genresWithResults, normalizeStatus,
+  canonicalChapterCount, filterSortCatalog, genreHref, genresWithResults, normalizeStatus,
   parseCatalogFilters, relativeChapterTime,
 } from "./catalog";
 
@@ -61,4 +61,11 @@ describe("catalog", () => {
     ];
     expect(genresWithResults(rows).map((g) => g.name)).toEqual(["Action"]);
   });
+    it("genre chip preserves filters, resets page", () => {
+    const params = new URLSearchParams("genre=action&sort=rating&status=ongoing&type=manhwa&q=knight&page=3");
+    expect(genreHref(params, "romance")).toBe("/manga?q=knight&sort=rating&status=ongoing&type=manhwa&genre=romance");
+    expect(genreHref(params, null)).toBe("/manga?q=knight&sort=rating&status=ongoing&type=manhwa");
+    expect(genreHref(new URLSearchParams(), "action")).toBe("/manga?genre=action");
+    expect(genreHref(new URLSearchParams(), null)).toBe("/manga");
   });
+});

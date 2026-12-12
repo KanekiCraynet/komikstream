@@ -35,6 +35,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const totalChapters = numberedAll.length
     ? Math.min(numberedAll.length, Math.max(...numberedAll.map((c) => c.number)))
     : dbChapters;
+  const chsort = new URL(request.url).searchParams.get("chsort") === "old" ? "old" : "new";
   const chpageCount = pageCount(totalChapters, CHAPTER_PAGE_SIZE);
   const chpage = parsePage(
     new URL(request.url).searchParams.get("chpage"),
@@ -43,7 +44,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const [chapters, latest, oldest] = await Promise.all([
     prisma.komikChapter.findMany({
       where: { komikId: manga.id },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: chsort === "old" ? "asc" : "desc" },
       skip: offsetForPage(chpage, CHAPTER_PAGE_SIZE),
       take: CHAPTER_PAGE_SIZE,
       select: { id: true, chapterId: true, createdAt: true },
@@ -61,7 +62,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       select: { chapterId: true },
     }),
   ]);
-  const numbered = [...numberedAll].sort((a, b) => b.number - a.number);
+  const numbered = [...numberedAll].sort((a, b) => chsort === "old" ? a.number - b.number : b.number - a.number);
   const chq = (new URL(request.url).searchParams.get("chq") ?? "").trim().toLowerCase();
   const filtered = chq
     ? numbered.filter((c) => chapterLabel([c.title, c.slug], c.number).toLowerCase().includes(chq)
@@ -75,9 +76,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     : raw;
   return data({ manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
     chapters: chapters.filter((c) => isCanonicalChapterId(c.chapterId)),
-    totalChapters, chpage: page, chpageCount: filteredPageCount, chq,
-    latestChapter: numbered[0]?.slug ?? (isCanonicalChapterId(latest?.chapterId) ? latest!.chapterId : null),
-    firstChapterId: numbered.at(-1)?.slug ?? (isCanonicalChapterId(oldest?.chapterId) ? oldest!.chapterId : null) }, { headers: publicCacheHeaders(request) });
+    totalChapters, chpage: page, chpageCount: filteredPageCount, chq, chsort,
+    latestChapter: (chsort === "old" ? numbered.at(-1) : numbered[0])?.slug ?? (isCanonicalChapterId(latest?.chapterId) ? latest!.chapterId : null),
+    firstChapterId: (chsort === "old" ? numbered[0] : numbered.at(-1))?.slug ?? (isCanonicalChapterId(oldest?.chapterId) ? oldest!.chapterId : null) }, { headers: publicCacheHeaders(request) });
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -122,7 +123,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function MangaPage({ loaderData }: Route.ComponentProps) {
-  const { manga, chapters, totalChapters, chpage, chpageCount, chq, latestChapter, firstChapterId } = loaderData;
+  const { manga, chapters, totalChapters, chpage, chpageCount, chq, chsort, latestChapter, firstChapterId } = loaderData;
   const [searchParams] = useSearchParams();
   const [showSynopsis, setShowSynopsis] = useState(false);
   const [chapterQuery, setChapterQuery] = useState(chq);
@@ -187,9 +188,18 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         </div>
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
+          {chsort === "old" && <input type="hidden" name="chsort" value="old" />}
           <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder={`Cari chapter…${latestSlug ? ` (mis. ${latestSlug.match(/chapter-(\d+(?:\.\d+)?)/i)?.[1] ?? ""})` : ""}`} aria-label="Cari chapter" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35" />
           <button type="submit" className="ks-focus shrink-0 text-sm font-semibold text-purple-soft hover:text-white">Cari</button>
         </form>
+        <div className="mb-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 w-fit" role="group" aria-label="Urutkan chapter">
+          {([["new","Terbaru"],["old","Terlama"]] as const).map(([value,label]) => {
+            const next = new URLSearchParams(searchParams);
+            if (value === "old") next.set("chsort","old"); else next.delete("chsort");
+            next.delete("chpage");
+            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-white/55 hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
+          })}
+        </div>
         {metaPage.length ? (
           <ol className="overflow-hidden rounded-xl border border-border bg-ink/30">
             {metaPage.map((chapter, index) => (

@@ -8,6 +8,14 @@ import { upsertHistory } from "~/lib/actions/history";
 type Mode = "vertical" | "horizontal";
 
 const READER_MODE_KEY = "kuromanga:reader-mode";
+const READER_WIDTH_KEY = "kuromanga:reader-width";
+export const READER_WIDTHS = [
+  { key: "narrow", label: "Sempit", px: 640 },
+  { key: "standard", label: "Standar", px: 768 },
+  { key: "wide", label: "Lebar", px: 1024 },
+  { key: "full", label: "Penuh", px: 0 },
+] as const;
+type ReaderWidth = (typeof READER_WIDTHS)[number]["key"];
 
 /** Cache-bust only our own proxy URL on retry; signed source URLs are
  *  left byte-for-byte intact. */
@@ -167,6 +175,19 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       if (saved === "vertical" || saved === "horizontal") setModeState(saved);
     } catch { /* storage unavailable: keep default */ }
   }, []);
+  const [width, setWidthState] = useState<ReaderWidth>("standard");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(READER_WIDTH_KEY);
+      if (READER_WIDTHS.some((w) => w.key === saved)) setWidthState(saved as ReaderWidth);
+    } catch { /* storage unavailable: keep default */ }
+  }, []);
+  const setWidth = useCallback((value: ReaderWidth) => {
+    setWidthState(value);
+    try { localStorage.setItem(READER_WIDTH_KEY, value); } catch { /* ignore */ }
+  }, []);
+  const widthPx = READER_WIDTHS.find((w) => w.key === width)?.px ?? 768;
+  const widthStyle = { maxWidth: widthPx || ("none" as const) };
   const setMode = useCallback((value: Mode) => {
     setModeState(value);
     try { localStorage.setItem(READER_MODE_KEY, value); } catch { /* ignore */ }
@@ -247,7 +268,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-black pb-24">
       <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-ink/95 px-3 py-2.5 backdrop-blur-xl sm:px-6">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2" style={widthStyle}>
           <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-bold text-white/65 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
           <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
@@ -258,18 +279,23 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
               </button>
             ))}
           </div>
+          <label className="flex items-center gap-1.5 text-xs font-bold text-white/55">Lebar
+            <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus min-h-11 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-bold text-white">
+              {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
+            </select>
+          </label>
           <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/[0.03] disabled:text-white/25">‹</button>
           <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/25">›</button>
         </div>
         {images.length > 0 && (
-          <div className="mx-auto mt-2.5 h-1 max-w-3xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
+          <div style={widthStyle} className="mx-auto mt-2.5 h-1 max-w-3xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
             <div className="h-full rounded-full bg-purple transition-[width] duration-300" style={{ width: `${((page + 1) / images.length) * 100}%` }} />
           </div>
         )}
       </div>
 
       {images.length ? (
-        <div className="relative mx-auto max-w-3xl">
+        <div className="relative mx-auto max-w-3xl" style={widthStyle}>
         <div ref={scrollRef} className={wrapper}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
@@ -287,7 +313,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       )}
       {(prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
-          <div className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6">
+          <div style={widthStyle} className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6">
             {prevChapter ? (
               <Link to={`/${prevChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-start rounded-full px-3 text-sm font-bold text-white/75 transition hover:bg-white/10 hover:text-white">‹ <span className="hidden sm:inline">Chapter</span> sebelumnya</Link>
             ) : <span />}
