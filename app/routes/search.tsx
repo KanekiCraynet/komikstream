@@ -8,6 +8,7 @@ import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { seoMeta } from "~/lib/seo";
+import { hasCanonicalChapters } from "~/lib/catalog";
 
 const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
@@ -29,22 +30,19 @@ export async function loader({ request }: Route.LoaderArgs) {
   // `where` is written inline in both queries (the repo's usual pattern)
   // so Prisma's contextual typing keeps `mode` a QueryMode.
   // Count first so ?page= can be clamped before the page is fetched.
-  const total = await prisma.komik.count({
-    where: { title: { contains: q, mode: "insensitive" } },
-  });
-  const totalPages = pageCount(total, PAGE_SIZE);
-  const page = parsePage(params.get("page"), totalPages);
-  const results = await prisma.komik.findMany({
+  const matches = (await prisma.komik.findMany({
     where: { title: { contains: q, mode: "insensitive" } },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true, slug: true, title: true, genres: true, chapters: true,
-      komikChapters: { orderBy: { createdAt: "desc" }, take: 1, select: { chapterId: true } },
+      komikChapters: { orderBy: { createdAt: "desc" }, take: 3, select: { chapterId: true } },
       _count: { select: { komikChapters: true } },
     },
-    skip: offsetForPage(page, PAGE_SIZE),
-    take: PAGE_SIZE,
-  });
+  })).filter(hasCanonicalChapters);
+  const total = matches.length;
+  const totalPages = pageCount(total, PAGE_SIZE);
+  const page = parsePage(params.get("page"), totalPages);
+  const results = matches.slice(offsetForPage(page, PAGE_SIZE), offsetForPage(page, PAGE_SIZE) + PAGE_SIZE);
   return data({ q, total, page, pageCount: totalPages, tooShort: false,
     results: results.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
       chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) }, { headers: publicCacheHeaders(request) });

@@ -5,7 +5,8 @@ import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, hasGenre, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, slimMetadata } from "~/lib/manga-types";
+import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 
@@ -33,73 +34,32 @@ const slimItems = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) 
 
 export async function loader(args: Route.LoaderArgs) {
   const params = new URL(args.request.url).searchParams;
-  const genreSlug = params.get("genre");
+  const filters = parseCatalogFilters(params);
   const genres = await listGenres();
-
-  // Only the columns the card grid needs — the full `chapters` JSON is still
-  // required because cover / latest chapter come from metadata, but no other
-  // row data is shipped to the client. (Select is written inline in both
-  // queries, the repo's usual pattern, so Prisma's contextual typing keeps
-  // "desc" a SortOrder.)
-  if (genreSlug) {
-    // Genre lives in heterogeneous JSON (genres column + chapter metadata),
-    // so there is no faithful Prisma JSON filter for it. Filtering happens
-    // here in the loader (server-side) over the needed columns only — the
-    // client receives just the requested page, never the whole catalog.
-    const rows = await prisma.komik.findMany({
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        genres: true,
-        chapters: true,
-        komikChapters: {
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { chapterId: true },
-        },
-        _count: { select: { komikChapters: true } },
-      },
-    });
-    const filtered = rows.filter((item) => hasGenre(item, genreSlug));
-    const total = filtered.length;
-    const totalPages = pageCount(total, PAGE_SIZE);
-    const page = parsePage(params.get("page"), totalPages);
-    const items = filtered.slice(
-      offsetForPage(page, PAGE_SIZE),
-      offsetForPage(page, PAGE_SIZE) + PAGE_SIZE,
-    );
-    return data({ items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres }, { headers: publicCacheHeaders(args.request) });
-  }
-
-  // No genre filter: true SQL pagination (skip/take + count).
-  const total = await prisma.komik.count();
-  const totalPages = pageCount(total, PAGE_SIZE);
-  const page = parsePage(params.get("page"), totalPages);
-  const items = await prisma.komik.findMany({
+  // Genre/status/type/rating live in heterogeneous metadata JSON and
+  // zero-canonical series must be hidden, so filter+sort run server-side
+  // over the needed columns; client receives only the requested page.
+  const rows = await prisma.komik.findMany({
     orderBy: { updatedAt: "desc" },
     select: {
-      id: true,
-      slug: true,
-      title: true,
-      genres: true,
-      chapters: true,
-      komikChapters: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { chapterId: true },
-      },
+      id: true, slug: true, title: true, genres: true, chapters: true, updatedAt: true,
+      komikChapters: { orderBy: { createdAt: "desc" }, take: 3, select: { chapterId: true } },
       _count: { select: { komikChapters: true } },
     },
-    skip: offsetForPage(page, PAGE_SIZE),
-    take: PAGE_SIZE,
   });
-  return data({ items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres }, { headers: publicCacheHeaders(args.request) });
+  const filtered = filterSortCatalog(rows, filters);
+  const total = filtered.length;
+  const totalPages = pageCount(total, PAGE_SIZE);
+  const page = parsePage(params.get("page"), totalPages);
+  const items = filtered.slice(offsetForPage(page, PAGE_SIZE), offsetForPage(page, PAGE_SIZE) + PAGE_SIZE);
+  return data(
+    { items: slimItems(items), total, page, pageCount: totalPages, genreSlug: filters.genre, genres, filters },
+    { headers: publicCacheHeaders(args.request) },
+  );
 }
 
 export default function MangaIndex({ loaderData }: Route.ComponentProps) {
-  const { items, total, page, pageCount: totalPages, genreSlug, genres } = loaderData;
+  const { items, total, page, pageCount: totalPages, genreSlug, genres, filters } = loaderData;
   const [searchParams] = useSearchParams();
   const genreLabel = genreSlug ? genres.find((g) => g.slug === genreSlug)?.name ?? genreSlug : null;
   return (
@@ -113,8 +73,32 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         <span className="rounded-full bg-purple px-3.5 py-1.5 text-xs font-bold text-white">{total} judul</span>
       </div>
       {genres.length > 0 && (
-        <div className="mb-6"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll fill /></div>
+        <div className="mb-4"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll fill /></div>
       )}
+      <form method="get" className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
+        {genreSlug && <input type="hidden" name="genre" value={genreSlug} />}
+        <input name="q" defaultValue={filters.q} placeholder="Cari di katalog…" maxLength={100}
+          className="ks-focus min-h-11 min-w-0 flex-1 basis-48 rounded-full border border-white/10 bg-surface px-4 text-sm text-white placeholder:text-white/35" />
+        <select name="sort" defaultValue={filters.sort} aria-label="Urutkan"
+          className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
+          {CATALOG_SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+        </select>
+        <select name="status" defaultValue={filters.status} aria-label="Status"
+          className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
+          <option value="">Semua status</option>
+          {CATALOG_STATUSES.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+        </select>
+        <select name="type" defaultValue={filters.type} aria-label="Tipe"
+          className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
+          <option value="">Semua tipe</option>
+          {CATALOG_TYPES.map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
+        </select>
+        <button type="submit" className="ks-focus ks-btn-primary min-h-11">Terapkan</button>
+        {(filters.q || filters.status || filters.type || filters.sort !== "latest" || genreSlug) && (
+          <Link to="/manga" className="ks-focus ks-btn-ghost min-h-11">Reset</Link>
+        )}
+        <span className="text-sm text-muted" role="status">{total} hasil</span>
+      </form>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((item, index) => {
           const meta = mergeMetadata(item.chapters, item.genres);
@@ -138,7 +122,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       </div>
       {items.length === 0 && (
         <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/45">
-          {genreLabel ? `Tidak ada manga dengan genre "${genreLabel}".` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-6">Lihat semua katalog</Link></div>
+          {genreLabel ? `Tidak ada manga yang cocok dengan filter ini.` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-6">Lihat semua katalog</Link></div>
       )}
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">

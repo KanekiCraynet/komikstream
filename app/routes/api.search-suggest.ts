@@ -1,6 +1,7 @@
 import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery } from "~/lib/search-query";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
+import { hasCanonicalChapters } from "~/lib/catalog";
 
 const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
@@ -28,9 +29,11 @@ export async function loader({ request }: { request: Request }) {
   const rows = await prisma.komik.findMany({
     where: { title: { contains: q, mode: "insensitive" } },
     orderBy: { updatedAt: "desc" },
-    take: 8,
-    select: { slug: true, title: true, chapters: true },
-  });
+    take: 24,
+    select: { slug: true, title: true, chapters: true, genres: true,
+      komikChapters: { orderBy: { createdAt: "desc" }, take: 3, select: { chapterId: true } },
+      _count: { select: { komikChapters: true } } },
+  }).then((r) => r.filter(hasCanonicalChapters).slice(0, 8));
   return Response.json(
     rows.map((r) => ({ slug: r.slug, title: r.title, cover: coverOf(r.chapters) })),
     { headers: { "Cache-Control": "public, max-age=60" } },

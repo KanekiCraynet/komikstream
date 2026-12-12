@@ -13,6 +13,7 @@ import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination"
 import { rankKomikIds, windowStart } from "~/lib/popular";
 import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
+import { hasCanonicalChapters, relativeChapterTime } from "~/lib/catalog";
 
 export const meta: Route.MetaFunction = () =>
   seoMeta({
@@ -123,7 +124,8 @@ async function loadPopular() {
           where: { id: { in: komikIds } },
           select: { id: true, slug: true, title: true, genres: true, chapters: true,
             komikChapters: { orderBy: { createdAt: "desc" }, take: 1, select: { chapterId: true, createdAt: true } } },
-        })).map((r) => ({ ...r, chapters: slimMetadata(r.chapters, 0), genres: slimMetadata(r.genres, 0) }))
+        })).filter(hasCanonicalChapters)
+          .map((r) => ({ ...r, chapters: slimMetadata(r.chapters, 0), genres: slimMetadata(r.genres, 0) }))
       : [];
   const byId = new Map(rows.map((row) => [row.id, row]));
   const pick = (list: { komikId: string }[]) =>
@@ -136,12 +138,9 @@ async function loadPopular() {
 export async function loader({ request }: Route.LoaderArgs) {
   // Count first so ?latestPage= can be clamped before the page is fetched;
   // the heavy queries below then run in parallel.
-  const total = await prisma.komik.count();
-  const latestPageCount = pageCount(total, LATEST_PAGE_SIZE);
-  const latestPage = parsePage(
-    new URL(request.url).searchParams.get("latestPage"),
-    latestPageCount,
-  );
+  // Zero-canonical (unsynced) series are hidden from every home surface;
+  // fetch a wide window, filter, then paginate latest over what remains.
+  const requestedPage = parsePage(new URL(request.url).searchParams.get("latestPage"), 9999);
   const cardSelect = {
     id: true, slug: true, title: true, genres: true, chapters: true, updatedAt: true,
     komikChapters: { orderBy: { createdAt: "desc" as const }, take: 3, select: { chapterId: true, createdAt: true } },
@@ -150,16 +149,22 @@ export async function loader({ request }: Route.LoaderArgs) {
     rows.map((r) => {
       const numbered = assignChapterNumbers(metadataChapters(r.chapters, r.genres));
       const top = [...numbered].sort((a, b) => b.number - a.number).slice(0, 3)
-        .map((c) => ({ slug: c.slug, label: chapterLabelShort([c.title, c.slug], c.number), date: c.date ?? c.releaseTime }));
+        .map((c) => { const t = relativeChapterTime(c.date ?? c.releaseTime);
+          return { slug: c.slug, label: chapterLabelShort([c.title, c.slug], c.number), date: t.label, isNew: t.isNew }; });
       return { ...r, metaChapterCount: numbered.length, topChapters: top, chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) };
     });
-  const [manga, latest, genres, popular] = await Promise.all([
-    prisma.komik.findMany({ select: cardSelect, orderBy: { updatedAt: "desc" }, take: 24 }).then(slim),
-    prisma.komik.findMany({ select: cardSelect, orderBy: { updatedAt: "desc" },
-      skip: offsetForPage(latestPage, LATEST_PAGE_SIZE), take: LATEST_PAGE_SIZE }).then(slim),
+  const [all, genres, popular] = await Promise.all([
+    prisma.komik.findMany({ select: { ...cardSelect, _count: { select: { komikChapters: true } } },
+      orderBy: { updatedAt: "desc" } }).then((rows) => slim(rows.filter(hasCanonicalChapters))),
     listGenres(),
     loadPopular(),
   ]);
+  const total = all.length;
+  const latestPageCount = pageCount(total, LATEST_PAGE_SIZE);
+  const latestPage = Math.min(requestedPage, Math.max(latestPageCount, 1));
+  const manga = all.slice(0, 24);
+  const latest = all.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
+    offsetForPage(latestPage, LATEST_PAGE_SIZE) + LATEST_PAGE_SIZE);
   return data({ manga, latest, latestPage, latestPageCount, total, genres, popular }, { headers: publicCacheHeaders(request) });
 }
 
@@ -179,16 +184,6 @@ function Stars() {
       ))}
     </>
   );
-}
-function relativeTime(d: Date | string): string {
-  const diff = Date.now() - new Date(d).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 60) return m <= 1 ? "baru saja" : `${m} mnt lalu`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h} jam lalu`;
-  const days = Math.floor(h / 24);
-  if (days < 30) return `${days} hari lalu`;
-  return new Date(d).toLocaleDateString("id", { day: "numeric", month: "short" });
 }
 const SectionIcon = ({ d }: { d: string }) => (
   <span className="ks-section-icon" aria-hidden="true">
@@ -321,7 +316,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                             <div className="flex flex-col sm:pl-2">
                               {item.topChapters.map((chapter) => (
                                 <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
-                                  <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.label}</span>
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.label}</span>
+                                    {chapter.isNew && <span className="shrink-0 rounded-full bg-purple px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Baru</span>}
+                                  </span>
                                   {chapter.date && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date}</time>}
                                 </Link>
                               ))}
@@ -389,7 +387,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             {popularList.length ? (
               <ol className="flex flex-col">
                 {popularList.map((item, index) => {
-                  const meta = parseMangaMetadata(item.chapters);
+                  const meta = mergeMetadata(item.chapters, item.genres);
+                  const popGenres = (meta.genres?.map((g) => g.title ?? g.name).filter(Boolean) as string[] | undefined)?.length ? meta.genres!.map((g) => g.title ?? g.name).filter(Boolean) as string[] : extractGenres(item.genres).map((g) => g.name);
                   return (
                     <li key={item.id}>
                       <Link
@@ -415,20 +414,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                           <span className="line-clamp-2 block text-sm font-bold leading-5 text-white/90 transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
-                          {meta.genres && meta.genres.length > 0 && (
-                            <p className="mt-1 line-clamp-1 text-xs leading-tight text-faint">
-                              <span>Genre: </span>
-                              <span className="font-semibold text-white/80">
-                                {meta.genres.slice(0, 3).map((g) => g.title ?? g.name).join(", ")}
-                              </span>
-                            </p>
-                          )}
-                          {meta.rating && (
-                            <div className="mt-1 flex items-center">
-                              <div className="flex items-center gap-0.5"><Stars /></div>
-                              <span className="ml-1.5 text-xs text-muted">{meta.rating}</span>
-                            </div>
-                          )}
+                          <p className="mt-1 line-clamp-1 h-4 text-xs leading-4 text-faint">
+                            {popGenres.length > 0 && <><span>Genre: </span><span className="font-semibold text-white/80">{popGenres.slice(0, 3).join(", ")}</span></>}
+                          </p>
+                          <div className="mt-1 flex h-4 items-center">
+                            {formatRating(meta.rating) && <><div className="flex items-center gap-0.5"><Stars /></div><span className="ml-1.5 text-xs font-bold text-gold">{formatRating(meta.rating)}</span></>}
+                          </div>
                         </div>
                       </Link>
                     </li>
