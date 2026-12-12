@@ -3,7 +3,7 @@ import type { Route } from "./+types/manga._index";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, hasGenre, mergeMetadata, metadataChapters } from "~/lib/manga-types";
+import { extractGenres, hasGenre, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 
 export function meta() {
@@ -11,6 +11,9 @@ export function meta() {
 }
 
 const PAGE_SIZE = 30;
+const slimItems = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
+  rows.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length,
+    chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) }));
 
 export async function loader(args: Route.LoaderArgs) {
   const params = new URL(args.request.url).searchParams;
@@ -51,7 +54,7 @@ export async function loader(args: Route.LoaderArgs) {
       offsetForPage(page, PAGE_SIZE),
       offsetForPage(page, PAGE_SIZE) + PAGE_SIZE,
     );
-    return { items, total, page, pageCount: totalPages, genreSlug, genres };
+    return { items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres };
   }
 
   // No genre filter: true SQL pagination (skip/take + count).
@@ -76,7 +79,7 @@ export async function loader(args: Route.LoaderArgs) {
     skip: offsetForPage(page, PAGE_SIZE),
     take: PAGE_SIZE,
   });
-  return { items, total, page, pageCount: totalPages, genreSlug, genres };
+  return { items: slimItems(items), total, page, pageCount: totalPages, genreSlug, genres };
 }
 
 export default function MangaIndex({ loaderData }: Route.ComponentProps) {
@@ -115,7 +118,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               type={meta.type}
               rating={meta.rating}
               status={meta.status}
-              chapterCount={Math.max(item._count.komikChapters, metadataChapters(item.chapters, item.genres).length) || undefined}
+              chapterCount={Math.max(item._count.komikChapters, item.metaChapterCount) || undefined}
               genres={extractGenres(item.genres).map((g) => g.name)}
               eager={index < 6}
             />

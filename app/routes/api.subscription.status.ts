@@ -7,9 +7,9 @@ export async function loader(args: Route.LoaderArgs) {
   try {
     const userId = await requireCurrentUserId(args);
     if (!paymentEnabled) {
-      return Response.json({ tier: "free", subscription: null });
+      return Response.json({ tier: "free", subscription: null }, { headers: { "Cache-Control": "private, no-store" } });
     }
-    return Response.json(await getSubscriptionStatus(userId));
+    return Response.json(await getSubscriptionStatus(userId), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "UNAUTHORIZED" || message === "AUTH_DISABLED") {

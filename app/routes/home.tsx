@@ -6,7 +6,7 @@ import HeroCarousel from "~/components/HeroCarousel";
 import TrendingRail from "~/components/TrendingRail";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, metadataChapters, parseMangaMetadata, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
 
@@ -110,12 +110,11 @@ async function loadPopular() {
   ];
   const rows =
     komikIds.length > 0
-      ? await prisma.komik.findMany({
+      ? (await prisma.komik.findMany({
           where: { id: { in: komikIds } },
-          include: {
-            komikChapters: { orderBy: { createdAt: "desc" }, take: 1 },
-          },
-        })
+          select: { id: true, slug: true, title: true, genres: true, chapters: true,
+            komikChapters: { orderBy: { createdAt: "desc" }, take: 1, select: { chapterId: true, createdAt: true } } },
+        })).map((r) => ({ ...r, chapters: slimMetadata(r.chapters, 0), genres: slimMetadata(r.genres, 0) }))
       : [];
   const byId = new Map(rows.map((row) => [row.id, row]));
   const pick = (list: { komikId: string }[]) =>
@@ -134,18 +133,16 @@ export async function loader({ request }: Route.LoaderArgs) {
     new URL(request.url).searchParams.get("latestPage"),
     latestPageCount,
   );
+  const cardSelect = {
+    id: true, slug: true, title: true, genres: true, chapters: true, updatedAt: true,
+    komikChapters: { orderBy: { createdAt: "desc" as const }, take: 3, select: { chapterId: true, createdAt: true } },
+  };
+  const slim = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
+    rows.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length, chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) }));
   const [manga, latest, genres, popular] = await Promise.all([
-    prisma.komik.findMany({
-      include: { komikChapters: { orderBy: { createdAt: "desc" }, take: 3 } },
-      orderBy: { updatedAt: "desc" },
-      take: 24,
-    }),
-    prisma.komik.findMany({
-      include: { komikChapters: { orderBy: { createdAt: "desc" }, take: 3 } },
-      orderBy: { updatedAt: "desc" },
-      skip: offsetForPage(latestPage, LATEST_PAGE_SIZE),
-      take: LATEST_PAGE_SIZE,
-    }),
+    prisma.komik.findMany({ select: cardSelect, orderBy: { updatedAt: "desc" }, take: 24 }).then(slim),
+    prisma.komik.findMany({ select: cardSelect, orderBy: { updatedAt: "desc" },
+      skip: offsetForPage(latestPage, LATEST_PAGE_SIZE), take: LATEST_PAGE_SIZE }).then(slim),
     listGenres(),
     loadPopular(),
   ]);
@@ -200,7 +197,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               : extractGenres(item.genres).map((g) => g.name)),
             synopsis: meta.synopsis,
             status: meta.status,
-            chapterCount: item.komikChapters.length || metadataChapters(item.chapters, item.genres).length,
+            chapterCount: Math.max(item.komikChapters.length, item.metaChapterCount),
             detailHref: `/manga/${item.slug}`,
           };
         })}

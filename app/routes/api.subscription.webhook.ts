@@ -18,6 +18,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const raw = await request.text();
+  if (raw.length > 100_000) return new Response("Payload too large", { status: 413 });
   const signature = request.headers.get("signature") ?? "";
   const va = process.env.IPAYMU_VA ?? "";
   const apiKey = process.env.IPAYMU_API_KEY ?? "";
@@ -48,7 +49,7 @@ export async function action({ request }: Route.ActionArgs) {
   const trxId = String(body.trx_id ?? "");
   const referenceId = String(body.reference_id ?? "");
   const statusCode = String(body.status_code ?? body.status ?? "");
-  if (!trxId || !referenceId) {
+  if (!trxId || !referenceId || trxId.length > 128 || referenceId.length > 128) {
     return new Response("Missing fields", { status: 400 });
   }
 

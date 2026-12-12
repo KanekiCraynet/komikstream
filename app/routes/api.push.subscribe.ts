@@ -2,6 +2,7 @@ import type { Route } from "./+types/api.push.subscribe";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { subscribeUser } from "~/lib/push.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
+import { rateLimitExceededResponse, userWriteRateLimiter } from "~/lib/rate-limit.server";
 
 export async function action(args: Route.ActionArgs) {
   if (args.request.method !== "POST") {
@@ -15,10 +16,11 @@ export async function action(args: Route.ActionArgs) {
   } | null;
   const { endpoint, keys } = body ?? {};
   if (
-    typeof endpoint !== "string" ||
+    typeof endpoint !== "string" || endpoint.length > 2048 ||
+    !endpoint.startsWith("https://") ||
     !keys ||
-    typeof keys.p256dh !== "string" ||
-    typeof keys.auth !== "string"
+    typeof keys.p256dh !== "string" || keys.p256dh.length > 512 ||
+    typeof keys.auth !== "string" || keys.auth.length > 512
   ) {
     return Response.json(
       { error: "Missing endpoint, keys.p256dh, or keys.auth" },
@@ -30,6 +32,8 @@ export async function action(args: Route.ActionArgs) {
   if (!userId) {
     return Response.json({ error: "UNAUTHENTICATED" }, { status: 401 });
   }
+  const rl = userWriteRateLimiter.check(`push:${userId}`);
+  if (!rl.allowed) return rateLimitExceededResponse(rl);
   try {
     await subscribeUser(userId, endpoint, keys.p256dh, keys.auth);
   } catch (error) {

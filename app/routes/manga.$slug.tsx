@@ -35,6 +35,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       orderBy: { createdAt: "desc" },
       skip: offsetForPage(chpage, CHAPTER_PAGE_SIZE),
       take: CHAPTER_PAGE_SIZE,
+      select: { id: true, chapterId: true, createdAt: true },
     }),
     // The "latest chapter" button must stay the newest chapter even when
     // the user is on page 2+ of the list, so it is fetched separately.
@@ -49,7 +50,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       select: { chapterId: true },
     }),
   ]);
-  return { manga, chapters, totalChapters, chpage, chpageCount, latestChapter: latest?.chapterId ?? null, firstChapterId: oldest?.chapterId ?? null };
+  const meta = metadataChapters(manga.chapters, manga.genres);
+  const slimHead = (raw: unknown) => Array.isArray(raw) && typeof raw[0] === "object" && raw[0] !== null
+    ? [{ ...(raw[0] as Record<string, unknown>), chapters: meta.slice(offsetForPage(chpage, CHAPTER_PAGE_SIZE), offsetForPage(chpage, CHAPTER_PAGE_SIZE) + CHAPTER_PAGE_SIZE) }]
+    : raw;
+  return { manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
+    chapters, totalChapters, chpage, chpageCount,
+    latestChapter: latest?.chapterId ?? meta[0]?.slug ?? null,
+    firstChapterId: meta.at(-1)?.slug ?? oldest?.chapterId ?? null };
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -61,10 +69,10 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const metadata = mergeMetadata(manga.chapters, manga.genres);
   const metaChapters = metadataChapters(manga.chapters, manga.genres);
-  const chapterTotal = Math.max(totalChapters, metaChapters.length);
-  const metaPage = metaChapters.slice((chpage - 1) * CHAPTER_PAGE_SIZE, chpage * CHAPTER_PAGE_SIZE);
+  const chapterTotal = totalChapters;
+  const metaPage = metaChapters;
   const latestSlug = latestChapter ?? metaChapters[0]?.slug ?? null;
-  const firstSlug = metaChapters.at(-1)?.slug ?? firstChapterId;
+  const firstSlug = firstChapterId;
   const cover = getCover(manga.chapters);
   const apiChapters = new Map((metadata.chapters ?? []).map((chapter) => [chapter.slug, chapter]));
   const genreList = metadata.genres?.length

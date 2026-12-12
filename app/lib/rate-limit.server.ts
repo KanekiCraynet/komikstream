@@ -111,3 +111,7 @@ export const subscriptionCreateRateLimiter = createRateLimiter({
   limit: 10,
   windowMs: 60_000,
 });
+
+/** Authenticated write APIs (bookmark/history/push): 60/min per user. */
+export const userWriteRateLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+export const NO_STORE = { "Cache-Control": "private, no-store" } as const;

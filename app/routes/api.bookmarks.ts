@@ -2,15 +2,16 @@ import type { Route } from "./+types/api.bookmarks";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
+import { NO_STORE, rateLimitExceededResponse, userWriteRateLimiter } from "~/lib/rate-limit.server";
 
 export async function loader(args: Route.LoaderArgs) {
   const userId = await getCurrentUserId(args);
-  if (!userId) return { items: [], total: 0 };
+  if (!userId) return Response.json({ items: [], total: 0 }, { headers: NO_STORE });
 
   const rawPage = Number(
     new URL(args.request.url).searchParams.get("page") ?? "1",
   );
-  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? Math.min(rawPage, 10_000) : 1;
   const limit = 20;
   const where = { userId, contentType: "komik" };
   const [items, total] = await Promise.all([
@@ -22,19 +23,21 @@ export async function loader(args: Route.LoaderArgs) {
     }),
     prisma.bookmark.count({ where }),
   ]);
-  return { items, total };
+  return Response.json({ items, total }, { headers: NO_STORE });
 }
 
 export async function action(args: Route.ActionArgs) {
   const originError = requireSameOrigin(args.request);
   if (originError) return originError;
   const userId = await getCurrentUserId(args);
-  if (!userId) return { bookmarked: false };
+  if (!userId) return Response.json({ bookmarked: false }, { status: 401, headers: NO_STORE });
+  const rl = userWriteRateLimiter.check(`bookmark:${userId}`);
+  if (!rl.allowed) return rateLimitExceededResponse(rl);
 
   const body = (await args.request.json().catch(() => null)) as {
     contentId?: unknown;
   } | null;
-  if (typeof body?.contentId !== "string" || !body.contentId) {
+  if (typeof body?.contentId !== "string" || !body.contentId || body.contentId.length > 200) {
     return Response.json({ error: "INVALID_CONTENT_ID" }, { status: 400 });
   }
   const contentId = body.contentId;
@@ -51,6 +54,6 @@ export async function action(args: Route.ActionArgs) {
   }
   await prisma.bookmark.create({
     data: { userId, contentId, contentType: "komik" },
-  });
+  }).catch((e: { code?: string }) => { if (e.code !== "P2002") throw e; });
   return { bookmarked: true };
 }

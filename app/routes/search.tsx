@@ -5,7 +5,7 @@ import { normalizeSearchQuery } from "~/lib/search-query";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
-import { extractGenres, mergeMetadata, metadataChapters } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
 
 const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
@@ -43,7 +43,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     skip: offsetForPage(page, PAGE_SIZE),
     take: PAGE_SIZE,
   });
-  return { q, results, total, page, pageCount: totalPages, tooShort: false };
+  return { q, total, page, pageCount: totalPages, tooShort: false,
+    results: results.map((r) => ({ ...r, metaChapterCount: metadataChapters(r.chapters, r.genres).length,
+      chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) };
 }
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
@@ -99,7 +101,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
               type={meta.type}
               rating={meta.rating}
               status={meta.status}
-              chapterCount={Math.max(m._count.komikChapters, metadataChapters(m.chapters, m.genres).length) || undefined}
+              chapterCount={Math.max(m._count.komikChapters, m.metaChapterCount) || undefined}
               genres={extractGenres(m.genres).map((g) => g.name)}
               eager={index < 6}
             />

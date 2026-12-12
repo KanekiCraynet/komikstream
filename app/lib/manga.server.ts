@@ -25,9 +25,37 @@ const SOURCE_URL: Record<SourceName, string> = {
   komikindo: `${SANKA_BASE}/comic/komikindo`,
 };
 
+// Circuit breaker per source: Sanka 403s datacenter IPs, so without this
+// every uncached chapter view pays 2 sequential timeouts and hammers it.
+const sankaState = new Map<SourceName, { fails: number; openUntil: number }>();
+const sankaInflight = new Map<string, Promise<unknown>>();
+function sankaOpen(source: SourceName) {
+  const s = sankaState.get(source);
+  return !!s && Date.now() < s.openUntil;
+}
+function sankaRecord(source: SourceName, ok: boolean) {
+  const s = sankaState.get(source) ?? { fails: 0, openUntil: 0 };
+  s.fails = ok ? 0 : s.fails + 1;
+  if (s.fails >= 3) { s.openUntil = Date.now() + 60_000; s.fails = 0; }
+  sankaState.set(source, s);
+}
+
 export async function fetchSankaChapter(
   chapterId: string,
   source: SourceName = "bacakomik",
+) {
+  if (sankaOpen(source)) return null;
+  const key = `${source}:${chapterId}`;
+  const pending = sankaInflight.get(key);
+  if (pending) return pending as ReturnType<typeof fetchSankaChapterInner>;
+  const run = fetchSankaChapterInner(chapterId, source).finally(() => sankaInflight.delete(key));
+  sankaInflight.set(key, run);
+  return run;
+}
+
+async function fetchSankaChapterInner(
+  chapterId: string,
+  source: SourceName,
 ) {
   let response: Response;
   try {
@@ -35,14 +63,14 @@ export async function fetchSankaChapter(
       `${SOURCE_URL[source]}/chapter/${encodeURIComponent(chapterId)}`,
       {
         headers: { "user-agent": "KomikStream development reader" },
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(4000),
       },
     );
   } catch {
-    // Network error or 5s timeout: no chapter data.
+    sankaRecord(source, false);
     return null;
   }
-  if (!response.ok) return null;
+  if (!response.ok) { sankaRecord(source, false); return null; }
   let body: {
     success?: boolean;
     title?: string;
@@ -57,12 +85,13 @@ export async function fetchSankaChapter(
   try {
     body = (await response.json()) as typeof body;
   } catch {
-    // Malformed / non-JSON body: no chapter data.
+    sankaRecord(source, false);
     return null;
   }
-  if (!body.success) return null;
+  if (!body.success) { sankaRecord(source, false); return null; }
   const data = source === "komikindo" ? body.data : body;
-  if (!data) return null;
+  if (!data) { sankaRecord(source, false); return null; }
+  sankaRecord(source, true);
   return {
     title: data.title ?? chapterId,
     images: parseImages(data.images),

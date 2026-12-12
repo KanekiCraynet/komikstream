@@ -20,7 +20,9 @@ function neighbours(chapters: unknown, genres: unknown, chapterId: string) {
 }
 
 const sankaLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
+const sankaIpLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 const sankaAllowed = (args: Route.LoaderArgs) =>
+  sankaIpLimiter.check(getClientIp(args.request)).allowed &&
   sankaLimiter.check(`${getClientIp(args.request)}:${args.params.chapterId}`).allowed;
 
 export async function loader(args: Route.LoaderArgs) {

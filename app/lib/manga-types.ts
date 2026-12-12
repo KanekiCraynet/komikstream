@@ -105,3 +105,13 @@ export function metadataChapters(chapters: unknown, genres?: unknown): SankaChap
   const list = mergeMetadata(chapters, genres).chapters;
   return Array.isArray(list) ? list.filter((c) => c && typeof c.slug === "string") : [];
 }
+
+/** Trim metadata JSON before it is serialized to the client. The raw
+ *  chapters[0] blob embeds the full chapter list (hundreds of entries);
+ *  cards/hero only need the head fields + first few chapters. */
+export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
+  if (!Array.isArray(raw) || typeof raw[0] !== "object" || raw[0] === null) return raw;
+  const head = { ...(raw[0] as Record<string, unknown>) };
+  if (Array.isArray(head.chapters)) head.chapters = head.chapters.slice(0, keepChapters);
+  return [head];
+}

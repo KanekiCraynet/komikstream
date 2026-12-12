@@ -83,6 +83,8 @@ model Komik {
   updatedAt DateTime @updatedAt
 
   komikChapters KomikChapter[]
+
+  @@index([updatedAt])
 }
 
 model KomikChapter {
@@ -95,7 +97,7 @@ model KomikChapter {
 
   komik Komik @relation(fields: [komikId], references: [id], onDelete: Cascade)
 
-  @@index([komikId])
+  @@index([komikId, createdAt])
 }
 
 model Bookmark {
@@ -108,6 +110,7 @@ model Bookmark {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, contentId, contentType])
+  @@index([contentType, contentId])
 }
 
 model History {
@@ -123,4 +126,5 @@ model History {
 
   @@unique([userId, contentId, contentType])
   @@index([userId, updatedAt])
+  @@index([contentType, updatedAt, contentId])
 }
