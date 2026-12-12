@@ -12,7 +12,7 @@ import { rankKomikIds, windowStart } from "~/lib/popular";
 
 export const meta: Route.MetaFunction = () => [{ title: "KomikStream — Baca Manga" }];
 
-const LATEST_PAGE_SIZE = 20;
+const LATEST_PAGE_SIZE = 9;
 const POPULAR_LIMIT = 10;
 /** Over-fetch per window so unresolvable contentIds can be dropped and a
  *  komik read via several chapters still fills 10 ranked slots. */
