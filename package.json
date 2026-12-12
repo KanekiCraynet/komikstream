@@ -1,6 +1,6 @@
 {
   "name": "komikstream-rr7",
-  "version": "0.38.5",
+  "version": "0.38.6",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.26.1",

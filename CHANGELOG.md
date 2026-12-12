@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.38.6] - 2026-12-12
+
+### Bug Fixes
+- fix(db): rewrite migration 2 as data-preserving backfill (2b4d8aa)
+
+### Chores
+- chore: baseline migrate (ac40a21)
+- chore: redeploy with migrate (2f5e142)
+
+
 ## [0.38.5] - 2026-12-12
 
 ### Bug Fixes
