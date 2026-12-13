@@ -103,7 +103,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
 
   if (failed) {
     return (
-      <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
+      <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
         <p className="text-sm font-bold text-muted">Halaman {index + 1} gagal dimuat</p>
         <button type="button" className="ks-focus ks-btn-ghost min-h-12" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
@@ -111,7 +111,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   }
   const src = withRetry(readerAttemptSource(attempt, primary, alternate), nonce + attempt);
   return (
-    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
+    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
@@ -293,6 +293,27 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     else el.scrollIntoView({ block: "start" });
   }, [mode]);
 
+  // Horizontal is an app-like paged surface: lock page scroll so the
+  // only scrollbars are the (hidden) slide/container ones, never dual.
+  useEffect(() => {
+    if (mode !== "horizontal") return;
+    const root = document.documentElement;
+    const prevRoot = root.style.overflow;
+    const prevBody = document.body.style.overflow;
+    window.scrollTo(0, 0); // slide math assumes header+toolbar on screen
+    root.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => { root.style.overflow = prevRoot; document.body.style.overflow = prevBody; };
+  }, [mode]);
+
+  // Every page change starts the incoming slide at its top, however
+  // the change happened (tap zone, swipe settle, keyboard, resume).
+  useEffect(() => {
+    if (mode !== "horizontal") return;
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${page}"]`);
+    if (el) el.scrollTop = 0;
+  }, [page, mode]);
+
   // History page follows free scrolling in both modes. Vertical:
   // page containing the viewport centre line (long-strip pages are
   // taller than the viewport, so ratio observers miss transitions).
@@ -332,40 +353,47 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     };
   }, [mode, goTo, images.length]);
 
-  const wrapper = mode === "vertical" ? "flex flex-col" : "flex h-[calc(100dvh-13rem)] min-h-80 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain";
+  // Fixed chrome: site header 4rem + reader toolbar 4rem + bottom bar
+  // 4rem + safe-area. The slide gets exactly what remains.
+  const wrapper = mode === "vertical" ? "flex flex-col" : "ks-no-scrollbar flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain";
+  const wrapperStyle = mode === "horizontal" ? { height: "calc(100dvh - 12rem - env(safe-area-inset-bottom, 0px))" } : undefined;
 
   return (
-    <main className="min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-      <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-ink/95 px-2 py-1.5 backdrop-blur-xl sm:px-6 sm:py-2.5">
-        <div className="ks-no-scrollbar mx-auto flex max-w-3xl flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain sm:flex-wrap sm:gap-2" style={widthStyle}>
-          <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-12 max-w-36 shrink-0 items-center truncate rounded-full px-2.5 text-meta font-bold text-faint sm:max-w-none sm:px-3 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
-          <span className="max-w-28 shrink-0 truncate text-sm font-bold capitalize text-white sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
-          <span className="ml-auto hidden shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-faint min-[420px]:inline">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
-          <div className="flex shrink-0 gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5 sm:gap-1 sm:p-1" aria-label="Reading mode">
+    <main className={mode === "horizontal" ? "h-[calc(100dvh-4rem)] overflow-hidden bg-black" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
+      {/* Fixed single-row toolbar: grid never wraps, title truncates,
+          controls keep their size at every viewport. Page turning is
+          swipe/tap-zone/keyboard only; the counter lives only in the
+          bottom bar. No duplicate controls. */}
+      <div className="sticky top-16 z-40 h-16 border-b border-white/[0.08] bg-ink/95 backdrop-blur-xl">
+        <div className="mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 sm:px-4" style={widthStyle}>
+          <Link to={detailHref ?? "/manga"} className="ks-focus flex min-h-12 min-w-0 items-center gap-1.5 rounded-xl px-1.5 transition hover:bg-white/10">
+            <span aria-hidden="true" className="shrink-0 text-faint">←</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold text-white">{mangaTitle ?? "Katalog"}</span>
+              <span className="block truncate text-xs font-semibold capitalize text-faint">{chapterLabelText ?? chapterLabel(chapterId)}</span>
+            </span>
+          </Link>
+          <div className="flex shrink-0 gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5" role="group" aria-label="Mode baca">
             {([["vertical","Vertikal"],["horizontal","Horizontal"]] as const).map(([value,label]) => (
-              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-12 shrink-0 rounded-full px-2.5 text-xs font-bold sm:px-3 transition ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
+              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus h-12 shrink-0 rounded-full px-2.5 text-xs font-bold transition sm:px-3.5 ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <label className="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-muted min-[420px]:flex"><span className="hidden sm:inline">Lebar</span>
-            <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus min-h-12 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-bold text-white">
-              {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
-            </select>
-          </label>
-          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/10 text-lg text-muted transition hover:bg-white/10 disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/[0.03] disabled:text-faint disabled:opacity-60">‹</button>
-          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/10 text-lg text-muted transition hover:bg-white/10 disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/[0.03] disabled:text-faint disabled:opacity-60">›</button>
+          <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus h-12 w-24 shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-bold text-white sm:w-28">
+            {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
+          </select>
         </div>
         {images.length > 0 && (
-          <div style={widthStyle} className="mx-auto mt-1.5 h-1 sm:mt-2.5 max-w-3xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
-            <div className="h-full rounded-full bg-purple transition-[width] duration-300" style={{ width: `${((page + 1) / images.length) * 100}%` }} />
+          <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
+            <div className="h-full bg-purple transition-[width] duration-300" style={{ width: `${((page + 1) / images.length) * 100}%` }} />
           </div>
         )}
       </div>
 
       {images.length ? (
         <div className="relative mx-auto max-w-3xl" style={widthStyle}>
-        <div ref={scrollRef} className={wrapper}>
+        <div ref={scrollRef} className={wrapper} style={wrapperStyle}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}
@@ -380,13 +408,13 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       ) : (
         <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-faint">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
       )}
-      {(prevChapter || nextChapter || detailHref) && (
+      {(images.length > 0 || prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
-          <div style={widthStyle} className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-1 px-2 sm:gap-2 sm:px-6">
+          <div style={widthStyle} className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_5.5rem_1fr] items-center gap-1 px-2 sm:gap-2 sm:px-6">
             {prevChapter ? (
               <Link to={`/${prevChapter}`} aria-label={`Chapter sebelumnya, ${chapterLabel(prevChapter)}`} className="ks-focus inline-flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-white/10 px-3 text-sm font-bold text-muted transition hover:bg-white/10 hover:text-white">‹ <span className="hidden min-[400px]:inline">Sebelumnya</span><span>{chapterLabelShort(prevChapter)}</span></Link>
             ) : <span aria-hidden="true" className="min-h-12 w-full" />}
-            <span className="text-xs font-bold tabular-nums text-muted">{images.length ? `${page + 1} / ${images.length}` : ""}</span>
+            <span aria-live="polite" className="w-[5.5rem] shrink-0 text-center text-xs font-bold tabular-nums text-muted">{images.length ? `${page + 1} / ${images.length}` : "0 / 0"}</span>
             {nextChapter ? (
               <Link to={`/${nextChapter}`} aria-label={`Chapter berikutnya, ${chapterLabel(nextChapter)}`} className="ks-focus inline-flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-purple bg-purple px-3 text-sm font-bold text-white transition hover:bg-purple-hover"><span className="hidden min-[400px]:inline">Berikutnya</span><span>{chapterLabelShort(nextChapter)}</span> ›</Link>
             ) : detailHref ? (
