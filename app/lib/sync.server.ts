@@ -4,7 +4,7 @@
 // titles, so repeated runs walk the whole catalog. Idempotent upserts;
 // chapter images stay lazy (reader fetches + caches on first view).
 import { parseImages } from "./manga.server.ts";
-import { mergeMetadata, type MangaMetadata, type SankaChapter } from "./manga-types.ts";
+import { cleanPersonName, mergeMetadata, type MangaMetadata, type SankaChapter } from "./manga-types.ts";
 import { isCanonicalChapterId, isUuidChapterId } from "./chapter-label.ts";
 
 export type SyncDb = {
@@ -43,7 +43,7 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
     if (!d || typeof d !== "object") return null;
     return {
       cover: str(d.cover), rating: str(d.rating), otherTitle: str(d.otherTitle),
-      status: str(d.status), type: str(d.type), author: str(d.author), artist: str(d.artist),
+      status: str(d.status), type: str(d.type), author: cleanPersonName(str(d.author)), artist: cleanPersonName(str(d.artist) ?? str(d.illustrator)),
       release: str(d.release), series: str(d.series), reader: str(d.reader),
       synopsis: str(d.synopsis),
       genres: Array.isArray(d.genres) ? d.genres.filter((g: any) => g?.title || g?.name) : undefined,
@@ -56,7 +56,7 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
   return {
     cover: str(d.image) ?? str(d.cover), rating: str(d.rating),
     otherTitle: str(det.alternativeTitle), status: str(det.status), type: str(det.type),
-    author: str(det.author), artist: str(det.illustrator) ?? str(det.artist),
+    author: cleanPersonName(str(det.author)), artist: cleanPersonName(str(det.illustrator) ?? str(det.artist)),
     release: str(det.release), synopsis: str(d.synopsis) ?? str(det.synopsis),
     genres: Array.isArray(d.genres)
       ? d.genres.filter((g: any) => g?.name).map((g: any) => ({ name: g.name, slug: String(g.slug ?? "").replace(/^\/?genres\//, "") }))

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects } from "~/lib/progress-utils";
+import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
 
@@ -24,24 +25,61 @@ function withRetry(src: string, nonce: number) {
   return `${src}${src.includes("?") ? "&" : "?"}_retry=${nonce}`;
 }
 
-/** One reader page: proxy-first for hotlink hosts, then direct, then one
- *  automatic primary retry, then an explicit error state with retry
- *  (never a silent broken image). */
+/** One reader page: alternate primary/alternate sources with
+ *  exponential backoff (6 attempts), a stall watchdog, offline-aware
+ *  pausing, then an explicit error state with manual retry. */
 function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index: number; chapterId: string; horizontal: boolean }) {
-  const [stage, setStage] = useState(0); // 0 primary, 1 alternate, 2 primary retry, 3 failed
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [nearViewport, setNearViewport] = useState(index === 0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attemptRef = useRef(0);
+  attemptRef.current = attempt;
   const primary = readerSrc(url);
   const alternate = primary === url ? imgProxy(url) : url;
-  // Only page 1 competes at high priority: three eager ~700KB long-strip
-  // pages starved page 1 of bandwidth and it never finished first.
+  // Only page 1 competes at high priority: eager long-strip pages
+  // starved page 1 of bandwidth and it never finished first.
   const eager = index === 0;
 
-  // Watchdog arming: only once the page is near the viewport, so lazy
-  // pages below the fold are not cycled through stages before scrolling.
+  // New chapter/url reusing this slot starts clean.
+  useEffect(() => {
+    setAttempt(0); setFailed(false); setLoaded(false);
+  }, [url]);
+
+  const scheduleRetry = useCallback(() => {
+    if (retryTimer.current) return; // one pending retry at a time
+    const current = attemptRef.current;
+    if (readerAttemptsExhausted(current)) { setFailed(true); return; }
+    const next = current + 1;
+    retryTimer.current = setTimeout(() => {
+      retryTimer.current = null;
+      setLoaded(false);
+      setAttempt(next);
+    }, readerRetryDelay(next));
+  }, []);
+
+  useEffect(() => () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+  }, []);
+
+  // Back online: a failed/pending page retries immediately instead of
+  // waiting out backoff or staying on the error card.
+  useEffect(() => {
+    const onOnline = () => {
+      if (loaded) return;
+      if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; }
+      setFailed(false); setLoaded(false); setNonce((n) => n + 1);
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [loaded]);
+
+  // Watchdog arming: only once near the viewport, so lazy pages below
+  // the fold are not cycled through attempts before scrolling.
   useEffect(() => {
     if (nearViewport || !wrapRef.current) return;
     const observer = new IntersectionObserver((entries) => {
@@ -51,46 +89,38 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
     return () => observer.disconnect();
   }, [nearViewport]);
 
-  // A hanging attempt (proxy/upstream stall) fires neither load nor
-  // error, leaving "Memuat halaman…" forever. After 15s near the
-  // viewport, first re-check for a missed load event (image complete
-  // before hydration attached onLoad), else advance to the alternate.
+  // A hanging attempt fires neither load nor error. After 15s near the
+  // viewport, re-check for a missed load event, else retry (backoff).
   useEffect(() => {
-    if (loaded || !nearViewport) return;
+    if (loaded || failed || !nearViewport) return;
     const timer = setTimeout(() => {
       const img = imgRef.current;
       if (img?.complete && img.naturalWidth > 0) setLoaded(true);
-      else setStage((s) => Math.min(s + 1, 3));
+      else scheduleRetry();
     }, 15000);
     return () => clearTimeout(timer);
-  }, [loaded, nearViewport, stage, nonce]);
-  if (stage === 3) {
+  }, [loaded, failed, nearViewport, attempt, nonce, scheduleRetry]);
+
+  if (failed) {
     return (
       <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "h-[calc(100dvh-11rem)]" : ""}`}>
         <p className="text-sm font-bold text-white/70">Halaman {index + 1} gagal dimuat</p>
-        <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setLoaded(false); setStage(0); setNonce((n) => n + 1); }}>Coba lagi</button>
+        <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
     );
   }
-  const src = stage === 0 ? withRetry(primary, nonce)
-    : stage === 1 ? withRetry(alternate, nonce)
-    : withRetry(primary, nonce + 1);
+  const src = withRetry(readerAttemptSource(attempt, primary, alternate), nonce + attempt);
   return (
     <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
-      {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">Memuat halaman {index + 1}…</span>}
-      <img referrerPolicy="no-referrer" key={`${stage}-${nonce}`} src={src}
-        // Cached images can finish before hydration attaches onLoad;
-        // the ref check ends the skeleton for those instead of leaving
-        // "Memuat halaman…" over an already-loaded page.
+      {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
+      <img referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
-        // Never gate visibility on onLoad: a 720x13695 long-strip page
-        // only fires load after the full ~700KB download + decode, so
-        // opacity-0 hid progressively-streamed, already-readable
-        // content behind the skeleton indefinitely on slow links.
+        // Never gate visibility on onLoad: long-strip pages stream
+        // progressively long before the full download fires load.
         alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className="relative block h-auto w-full"
         loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "low"} decoding="async"
-        onLoad={() => setLoaded(true)}
-        onError={() => { setLoaded(false); setStage((s) => Math.min(s + 1, 3)); }} />
+        onLoad={(e) => { if (e.currentTarget.naturalWidth > 0) setLoaded(true); else scheduleRetry(); }}
+        onError={() => { if (!loaded) scheduleRetry(); }} />
     </div>
   );
 }
@@ -133,16 +163,18 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
     void upsertHistory(pending.chapterId, pending.page).catch(() => {});
   }, []);
 
+  const metaRef = useRef(meta);
+  metaRef.current = meta;
   const goTo = useCallback((value: number) => {
     const next = clampPage(value, totalImages);
-    if (!authenticated) setChapterPage(chapterId, next, meta);
+    if (!authenticated) setChapterPage(chapterId, next, metaRef.current);
     setPage(next);
     if (authenticated) {
       pendingSync.current = { chapterId, page: next };
       if (syncTimer.current) clearTimeout(syncTimer.current);
       syncTimer.current = setTimeout(flushPendingSync, 500);
     }
-  }, [authenticated, chapterId, flushPendingSync, totalImages, meta]);
+  }, [authenticated, chapterId, flushPendingSync, totalImages]);
 
   // Unmount: flush a still-pending debounced sync instead of dropping
   // it (previously the timer was just cleared and the progress lost).
@@ -151,6 +183,15 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
   useEffect(() => () => {
     if (syncTimer.current) clearTimeout(syncTimer.current);
     flushPendingSync();
+  }, [flushPendingSync]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flushPendingSync(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushPendingSync);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushPendingSync);
+    };
   }, [flushPendingSync]);
 
   return [page, goTo] as const;
@@ -165,7 +206,11 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // invariant stays obvious, and the observer now also skips redundant
   // goTo calls for the already-current page (each call used to reset
   // the 500ms sync debounce, starving the history sync while scrolling).
-  const [page, goTo] = useStoredPage(chapterId, images.length, initialPage, authenticated, { title: mangaTitle, chapterLabel: chapterLabelText ?? chapterLabel(chapterId), detailHref });
+  const progressMeta = useMemo(
+    () => ({ title: mangaTitle, chapterLabel: chapterLabelText ?? chapterLabel(chapterId), detailHref }),
+    [mangaTitle, chapterLabelText, chapterId, detailHref],
+  );
+  const [page, goTo] = useStoredPage(chapterId, images.length, initialPage, authenticated, progressMeta);
   const [mode, setModeState] = useState<Mode>("vertical");
   // Restore the reader's preferred mode after hydration (SSR/first
   // paint stays vertical), and persist every explicit switch.
@@ -229,38 +274,43 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     }
   }, [page]);
 
+  // History page follows free scrolling in both modes. Vertical:
+  // page containing the viewport centre line (long-strip pages are
+  // taller than the viewport, so ratio observers miss transitions).
+  // Horizontal: page containing the scroll container centre.
+  // rAF-throttled; goTo persists (guest localStorage / auth debounce).
   useEffect(() => {
-    if (mode !== "vertical" || !scrollRef.current) return;
-    // Vertical only (honest limitation): horizontal mode persists
-    // via advance()/keyboard/buttons; free scrolling there is not tracked.
-    // Current page = page crossing the viewport centre band. The old
-    // threshold:0.6 never fired: a full-width page is taller than the
-    // viewport, so 60% of it is never visible at once (indicator stuck).
-    const inBand = new Set<number>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const idx = Number((entry.target as HTMLElement).dataset.idx);
-        if (Number.isNaN(idx)) continue;
-        if (entry.isIntersecting) inBand.add(idx); else inBand.delete(idx);
+    const root = scrollRef.current;
+    if (!root || !images.length) return;
+    let raf = 0;
+    const compute = () => {
+      raf = 0;
+      const els = root.querySelectorAll<HTMLElement>("[data-idx]");
+      if (!els.length) return;
+      let idx: number;
+      if (mode === "vertical") {
+        const rects = [...els].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom };
+        });
+        idx = currentPageFromRects(rects, window.innerHeight / 2);
+      } else {
+        const centre = root.scrollLeft + root.clientWidth / 2;
+        const rects = [...els].map((el) => ({ top: el.offsetLeft, bottom: el.offsetLeft + el.offsetWidth }));
+        idx = currentPageFromRects(rects, centre);
       }
-      if (!inBand.size) return;
-      // Several pages can sit in the band (short pages): pick the one
-      // whose centre is closest to the viewport centre.
-      const mid = window.innerHeight / 2;
-      let best = -1, bestDist = Infinity;
-      inBand.forEach((idx) => {
-        const el = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${idx}"]`);
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const dist = Math.abs(r.top + r.height / 2 - mid);
-        if (dist < bestDist) { bestDist = dist; best = idx; }
-      });
-      // goTo() persists progress; skip current page so observer callbacks
-      // don't keep resetting the sync debounce.
-      if (best >= 0 && best !== pageRef.current) goTo(best);
-    }, { rootMargin: "-40% 0px -40% 0px", threshold: 0 });
-    scrollRef.current.querySelectorAll<HTMLElement>("[data-idx]").forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
+      if (idx !== pageRef.current) goTo(idx);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(compute); };
+    const target: Window | HTMLElement = mode === "vertical" ? window : root;
+    target.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, [mode, goTo, images.length]);
 
   const wrapper = mode === "vertical" ? "flex flex-col" : "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain";

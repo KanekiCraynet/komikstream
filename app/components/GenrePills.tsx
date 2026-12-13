@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { genreHref } from "~/lib/catalog";
+import { genreSlugify } from "~/lib/manga-types";
 
 /** Compact genre pill row: shows `limit` pills (~2 rows) with a
  *  show-more toggle instead of an unbalanced wall of pills. */
@@ -13,9 +14,13 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
 }) {
   const [expanded, setExpanded] = useState(false);
   const [searchParams] = useSearchParams();
+  // Active state must survive combined filters and slug spelling
+  // variants: compare canonical slugs, fall back to the URL itself.
+  const active = genreSlugify(activeSlug ?? searchParams.get("genre")) || null;
+  const isActive = (slug: string) => active === genreSlugify(slug);
   // Always keep the active genre visible even when collapsed.
   const visible = expanded ? genres
-    : [...genres.slice(0, limit), ...genres.slice(limit).filter((g) => g.slug === activeSlug)];
+    : [...genres.slice(0, limit), ...genres.slice(limit).filter((g) => isActive(g.slug))];
   const hidden = genres.length - visible.length;
   // fill kept for API compat; pills never stretch (last row ballooned).
   void fill;
@@ -24,12 +29,12 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
   return (
     <nav className="flex flex-wrap gap-1.5" aria-label="Filter genre">
       {includeAll && (
-        <Link to={genreHref(searchParams, null)} aria-current={!activeSlug ? "page" : undefined} className={pill(!activeSlug)}>Semua</Link>
+        <Link to={genreHref(searchParams, null)} aria-current={!active ? "page" : undefined} className={pill(!active)}>Semua</Link>
       )}
       {visible.map((genre) => (
         <Link key={genre.slug} to={genreHref(searchParams, genre.slug)}
-          aria-current={activeSlug === genre.slug ? "page" : undefined}
-          className={pill(activeSlug === genre.slug)}>{genre.name}</Link>
+          aria-current={isActive(genre.slug) ? "page" : undefined}
+          className={pill(isActive(genre.slug))}>{genre.name}</Link>
       ))}
       {hidden > 0 && (
         <button type="button" onClick={() => setExpanded(true)} aria-expanded={false}

@@ -1,5 +1,5 @@
 import { isCanonicalChapterId } from "./chapter-label";
-import { extractGenres, hasGenre, mergeMetadata, metadataChapters, type GenreItem } from "./manga-types";
+import { extractGenres, genreSlugify, hasGenre, mergeMetadata, metadataChapters, type GenreItem } from "./manga-types";
 
 export type CatalogSort = "latest" | "rating" | "az" | "chapters";
 export const CATALOG_SORTS: { key: CatalogSort; label: string }[] = [
@@ -27,7 +27,7 @@ export function parseCatalogFilters(params: URLSearchParams): CatalogFilters {
   const status = (params.get("status") ?? "").toLowerCase();
   const type = (params.get("type") ?? "").toLowerCase();
   return {
-    genre: params.get("genre"),
+    genre: genreSlugify(params.get("genre")) || null,
     q: (params.get("q") ?? "").trim().slice(0, 100),
     sort: CATALOG_SORTS.some((s) => s.key === sort) ? (sort as CatalogSort) : "latest",
     status: CATALOG_STATUSES.some((s) => s.key === status) ? status : "",
@@ -43,7 +43,7 @@ export function genreHref(params: URLSearchParams, slug: string | null): string 
     const v = params.get(key);
     if (v) next.set(key, v);
   }
-  if (slug) next.set("genre", slug);
+  if (slug) next.set("genre", genreSlugify(slug));
   const qs = next.toString();
   return qs ? `/manga?${qs}` : "/manga";
 }

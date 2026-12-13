@@ -47,6 +47,34 @@ export function latinAltTitle(raw?: string): string | undefined {
   return keep.length ? keep.join(", ") : undefined;
 }
 
+/** Scraper person fields arrive dirty: "Illustrator: <b>X</b>",
+ *  "X, X", "Unknown", profile URLs, trailing site boilerplate.
+ *  Keep only plausible display names, deduped. */
+export function cleanPersonName(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const text = raw
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(?:amp|#38);/gi, "&").replace(/&(?:quot|#34);/gi, '"')
+    .replace(/&(?:apos|#39);/gi, "'").replace(/&nbsp;/gi, " ")
+    .replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi, " ")
+    .replace(/^\s*(?:author|artist|illustrator|penulis|ilustrator|komikus)\s*[:\-–]\s*/i, "")
+    .replace(/\s+/g, " ").trim();
+  if (!text || /^(?:-|—|unknown|n\/?a|null|none|tidak diketahui)$/i.test(text)) return undefined;
+  const seen = new Set<string>();
+  const names = text.split(/\s*(?:,|;|\||\/|&|\band\b|\bdan\b)\s*/i)
+    .map((n) => n.replace(/^[\s\-–—:;,.()[\]]+|[\s\-–—:;,.()[\]]+$/g, "").trim())
+    .filter((n) => {
+      const key = n.toLowerCase();
+      if (!n || n.length > 80 || !/[a-z\u00c0-\u024f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/i.test(n)) return false;
+      if (/^(?:unknown|n\/?a|null|none|tidak diketahui)$/i.test(n) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 4);
+  const joined = names.join(", ");
+  return joined && joined.length <= 160 ? joined : joined.slice(0, 160).trim() || undefined;
+}
+
 export function parseMangaMetadata(raw: unknown): MangaMetadata {
   if (!Array.isArray(raw) || typeof raw[0] !== "object" || raw[0] === null) return {};
   const m = { ...(raw[0] as Record<string, unknown>) } as MangaMetadata &
@@ -56,8 +84,9 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
     typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined;
   m.synopsis = cleanSynopsis(str(m.synopsis) ?? str(m.description) ?? str(m.summary));
   m.rating = formatRating(m.rating ?? str(m.score));
-  m.author ||=  str(m.authors);
-  m.artist ||=  str(m.artists);
+  m.author = cleanPersonName(str(m.author) ?? str(m.authors));
+  m.artist = cleanPersonName(str(m.artist) ?? str(m.illustrator) ?? str(m.artists));
+  delete m.illustrator;
   m.otherTitle = latinAltTitle(str(m.otherTitle) ?? str(m.alternativeTitle));
   m.release ||=  str(m.releaseYear);
   m.reader ||=  str(m.viewCount);
@@ -74,6 +103,20 @@ const COMIC_TYPES = new Set(["manhwa", "manga", "manhua", "latest", "update", "n
 const GENRE_ALIASES: Record<string,string> = { supranatural: "Supernatural", supernatural: "Supernatural" };
 const normGenre = (n: string) => GENRE_ALIASES[n.trim().toLowerCase()] ?? n.trim();
 const isChapterTag = (n: string) => /^chapter[-\s]*\d/i.test(n.trim());
+/** Canonical genre slug from any spelling ("Martial Arts",
+ *  "martial_arts", "/genres/Martial-Arts/" all -> "martial-arts").
+ *  Source slugs vary per scrape; pills, URLs and filtering must agree
+ *  or the active pill vanishes under combined filters. */
+export function genreSlugify(raw?: string | null): string {
+  if (!raw) return "";
+  let s = raw.trim().toLowerCase();
+  try { s = decodeURIComponent(s); } catch { /* keep raw */ }
+  s = s.replace(/^\/?genres?\//, "").replace(/\/$/, "");
+  const alias = GENRE_ALIASES[s.replace(/[-_]+/g, " ")] ?? GENRE_ALIASES[s];
+  if (alias) s = alias.toLowerCase();
+  return s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
 
 /** Genre may be an array of {name,slug} objects, a plain string (e.g. "Action"),
  *  or nested under metadata[0].genres. Collect and dedupe any shape. */
@@ -83,7 +126,7 @@ export function extractGenres(raw: unknown): GenreItem[] {
   const walk = (value: unknown) => {
     if (typeof value === "string" && value.trim()) {
       const name = normGenre(value);
-      if (!COMIC_TYPES.has(name.toLowerCase()) && !isChapterTag(name) && !seen.has(name)) seen.set(name, name.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+      if (!COMIC_TYPES.has(name.toLowerCase()) && !isChapterTag(name) && !seen.has(name)) seen.set(name, genreSlugify(name));
     } else if (Array.isArray(value)) {
       for (const item of value) walk(item);
     } else if (value && typeof value === "object") {
@@ -92,7 +135,7 @@ export function extractGenres(raw: unknown): GenreItem[] {
         const n = normGenre(name);
         if (!n || COMIC_TYPES.has(n.toLowerCase()) || isChapterTag(n)) return;
         if (seen.has(n)) return;
-        seen.set(n, typeof slug === "string" && slug ? slug : n.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+        seen.set(n, genreSlugify(n)); void slug;
       };
       if (typeof obj.name === "string") add(obj.name, obj.slug);
       else if (typeof obj.title === "string") add(obj.title, obj.slug);
@@ -105,10 +148,24 @@ export function extractGenres(raw: unknown): GenreItem[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** True when the manga carries the given genre slug. */
+/** True when the manga carries the given genre slug. Accepts canonical
+ *  slug, any spelling variant, and legacy source slugs already in URLs. */
 export function hasGenre(row: { genres: unknown; chapters: unknown }, slug: string): boolean {
+  const want = genreSlugify(slug);
+  if (!want) return false;
   const all = [...extractGenres(row.genres), ...extractGenres(parseMangaMetadata(row.chapters).genres)];
-  return all.some((genre) => genre.slug === slug);
+  if (all.some((genre) => genre.slug === want)) return true;
+  const sourceSlugs = new Set<string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (typeof o.slug === "string") sourceSlugs.add(genreSlugify(o.slug));
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(row.genres); walk(parseMangaMetadata(row.chapters).genres);
+  return sourceSlugs.has(want);
 }
 
 /** Extract the raw latest-chapter slug from metadata JSON. */
@@ -154,6 +211,13 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
   const head = { ...(raw[0] as Record<string, unknown>) };
   if (typeof head.synopsis === "string") head.synopsis = cleanSynopsis(head.synopsis);
   if (typeof head.description === "string") head.description = cleanSynopsis(head.description);
+  head.author = cleanPersonName(typeof head.author === "string" ? head.author : undefined);
+  head.artist = cleanPersonName(
+    typeof head.artist === "string" ? head.artist
+    : typeof head.illustrator === "string" ? head.illustrator : undefined);
+  delete head.illustrator;
+  if (!head.author) delete head.author;
+  if (!head.artist) delete head.artist;
   const alt = latinAltTitle(
     typeof head.otherTitle === "string" ? head.otherTitle
     : typeof head.alternativeTitle === "string" ? head.alternativeTitle : undefined);

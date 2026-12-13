@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractGenres, mergeMetadata, metadataChapters, ratingOf, slimMetadata } from "./manga-types";
+import { cleanPersonName, extractGenres, genreSlugify, hasGenre, mergeMetadata, metadataChapters, ratingOf, slimMetadata } from "./manga-types";
 
 describe("extractGenres", () => {
   it("dedupes and sorts {name,slug} objects", () => {
@@ -100,5 +100,42 @@ describe("ratingOf (single source: search/catalog/detail)", () => {
   it("falls back to genres blob when chapters has none", () => {
     expect(ratingOf([{ title: "x" }], [{ rating: 7.5 }])).toBe("7,5");
     expect(ratingOf([], [])).toBeUndefined();
+  });
+});
+
+describe("cleanPersonName (illustrator/author sanitize)", () => {
+  it("strips labels, tags, urls, dupes, placeholders", () => {
+    expect(cleanPersonName("Illustrator: <b>Park Tae Jun</b>")).toBe("Park Tae Jun");
+    expect(cleanPersonName("Kim Junghyun, Kim Junghyun")).toBe("Kim Junghyun");
+    expect(cleanPersonName("Unknown")).toBeUndefined();
+    expect(cleanPersonName("-")).toBeUndefined();
+    expect(cleanPersonName("https://example.com/artist")).toBeUndefined();
+    expect(cleanPersonName("  UMI   &  NARAK ")).toBe("UMI, NARAK");
+  });
+  it("parse path: illustrator key feeds artist, sanitized", () => {
+    const m = mergeMetadata([{ illustrator: "Ilustrator: REDICE STUDIO", author: "Author: Chugong" }]);
+    expect(m.artist).toBe("REDICE STUDIO");
+    expect(m.author).toBe("Chugong");
+    expect(mergeMetadata([{ artist: "Unknown" }]).artist).toBeUndefined();
+  });
+});
+
+describe("genre slug canonicalization (pill active + filters)", () => {
+  it("slugify variants agree", () => {
+    expect(genreSlugify("Martial Arts")).toBe("martial-arts");
+    expect(genreSlugify("martial_arts")).toBe("martial-arts");
+    expect(genreSlugify("/genres/Martial-Arts/")).toBe("martial-arts");
+    expect(genreSlugify("Supranatural")).toBe("supernatural");
+  });
+  it("extractGenres canonical slug regardless of source slug", () => {
+    expect(extractGenres([{ name: "Martial Arts", slug: "martialarts" }]))
+      .toEqual([{ name: "Martial Arts", slug: "martial-arts" }]);
+  });
+  it("hasGenre accepts canonical, variant, and legacy source slug", () => {
+    const row = { genres: [{ genres: [{ name: "Martial Arts", slug: "martialarts" }] }], chapters: [] };
+    expect(hasGenre(row, "martial-arts")).toBe(true);
+    expect(hasGenre(row, "Martial Arts")).toBe(true);
+    expect(hasGenre(row, "martialarts")).toBe(true);
+    expect(hasGenre(row, "romance")).toBe(false);
   });
 });

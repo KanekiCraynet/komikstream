@@ -67,5 +67,11 @@ describe("catalog", () => {
     expect(genreHref(params, null)).toBe("/manga?q=knight&sort=rating&status=ongoing&type=manhwa");
     expect(genreHref(new URLSearchParams(), "action")).toBe("/manga?genre=action");
     expect(genreHref(new URLSearchParams(), null)).toBe("/manga");
+    // Combined filters + slug variant: canonical genre, filters kept.
+    const combined = new URLSearchParams("sort=rating&status=ongoing&type=manhwa");
+    expect(genreHref(combined, "Martial Arts"))
+      .toBe("/manga?sort=rating&status=ongoing&type=manhwa&genre=martial-arts");
+    expect(parseCatalogFilters(new URLSearchParams("genre=Martial_Arts&sort=rating")).genre)
+      .toBe("martial-arts");
   });
 });
