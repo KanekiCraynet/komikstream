@@ -163,7 +163,9 @@ export async function syncCatalog(
         await sleep(delayMs);
       }
     }
-    if (!detail) {
+    if (!detail || detail.chapters.length === 0) {
+      // A detail with zero chapters is a miss, not a sync: counting it as
+      // synced hid titles absent from both sources.
       result.failed.push(row.slug);
       log(`fail ${row.slug}`);
       // Touch updatedAt so a permanently-missing slug doesn't block the queue.

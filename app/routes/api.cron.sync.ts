@@ -12,8 +12,18 @@ export async function loader({ request }: { request: Request }) {
   const expected = Buffer.from(`Bearer ${secret}`);
   if (given.length !== expected.length || !timingSafeEqual(given, expected))
     return Response.json({ error: "unauthorized" }, { status: 401 });
-  const rawLimit = Number(new URL(request.url).searchParams.get("limit") ?? 10);
+  const params = new URL(request.url).searchParams;
+  const rawLimit = Number(params.get("limit") ?? 10);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 50) : 10;
-  const result = await syncCatalog(prisma as unknown as SyncDb, { limit });
-  return Response.json(result, { headers: { "Cache-Control": "private, no-store" } });
+  // Targeted resync: ?slug=<db-slug> syncs exactly that title. Previously
+  // the param was silently ignored and the stalest title synced instead.
+  const rawSlug = params.get("slug")?.trim().toLowerCase();
+  if (rawSlug !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(rawSlug))
+    return Response.json({ error: "invalid slug" }, { status: 400 });
+  const result = await syncCatalog(prisma as unknown as SyncDb, { limit, slug: rawSlug });
+  if (rawSlug && result.scanned === 0)
+    return Response.json({ error: "slug not found", slug: rawSlug, ...result }, { status: 404 });
+  return Response.json(rawSlug ? { slug: rawSlug, ...result } : result, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

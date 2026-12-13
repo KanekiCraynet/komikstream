@@ -1,4 +1,5 @@
 import type { Route } from "./+types/sitemap.xml";
+import { cdnCacheHeaders } from "~/lib/cache-headers";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { SITE_ORIGIN } from "~/lib/seo";
@@ -33,6 +34,7 @@ export async function loader(_args: Route.LoaderArgs) {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      ...cdnCacheHeaders("public, s-maxage=3600"),
     },
   });
 }

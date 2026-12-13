@@ -1,4 +1,5 @@
 import type { Route } from "./+types/robots.txt";
+import { cdnCacheHeaders } from "~/lib/cache-headers";
 import { SITE_ORIGIN } from "~/lib/seo";
 
 /**
@@ -28,6 +29,7 @@ export async function loader(_args: Route.LoaderArgs) {
       "Content-Type": "text/plain; charset=utf-8",
       // 1h, not 24h: a stale edge copy once hid robots changes for a day.
       "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      ...cdnCacheHeaders("public, s-maxage=3600"),
     },
   });
 }
