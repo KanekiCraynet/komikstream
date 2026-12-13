@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.12] - 2026-12-13
+
+### Bug Fixes
+- fix(sync): aliases for 4 failed slugs (89239e3)
+
+
 ## [0.46.11] - 2026-12-13
 
 ### Bug Fixes
