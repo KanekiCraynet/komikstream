@@ -6,6 +6,9 @@ describe("chapterLabel", () => {
     expect(chapterLabel("disastrous-necromancer-chapter-261")).toBe("Chapter 261");
     expect(chapterLabelShort("x-chapter-12.5")).toBe("Ch. 12,5");
     expect(chapterLabel("Chapter 7")).toBe("Chapter 7");
+    expect(chapterLabelShort("Chapter 12,5")).toBe("Ch. 12,5");
+    expect(chapterLabelShort("x-chapter-12-5")).toBe("Ch. 12,5");
+    expect(chapterLabelShort(["Chapter 10", "x-chapter-10-2"])).toBe("Ch. 10");
   });
   it("never shows UUID/cuid", () => {
     expect(chapterLabel("0ee5001f-242f-439a-838b-1505a1a49cb7")).toBe("Chapter terbaru");
@@ -26,6 +29,7 @@ describe("chapter numbering", () => {
     expect(latestChapter(list)?.slug).toBe("a");
     const mixed = [{ slug: "x-chapter-1" }, { slug: "x-chapter-3865" }];
     expect(latestChapter(mixed)?.number).toBe(3865);
+    expect(assignChapterNumbers([{ slug: "x-chapter-10-5", number: 10.5 }])[0].number).toBe(10.5);
   });
   it("rating one decimal", () => {
     expect(formatRating("9")).toBe("9,0");

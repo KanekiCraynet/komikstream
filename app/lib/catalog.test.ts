@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canonicalChapterCount, dedupeChapters, filterSortCatalog, genreHref, genresWithResults, normalizeStatus,
+  canonicalChapterCount, chapterMatchesQuery, dedupeChapters, filterSortCatalog, genreHref, genresWithResults, normalizeStatus,
   parseCatalogFilters, relativeChapterTime,
 } from "./catalog";
 
@@ -119,5 +119,20 @@ describe("catalog q search + chapter dedupe", () => {
       .toEqual(["x-chapter-10-2", "x-chapter-10-5", "x-prologue", "x-chapter-9"]);
     // Count surface uses the deduped list.
     expect(canonicalChapterCount(row("Dup", { chapters: list }))).toBe(4);
+  });
+  it("chapter search exact numeric, decimal comma", () => {
+    const chs = [{ slug: "x-chapter-1" }, { slug: "x-chapter-10" }, { slug: "x-chapter-10-5", title: "Chapter 10.5" }, { slug: "x-chapter-100" }];
+    expect(chs.filter((c) => chapterMatchesQuery(c, "1")).map((c) => c.slug)).toEqual(["x-chapter-1"]);
+    expect(chs.filter((c) => chapterMatchesQuery(c, "10,5")).map((c) => c.slug)).toEqual(["x-chapter-10-5"]);
+    expect(chs.filter((c) => chapterMatchesQuery(c, "ch 10")).map((c) => c.slug)).toEqual(["x-chapter-10"]);
+  });
+  it("latest sort by chapter date, not sync updatedAt; alt title q", () => {
+    const rows = [
+      row("Old Resynced", { chapters: [{ slug: "x-chapter-5", date: "2026-01-01" }], otherTitle: "Judul Lain" }, "2026-12-12T00:00:00Z"),
+      row("Fresh", { chapters: [{ slug: "y-chapter-9", date: "2026-12-11" }] }, "2026-12-01T00:00:00Z"),
+    ];
+    const base = parseCatalogFilters(new URLSearchParams());
+    expect(filterSortCatalog([...rows], base).map((r) => r.title)).toEqual(["Fresh", "Old Resynced"]);
+    expect(filterSortCatalog([...rows], { ...base, q: "judul lain" }).map((r) => r.title)).toEqual(["Old Resynced"]);
   });
 });

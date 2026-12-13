@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearGuestHistory, getChapterPage, listGuestHistory, removeGuestHistory, setChapterPage } from "./progress";
+import { clearGuestHistory, dedupeSeries, getChapterPage, getChapterRatio, listGuestHistory, removeGuestHistory, restoreGuestHistory, setChapterPage } from "./progress";
 
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", {
@@ -42,6 +42,20 @@ describe("guest history", () => {
     expect(list[0].totalPages).toBeUndefined();
   });
 
+  it("ratio, dedupe duplicates/series, undo restore", () => {
+    store.set("komikstream_progress", JSON.stringify([
+      { chapterId: "a-chapter-1", page: 1, updatedAt: "2026-01-01T00:00:00Z", title: "A", detailHref: "/manga/a" },
+      { chapterId: "a-chapter-1", page: 4, ratio: 0.5, updatedAt: "2026-01-02T00:00:00Z", title: "A", detailHref: "/manga/a" },
+      { chapterId: "a-chapter-2", page: 0, updatedAt: "2026-01-03T00:00:00Z", title: "A", detailHref: "/manga/a" },
+    ]));
+    expect(listGuestHistory()).toHaveLength(2);
+    expect(getChapterRatio("a-chapter-1")).toBe(0.5);
+    expect(dedupeSeries(listGuestHistory())).toHaveLength(1);
+    const removed = listGuestHistory()[0];
+    removeGuestHistory(removed.chapterId);
+    restoreGuestHistory([removed]);
+    expect(listGuestHistory().map((e) => e.chapterId)).toContain(removed.chapterId);
+  });
   it("removes and clears", () => {
     setChapterPage("a-chapter-1", 0);
     setChapterPage("b-chapter-2", 0);

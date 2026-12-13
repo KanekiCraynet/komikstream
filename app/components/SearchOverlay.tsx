@@ -91,7 +91,7 @@ export default function SearchOverlay() {
                   if (hit) { setOpen(false); navigate(`/manga/${encodeURIComponent(hit.slug)}`); }
                 }
               }}
-              placeholder="Cari judul, penulis, genre…"
+              placeholder="Cari judul, judul lain, penulis, genre…"
               className="ks-focus min-h-12 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-faint"
             />
             <button type="submit" aria-label="Cari" className="ks-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple text-white transition hover:bg-purple-hover">

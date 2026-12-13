@@ -5,7 +5,8 @@ import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { seoMeta } from "~/lib/seo";
-import { clearGuestHistory, listGuestHistory, removeGuestHistory, type GuestProgress } from "~/lib/progress";
+import { clearGuestHistory, listGuestHistory, removeGuestHistory, restoreGuestHistory, type GuestProgress } from "~/lib/progress";
+import { upsertHistory } from "~/lib/actions/history";
 import { chapterLabel } from "~/lib/chapter-label";
 import { ReadingProgressBar, progressText } from "~/components/ContinueReading";
 import { formatCountId } from "~/lib/format";
@@ -80,20 +81,36 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
   const { items, total, page, guest } = loaderData;
   // Guests: history lives in localStorage (recorded by the reader).
   const [guestItems, setGuestItems] = useState<GuestProgress[] | null>(null);
+  const [undo, setUndo] = useState<GuestProgress[] | null>(null);
+  const [authUndo, setAuthUndo] = useState<{ contentId: string; lastPage: number } | null>(null);
   useEffect(() => { if (guest) setGuestItems(listGuestHistory()); }, [guest]);
+  const undoBanner = undo?.length ? (
+    <div role="status" className="mb-4 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-white/10 bg-surface px-4">
+      <span className="text-sm text-muted">Riwayat dihapus.</span>
+      <button type="button" className="ks-focus min-h-12 rounded-full px-3 text-sm font-bold text-purple-soft hover:text-white"
+        onClick={() => { restoreGuestHistory(undo); setUndo(null); setGuestItems(listGuestHistory()); }}>Urungkan</button>
+    </div>
+  ) : authUndo ? (
+    <div role="status" className="mb-4 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-white/10 bg-surface px-4">
+      <span className="text-sm text-muted">Riwayat dihapus.</span>
+      <button type="button" className="ks-focus min-h-12 rounded-full px-3 text-sm font-bold text-purple-soft hover:text-white"
+        onClick={() => { void upsertHistory(authUndo.contentId, authUndo.lastPage).then(() => window.location.reload()).catch(() => {}); }}>Urungkan</button>
+    </div>
+  ) : null;
 
   if (guest) {
     return (
       <div className="ks-container max-w-3xl py-10">
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="ks-h2">Riwayat baca{guestItems?.length ? ` (${guestItems.length})` : ""}</h1>
+          <h1 className="ks-h2">Riwayat baca{guestItems?.length ? ` (${formatCountId(guestItems.length)})` : ""}</h1>
           {!!guestItems?.length && (
             <button type="button" className="ks-focus min-h-12 rounded-full px-3 text-sm text-red-400 hover:text-red-300"
-              onClick={() => { clearGuestHistory(); setGuestItems([]); }}>
+              onClick={() => { setUndo(guestItems ?? []); clearGuestHistory(); setGuestItems([]); }}>
               Hapus semua
             </button>
           )}
         </div>
+        {undoBanner}
         {guestItems === null ? (
           <p className="text-muted" aria-busy="true">Memuat riwayat…</p>
         ) : guestItems.length === 0 ? (
@@ -118,7 +135,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
                 )}
                 <button type="button" aria-label={`Hapus riwayat ${h.title ?? h.chapterId}`}
                   className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
-                  onClick={() => { removeGuestHistory(h.chapterId); setGuestItems(listGuestHistory()); }}>
+                  onClick={() => { setUndo([h]); removeGuestHistory(h.chapterId); setGuestItems(listGuestHistory()); }}>
                   Hapus
                 </button>
               </div>
@@ -145,13 +162,14 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
     <div className="ks-container max-w-3xl py-10">
       <div className="flex items-center justify-between mb-4">
         <h1 className="ks-h2">Riwayat baca ({formatCountId(total)})</h1>
-        <Form method="post">
+        <Form method="post" onSubmit={(e) => { if (!window.confirm("Hapus semua riwayat baca?")) e.preventDefault(); }}>
           <input type="hidden" name="intent" value="clear" />
           <button className="ks-focus min-h-12 rounded-full px-3 text-sm text-red-400 hover:text-red-300">
             Hapus semua
           </button>
         </Form>
       </div>
+      {undoBanner}
       <div className="space-y-2">
         {items.map((h) => (
           <div
@@ -179,7 +197,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
                 Detail
               </Link>
             )}
-            <Form method="post">
+            <Form method="post" onSubmit={() => setAuthUndo({ contentId: h.contentId, lastPage: h.lastPage })}>
               <input type="hidden" name="contentId" value={h.contentId} />
               <button
                 aria-label={`Hapus riwayat ${h.title ?? h.contentId}`}

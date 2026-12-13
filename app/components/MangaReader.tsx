@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { setChapterPage, getChapterPage } from "~/lib/progress";
+import { setChapterPage, getChapterPage, getChapterRatio } from "~/lib/progress";
 import { clampPage, currentPageFromRects, dragSnapPage, keyboardScrollDelta, keyboardScrollEdge, navProgressDecision, nearestSnapPage, progressPercent, pageLandEdge, queuedPageTarget, readerKeysOwnedByFocusedControl, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
@@ -183,7 +183,7 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
     setApplied(appliedKey);
     // Record the visit itself: guests who open a chapter and never turn
     // a page still get a /history entry (goTo only fires on page change).
-    if (!authenticated && totalImages > 0) setChapterPage(chapterId, start, meta);
+    if (totalImages > 0) setChapterPage(chapterId, start, meta); // mirror local: Continue works logged-in too
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedKey, flushPendingSync]);
 
@@ -191,7 +191,7 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
   metaRef.current = meta;
   const goTo = useCallback((value: number) => {
     const next = clampPage(value, totalImages);
-    if (!authenticated) setChapterPage(chapterId, next, metaRef.current);
+    setChapterPage(chapterId, next, metaRef.current);
     setPage(next);
     if (authenticated) {
       pendingSync.current = { chapterId, page: next };
@@ -235,6 +235,10 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     [mangaTitle, chapterLabelText, chapterId, detailHref, images.length],
   );
   const [page, goTo, ready] = useStoredPage(chapterId, images.length, initialPage, authenticated, progressMeta);
+  // Continuous progress 0..1 incl. intra-page scroll: page-only strip
+  // sat still through a whole long-strip page, then jumped.
+  const [fraction, setFraction] = useState(0);
+  const ratioSaveAt = useRef(0);
   const readyRef = useRef(ready);
   readyRef.current = ready;
   const [mode, setModeState] = useState<Mode>("vertical");
@@ -379,15 +383,19 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   useIsoLayoutEffect(() => {
     if (!ready || resumed.current) return;
     const startPage = pageRef.current;
-    if (startPage <= 0 || !scrollRef.current) { resumed.current = true; return; }
+    if ((startPage <= 0 && getChapterRatio(chapterId) <= 0) || !scrollRef.current) { resumed.current = true; return; }
     const root = scrollRef.current;
     const element = root.querySelector<HTMLElement>(`[data-idx="${startPage}"]`);
     if (!element) { resumed.current = true; return; }
+    const ratio = getChapterRatio(chapterId);
     const jump = () => {
       if (mode === "horizontal") {
         root.scrollTo({ left: snapLeft(element.offsetLeft, root.offsetLeft) });
-        element.scrollTop = 0;
-      } else element.scrollIntoView({ block: "start" });
+        element.scrollTop = ratio * Math.max(0, element.scrollHeight - element.clientHeight);
+      } else {
+        element.scrollIntoView({ block: "start" });
+        if (ratio > 0) window.scrollBy(0, ratio * element.getBoundingClientRect().height);
+      }
     };
     jump();
     // Placeholder heights change as earlier pages load; re-anchor once
@@ -517,7 +525,21 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         return;
       }
       navTarget.current = null;
+      const el = els[idx];
+      let ratio = 0;
+      if (el && mode === "vertical") {
+        const r = el.getBoundingClientRect();
+        ratio = relativePageOffset(window.innerHeight / 2, r.top, r.height);
+      } else if (el) {
+        ratio = el.scrollHeight > el.clientHeight
+          ? el.scrollTop / (el.scrollHeight - el.clientHeight) : 0;
+      }
+      if (images.length) setFraction(Math.min(1, (idx + ratio) / images.length));
       if (idx !== pageRef.current) goTo(idx);
+      else if (Date.now() - ratioSaveAt.current > 1000) {
+        ratioSaveAt.current = Date.now();
+        setChapterPage(chapterId, idx, { ...progressMeta, ratio });
+      }
     };
     const onScroll = () => {
       lastScrollAt.current = Date.now();
@@ -526,15 +548,17 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const onResize = () => { if (!raf) raf = requestAnimationFrame(compute); };
     const target: Window | HTMLElement = mode === "vertical" ? window : root;
     target.addEventListener("scroll", onScroll, { passive: true });
+    if (mode === "horizontal") root.addEventListener("scroll", onScroll, { passive: true, capture: true });
     window.addEventListener("resize", onResize);
     onResize();
     return () => {
       target.removeEventListener("scroll", onScroll);
+      root.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
       if (lockTimer) clearTimeout(lockTimer);
     };
-  }, [mode, goTo, images.length]);
+  }, [mode, goTo, images.length, authenticated, chapterId, progressMeta]);
 
   // Width change: restore the captured relative position inside the
   // current page after reflow, in both modes.
@@ -728,7 +752,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         </div>
         {images.length > 0 && (
           <div style={widthStyle} className="absolute inset-x-0 bottom-0 mx-auto h-0.5 w-full max-w-3xl bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={images.length} aria-valuenow={ready ? page + 1 : undefined} aria-valuetext={ready ? `Halaman ${page + 1} dari ${images.length} (${progressPercent(page, images.length)}%)` : undefined} aria-busy={!ready} aria-label="Kemajuan membaca">
-            <div className={`h-full bg-purple transition-[width] duration-300 ${ready ? "" : "animate-pulse"}`} style={{ width: ready ? `${((page + 1) / images.length) * 100}%` : "12%" }} />
+            <div className={`h-full bg-purple transition-[width] duration-300 ${ready ? "" : "animate-pulse"}`} style={{ width: ready ? `${Math.max(((page + 1) / images.length) * 100, fraction * 100)}%` : "12%" }} />
           </div>
         )}
       </div>

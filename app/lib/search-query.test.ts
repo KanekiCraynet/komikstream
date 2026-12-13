@@ -35,7 +35,7 @@ describe("normalizeSearchQuery", () => {
 });
 
 describe("searchRank genre/author match", () => {
-  const item = { title: "Solo Leveling", author: "Chugong", artist: "REDICE", genres: ["Action", "martial-arts"] };
+  const item = { title: "Solo Leveling", otherTitle: "Na Honjaman Level Up", author: "Chugong", artist: "REDICE", genres: ["Action", "martial-arts"] };
   it("matches genre name and slug spelling", () => {
     expect(searchRank(item, "action")).toBe(1);
     expect(searchRank(item, "Martial Arts")).toBe(1);
@@ -43,6 +43,7 @@ describe("searchRank genre/author match", () => {
   });
   it("title outranks genre, author matches, miss is -1", () => {
     expect(searchRank(item, "solo")).toBe(0);
+    expect(searchRank(item, "honjaman")).toBe(0);
     expect(searchRank(item, "chugong")).toBe(2);
     expect(searchRank(item, "romance")).toBe(-1);
   });

@@ -149,3 +149,15 @@ describe("cleanPersonName scraper junk", () => {
     expect(mergeMetadata([{ illustrator: ["A", "B"] }]).artist).toBe("A, B");
   });
 });
+
+describe("metadata normalize + slim latest", () => {
+  it("status/type/release Indonesian canonical, genre slug dedupe", () => {
+    const meta = mergeMetadata([{ status: "Ongoing", type: "manhwa", release: "Mar 2018", genres: [{ name: "Martial Arts" }, { name: "martial-arts" }] }]);
+    expect(meta).toMatchObject({ status: "Berjalan", type: "Manhwa", release: "2018" });
+    expect(extractGenres([{ name: "Martial Arts" }, { name: "martial-arts" }])).toHaveLength(1);
+  });
+  it("slim keeps latest chapters from ascending list", () => {
+    const slim = slimMetadata([{ chapters: [{ slug: "x-chapter-1" }, { slug: "x-chapter-9" }, { slug: "x-chapter-5" }] }], 2) as any[];
+    expect(slim[0].chapters.map((c: any) => c.slug)).toEqual(["x-chapter-9", "x-chapter-5"]);
+  });
+});

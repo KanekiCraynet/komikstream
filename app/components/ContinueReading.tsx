@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { listGuestHistory, type GuestProgress } from "~/lib/progress";
+import { dedupeSeries, listGuestHistory, type GuestProgress } from "~/lib/progress";
+import { upsertHistory } from "~/lib/actions/history";
 import { progressPercent } from "~/lib/progress-utils";
 import { chapterLabel } from "~/lib/chapter-label";
 
@@ -32,7 +33,29 @@ export function progressText(page: number, totalPages?: number): string {
  */
 export default function ContinueReading() {
   const [items, setItems] = useState<GuestProgress[]>([]);
-  useEffect(() => { setItems(listGuestHistory().slice(0, 6)); }, []);
+  useEffect(() => {
+    const guest = listGuestHistory();
+    setItems(dedupeSeries(guest).slice(0, 6));
+    // Sync: logged-in readers get server history merged in, and guest
+    // entries newer than the server copy are pushed up (guest -> login
+    // no longer loses Continue). Failures stay guest-only.
+    let cancelled = false;
+    fetch("/api/history").then((r) => (r.ok ? r.json() : null)).then((data) => {
+      if (cancelled || !data?.authenticated || !Array.isArray(data.items)) return;
+      const server = data.items as GuestProgress[];
+      const serverById = new Map(server.map((e) => [e.chapterId, e]));
+      for (const g of guest.slice(0, 20)) {
+        const sv = serverById.get(g.chapterId);
+        if (!sv || String(g.updatedAt) > String(sv.updatedAt))
+          void upsertHistory(g.chapterId, g.page).catch(() => {});
+      }
+      const merged = [...guest, ...server]
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      const byChapter = [...new Map(merged.map((e) => [e.chapterId, e])).values()];
+      if (!cancelled) setItems(dedupeSeries(byChapter).slice(0, 6));
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   if (!items.length) return null;
   return (
     <section aria-labelledby="continue-heading" className="ks-panel">

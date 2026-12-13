@@ -1,4 +1,4 @@
-import { chapterLabelShort, formatRating, isCanonicalChapterId, latestChapter } from "./chapter-label";
+import { assignChapterNumbers, chapterLabelShort, chapterNumber, formatRating, isCanonicalChapterId, latestChapter } from "./chapter-label";
 
 export type SankaChapter = {
   title?: string;
@@ -11,6 +11,8 @@ export type SankaChapter = {
 export type MangaMetadata = {
   rating?: string;
   otherTitle?: string;
+  /** Raw alt titles for search only; stripped before client serialization. */
+  searchAlt?: string;
   status?: string;
   type?: string;
   author?: string;
@@ -102,8 +104,26 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
   m.author = cleanPersonName(m.author ?? m.authors);
   m.artist = cleanPersonName(m.artist ?? m.illustrator ?? m.artists);
   delete m.illustrator;
-  m.otherTitle = latinAltTitle(str(m.otherTitle) ?? str(m.alternativeTitle));
+  m.searchAlt = [str(m.otherTitle), str(m.alternativeTitle), str(m.alternativeTitles), str(m.altTitle)]
+    .filter(Boolean).join(", ") || undefined;
+  m.otherTitle = latinAltTitle(m.searchAlt);
   m.release ||=  str(m.releaseYear);
+  // Display metadata in Indonesian, one spelling everywhere (cards,
+  // detail, JSON-LD): scraper status/type arrive in mixed ID/EN.
+  if (typeof m.status === "string") {
+    const st = m.status.trim().toLowerCase();
+    m.status = /berjalan|ongoing|on going|publishing|updating/.test(st) ? "Berjalan"
+      : /tamat|completed|complete|finished|end/.test(st) ? "Tamat" : m.status.trim();
+  }
+  if (typeof m.type === "string") {
+    const t = m.type.trim().toLowerCase();
+    m.type = t === "manhwa" ? "Manhwa" : t === "manga" ? "Manga"
+      : t === "manhua" ? "Manhua" : m.type.trim();
+  }
+  if (typeof m.release === "string") {
+    const year = m.release.match(/(?:19|20)\d{2}/);
+    if (year) m.release = year[0];
+  }
   m.reader ||=  str(m.viewCount);
   if (typeof m.series === "string") m.series = m.series.replace(/^series\s*:\s*/i, "").trim() || undefined;
   for (const k of ["synopsis", "rating", "author", "artist", "status", "type"] as const)
@@ -141,16 +161,18 @@ export function extractGenres(raw: unknown): GenreItem[] {
   const walk = (value: unknown) => {
     if (typeof value === "string" && value.trim()) {
       const name = normGenre(value);
-      if (!COMIC_TYPES.has(name.toLowerCase()) && !isChapterTag(name) && !seen.has(name)) seen.set(name, genreSlugify(name));
+      const slug = genreSlugify(name);
+      if (!COMIC_TYPES.has(name.toLowerCase()) && !isChapterTag(name) && slug && !seen.has(slug)) seen.set(slug, name);
     } else if (Array.isArray(value)) {
       for (const item of value) walk(item);
     } else if (value && typeof value === "object") {
       const obj = value as Record<string, unknown>;
       const add = (name: string, slug?: unknown) => {
         const n = normGenre(name);
-        if (!n || COMIC_TYPES.has(n.toLowerCase()) || isChapterTag(n)) return;
-        if (seen.has(n)) return;
-        seen.set(n, genreSlugify(n)); void slug;
+        const gslug = genreSlugify(n);
+        if (!n || !gslug || COMIC_TYPES.has(n.toLowerCase()) || isChapterTag(n)) return;
+        if (seen.has(gslug)) return;
+        seen.set(gslug, n); void slug;
       };
       if (typeof obj.name === "string") add(obj.name, obj.slug);
       else if (typeof obj.title === "string") add(obj.title, obj.slug);
@@ -159,7 +181,7 @@ export function extractGenres(raw: unknown): GenreItem[] {
   };
   for (const item of raw) walk(item);
   return [...seen.entries()]
-    .map(([name, slug]) => ({ name, slug }))
+    .map(([slug, name]) => ({ name, slug }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -236,9 +258,13 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
     : typeof head.alternativeTitle === "string" ? head.alternativeTitle : undefined);
   if (alt) head.otherTitle = alt; else delete head.otherTitle;
   delete head.alternativeTitle;
+  delete head.searchAlt;
   if (Array.isArray(head.chapters))
-    head.chapters = head.chapters
-      .filter((c: any) => c && isCanonicalChapterId(c.slug))
+    // Keep the LATEST chapters, whatever order the source stored:
+    // slicing the head kept the oldest when the list was ascending.
+    head.chapters = assignChapterNumbers(head.chapters
+      .filter((c: any) => c && isCanonicalChapterId(c.slug)))
+      .sort((a: any, b: any) => b.number - a.number)
       .slice(0, keepChapters);
   return [head];
 }
@@ -248,7 +274,15 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
 export function latestChapterMeta(chapters: unknown, genres?: unknown) {
   const list = metadataChapters(chapters, genres);
   const latest = latestChapter(list);
-  return latest
-    ? { slug: latest.slug, label: chapterLabelShort([latest.title, latest.slug], latest.number), count: list.length }
-    : undefined;
+  if (!latest) return undefined;
+  // Count dedupes same-number re-upload variants, like detail/catalog.
+  const seen = new Set<number>();
+  let count = 0;
+  for (const c of list) {
+    const n = typeof c.number === "number" && Number.isFinite(c.number)
+      ? c.number : chapterNumber([c.title, c.slug]);
+    if (n !== null) { if (seen.has(n)) continue; seen.add(n); }
+    count++;
+  }
+  return { slug: latest.slug, label: chapterLabelShort([latest.title, latest.slug], latest.number), count };
 }

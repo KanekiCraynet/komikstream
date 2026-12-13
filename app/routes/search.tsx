@@ -7,8 +7,8 @@ import { formatCountId } from "~/lib/format";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard from "~/components/MangaCard";
-import { getCover, getLatestChapter } from "~/lib/manga-card-helpers";
-import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, ratingOf, slimMetadata } from "~/lib/manga-types";
+import { getCover } from "~/lib/manga-card-helpers";
+import { extractGenres, mergeMetadata, latestChapterMeta, ratingOf, slimMetadata } from "~/lib/manga-types";
 import { seoMeta } from "~/lib/seo";
 import { hasCanonicalChapters } from "~/lib/catalog";
 
@@ -47,7 +47,7 @@ export async function loader({ request }: Route.LoaderArgs) {
         ...extractGenres(row.genres).flatMap((g) => [g.name, g.slug]),
         ...(meta.genres ?? []).flatMap((g) => [g.title, g.name, g.slug].filter((v): v is string => Boolean(v))),
       ];
-      return { row, rank: searchRank({ title: row.title, author: meta.author, artist: meta.artist, genres }, q) };
+      return { row, rank: searchRank({ title: row.title, otherTitle: meta.searchAlt ?? meta.otherTitle, author: meta.author, artist: meta.artist, genres }, q) };
     })
     .filter((entry) => entry.rank >= 0)
     .sort((a, b) => a.rank - b.rank)
@@ -57,7 +57,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const page = parsePage(params.get("page"), totalPages);
   const results = matches.slice(offsetForPage(page, PAGE_SIZE), offsetForPage(page, PAGE_SIZE) + PAGE_SIZE);
   return data({ q, total, page, pageCount: totalPages, tooShort: false,
-    results: results.map((r) => ({ ...r, rating: ratingOf(r.chapters, r.genres), metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
+    results: results.map((r) => ({ ...r, rating: ratingOf(r.chapters, r.genres), metaChapterCount: latestChapterMeta(r.chapters, r.genres)?.count ?? 0, latest: latestChapterMeta(r.chapters, r.genres),
       chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) })) }, { headers: publicCacheHeaders(request) });
 }
 
@@ -70,7 +70,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         <input
           name="q"
           defaultValue={q}
-          placeholder="Cari judul, penulis, genre…"
+          placeholder="Cari judul, judul lain, penulis, genre…"
           maxLength={100}
           className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-base text-white placeholder:text-faint"
         />
@@ -113,7 +113,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
               rating={m.rating}
               status={meta.status}
               chapterCount={m.metaChapterCount || m._count.komikChapters || undefined}
-              genres={extractGenres(m.genres).map((g) => g.name)}
+              genres={[...extractGenres(m.genres), ...extractGenres(m.chapters)].filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i).map((g) => g.name)}
               eager={index < 6}
             />
           );

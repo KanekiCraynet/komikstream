@@ -21,9 +21,11 @@ export default function TrendingSection({ items }: { items: HomeCardItem[] }) {
           const slug = item.topChapters[0]?.slug ?? chSlug(item);
           return (
             <div key={item.id} className="w-[38vw] max-w-[160px] flex-shrink-0 sm:w-[160px] lg:w-[calc((100%-3rem)/5)] lg:max-w-none">
+              <div className="group">
               <Link
-                to={slug ? `/${slug}` : `/manga/${item.slug}`}
-                className="ks-focus group block cursor-pointer"
+                to={`/manga/${item.slug}`}
+                className="ks-focus block cursor-pointer rounded-lg"
+                aria-label={`Detail ${item.title}`}
               >
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-white/[0.07] transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
                   {getCover(item.chapters) ? (
@@ -38,16 +40,17 @@ export default function TrendingSection({ items }: { items: HomeCardItem[] }) {
                     <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>
                   )}
                 </div>
-                <div className="mt-2">
-                  <span className="line-clamp-2 block min-h-10 text-sm font-semibold leading-5 text-white transition-colors group-hover:text-purple-soft">
-                    {item.title}
-                  </span>
-                  <span className="mt-0.5 block h-5 truncate text-meta leading-5 text-muted">{slug ? (item.topChapters[0]?.label ?? labelChapter(slug)) : "\u00a0"}</span>
+                <span className="mt-2 line-clamp-2 block min-h-10 text-sm font-semibold leading-5 text-white transition-colors group-hover:text-purple-soft">
+                  {item.title}
+                </span>
+              </Link>
+                  <span className="mt-0.5 block h-5 truncate text-meta leading-5 text-muted">{slug
+                    ? <Link to={`/${slug}`} className="ks-focus inline-flex min-h-5 items-center rounded font-semibold text-purple-soft hover:text-white" aria-label={`${item.title} ${item.topChapters[0]?.label ?? labelChapter(slug)}`}>{item.topChapters[0]?.label ?? labelChapter(slug)}</Link>
+                    : "\u00a0"}</span>
                   <div className="mt-0.5 flex h-4 items-center text-xs font-bold text-muted">
                     {m.rating ? <div className="flex items-center gap-0.5"><Stars rating={m.rating} /><span className="ml-1 text-xs text-muted">{m.rating}</span></div> : <span aria-hidden="true">{"\u00a0"}</span>}
                   </div>
-                </div>
-              </Link>
+              </div>
             </div>
           );
         })}

@@ -12,6 +12,9 @@ export interface GuestProgress {
   /** Chapter page count recorded by the reader; absent on older
    *  entries, which then show page-only progress (no percent). */
   totalPages?: number;
+  /** Intra-page scroll ratio 0..1 (long-strip pages are taller than
+   *  the viewport; page alone resumed at the page top). */
+  ratio?: number;
 }
 
 function load(): GuestProgress[] {
@@ -19,12 +22,21 @@ function load(): GuestProgress[] {
     const raw = localStorage.getItem(STORE_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return [];
-    return list.filter((e) => e && typeof e.chapterId === "string" && Number.isFinite(e.page))
+    const clean = list.filter((e) => e && typeof e.chapterId === "string" && Number.isFinite(e.page))
       .map((e) => ({
         ...e,
         page: Math.max(0, Math.floor(e.page)),
         totalPages: Number.isFinite(e.totalPages) && e.totalPages >= 1 ? Math.floor(e.totalPages) : undefined,
+        ratio: Number.isFinite(e.ratio) ? Math.min(1, Math.max(0, e.ratio)) : undefined,
       }));
+    // Dedupe duplicate chapterIds (legacy double-writes): newest wins.
+    const byId = new Map<string, GuestProgress>();
+    clean.forEach((e, i) => {
+      const prev = byId.get(e.chapterId);
+      if (!prev || String(e.updatedAt) >= String(prev.updatedAt)) byId.set(e.chapterId, e);
+      void i;
+    });
+    return [...byId.values()];
   } catch {
     return [];
   }
@@ -40,10 +52,25 @@ export function getChapterPage(chapterId: string): number {
   return load().find((entry) => entry.chapterId === chapterId)?.page ?? 0;
 }
 
+export function getChapterRatio(chapterId: string): number {
+  return load().find((entry) => entry.chapterId === chapterId)?.ratio ?? 0;
+}
+
+/** One entry per series (newest chapter read), for Continue/history. */
+export function dedupeSeries<T extends { chapterId: string; detailHref?: string | null; title?: string | null }>(list: T[]): T[] {
+  const seen = new Set<string>();
+  return list.filter((e) => {
+    const key = e.detailHref || e.title || e.chapterId.replace(/-chapter-.*$/i, "");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function setChapterPage(
   chapterId: string,
   page: number,
-  meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null; totalPages?: number },
+  meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null; totalPages?: number; ratio?: number },
 ) {
   const prev = load().find((entry) => entry.chapterId === chapterId);
   const list = load().filter((entry) => entry.chapterId !== chapterId);
@@ -55,6 +82,8 @@ export function setChapterPage(
     chapterLabel: meta?.chapterLabel ?? prev?.chapterLabel,
     detailHref: meta?.detailHref ?? prev?.detailHref,
     totalPages: meta?.totalPages && meta.totalPages >= 1 ? Math.floor(meta.totalPages) : prev?.totalPages,
+    ratio: meta?.ratio !== undefined && Number.isFinite(meta.ratio)
+      ? Math.min(1, Math.max(0, meta.ratio)) : prev?.ratio,
   });
   save(list);
 }
@@ -73,4 +102,11 @@ export function removeGuestHistory(chapterId: string) {
 
 export function clearGuestHistory() {
   save([]);
+}
+
+/** Undo delete/clear: merge entries back, existing newer rows win. */
+export function restoreGuestHistory(entries: GuestProgress[]) {
+  const byId = new Map(load().map((e) => [e.chapterId, e]));
+  for (const e of entries) if (!byId.has(e.chapterId)) byId.set(e.chapterId, e);
+  save([...byId.values()].sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt))));
 }

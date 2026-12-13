@@ -10,17 +10,20 @@ import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { latestChapterMeta, metadataChapters } from "~/lib/manga-types";
 import { assignChapterNumbers, canonicalLatestChapterId, chapterLabel, isCanonicalChapterId, isUuidChapterId } from "~/lib/chapter-label";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
+import { dedupeChapters } from "~/lib/catalog";
 
 /** Prev/next in reading order from the metadata chapter list (newest-first,
  *  so the next chapter to read sits one index lower). */
 function neighbours(chapters: unknown, genres: unknown, chapterId: string) {
-  const list = assignChapterNumbers(metadataChapters(chapters, genres))
+  const list = assignChapterNumbers(dedupeChapters(metadataChapters(chapters, genres)))
     .sort((a, b) => b.number - a.number);
   const i = list.findIndex((c) => c.slug === chapterId);
   if (i < 0) return { prevChapter: null, nextChapter: null, chapterLabelText: chapterLabel(chapterId) };
+  const prev = list[i + 1]?.slug ?? null;
+  const next = list[i - 1]?.slug ?? null;
   return {
-    prevChapter: list[i + 1]?.slug ?? null,
-    nextChapter: list[i - 1]?.slug ?? null,
+    prevChapter: prev === chapterId ? null : prev,
+    nextChapter: next === chapterId ? null : next,
     chapterLabelText: chapterLabel([list[i].title, list[i].slug], list[i].number),
   };
 }

@@ -3,11 +3,11 @@ import { data, Link, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
 import MangaCard from "~/components/MangaCard";
-import { getCover, getLatestChapter } from "~/lib/manga-card-helpers";
+import { getCover } from "~/lib/manga-card-helpers";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
-import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, ratingOf, slimMetadata } from "~/lib/manga-types";
+import { extractGenres, mergeMetadata, latestChapterMeta, ratingOf, slimMetadata } from "~/lib/manga-types";
 import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
@@ -32,7 +32,7 @@ export function meta({ data }: Route.MetaArgs) {
 
 const PAGE_SIZE = 30;
 const slimItems = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
-  rows.map((r) => ({ ...r, rating: ratingOf(r.chapters, r.genres), metaChapterCount: metadataChapters(r.chapters, r.genres).length, latest: latestChapterMeta(r.chapters, r.genres),
+  rows.map((r) => ({ ...r, rating: ratingOf(r.chapters, r.genres), metaChapterCount: latestChapterMeta(r.chapters, r.genres)?.count ?? 0, latest: latestChapterMeta(r.chapters, r.genres),
     chapters: slimMetadata(r.chapters, 1), genres: slimMetadata(r.genres, 1) }));
 
 export async function loader(args: Route.LoaderArgs) {
@@ -119,8 +119,12 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
     const target = byKey ?? byHref;
     // A now-disabled pager (aria-disabled, still a link) or a vanished
     // control (Reset) falls back to the results heading.
-    if (target && target.getAttribute("aria-disabled") !== "true") target.focus();
-    else headingRef.current?.focus();
+    // preventScroll: focusing the bottom pager used to yank the page
+    // back down after pagination; results start at the heading.
+    if (target && target.getAttribute("aria-disabled") !== "true")
+      target.focus({ preventScroll: true });
+    else headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView({ block: "start" });
   }, [searchString]);
   return (
     <div ref={containerRef} className="ks-container py-4 sm:py-10" onClickCapture={onCatalogClick}>
@@ -185,7 +189,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               rating={item.rating}
               status={meta.status}
               chapterCount={item.metaChapterCount || item._count.komikChapters || undefined}
-              genres={extractGenres(item.genres).map((g) => g.name)}
+              genres={[...extractGenres(item.genres), ...extractGenres(item.chapters)].filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i).map((g) => g.name)}
               eager={index < 5}
             />
           );

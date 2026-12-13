@@ -1,4 +1,4 @@
-import { isCanonicalChapterId } from "~/lib/chapter-label";
+import { chapterNumber, isCanonicalChapterId } from "~/lib/chapter-label";
 
 export function initials(title: string): string {
   return title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "K";
@@ -20,7 +20,11 @@ export function getLatestChapter(chapters: unknown): string | undefined {
   if (!Array.isArray(chapters)) return undefined;
   const head = chapters[0] as Record<string, unknown> | undefined;
   const list = Array.isArray(head?.chapters) ? head.chapters : [];
-  const first = list[0] as Record<string, unknown> | undefined;
-  const value = first?.slug ?? first?.chapterId ?? head?.chapterId ?? head?.latestChapter;
+  // Max chapter number wins, not list head (ascending lists exist).
+  const ranked = (list as Record<string, unknown>[])
+    .map((c) => ({ c, n: typeof c.number === "number" ? c.number
+      : chapterNumber([c.title as string, c.slug as string]) ?? -1 }))
+    .sort((a, b) => b.n - a.n)[0]?.c;
+  const value = ranked?.slug ?? ranked?.chapterId ?? head?.chapterId ?? head?.latestChapter;
   return isCanonicalChapterId(value as string) ? (value as string) : undefined;
 }

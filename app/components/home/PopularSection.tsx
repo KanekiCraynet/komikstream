@@ -10,7 +10,7 @@ import type { PopularItem } from "./shared";
 const POPULAR_PERIODS = [
   { key: "weekly", label: "Mingguan", empty: "Belum ada data.", note: "Bacaan 7 hari, dilengkapi chapter terbaru." },
   { key: "monthly", label: "Bulanan", empty: "Belum ada data.", note: "Bacaan 30 hari, dilengkapi pembaca terbanyak." },
-  { key: "allTime", label: "Sepanjang waktu", empty: "Belum ada data.", note: "Bookmark, dilengkapi chapter terbanyak." },
+  { key: "allTime", label: "Semua", empty: "Belum ada data.", note: "Sepanjang waktu: bookmark, dilengkapi chapter terbanyak." },
 ] as const;
 
 export default function PopularSection({
@@ -28,7 +28,7 @@ export default function PopularSection({
       <div className="ks-section-head !mb-3">
         <h2 id="popular-heading" className="ks-section-title"><SectionIcon d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a2 2 0 0 0 2 4h1m10-4h3a2 2 0 0 1-2 4h-1" />Populer</h2>
       </div>
-      <div className="grid h-12 w-full grid-cols-3 gap-1 rounded-lg border border-border bg-ink/40 p-1" role="tablist" aria-label="Periode popular">
+      <div className="grid h-12 w-full grid-cols-3 gap-1 rounded-lg border border-border bg-ink/40 p-1" role="tablist" aria-label="Periode populer">
         {POPULAR_PERIODS.map(({ label: period }, index) => (
           <button
             key={period}
@@ -47,7 +47,7 @@ export default function PopularSection({
             }}
             className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-muted hover:text-white"}`}
           >
-            {period === "Sepanjang waktu" ? "Semua" : period}
+            {period}
           </button>
         ))}
       </div>

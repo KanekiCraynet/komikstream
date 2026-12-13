@@ -93,11 +93,13 @@ export default function MangaCard({
           {title}
         </h3>
       </Link>
-      <p className="mt-0.5 h-5 truncate text-meta leading-5 text-muted">{chapterLabel ?? "\u00a0"}</p>
+      <p className="mt-0.5 h-5 truncate text-meta leading-5 text-muted">{chapterLabel && isCanonicalChapterId(latestChapter)
+        ? <Link to={`/${latestChapter}`} className="ks-focus inline-flex min-h-5 items-center rounded font-semibold text-purple-soft hover:text-white" aria-label={`${title} ${chapterLabel}`}>{chapterLabel}</Link>
+        : chapterLabel ?? "\u00a0"}</p>
       <p className="mt-1 flex h-5 items-center gap-1 truncate text-meta leading-5">
           {status ? <span className="truncate text-faint">{status}</span> : <span aria-hidden="true">{"\u00a0"}</span>}
         </p>
-      <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{genres?.length ? genres.slice(0, 3).join(" · ") : "\u00a0"}</p>
+      <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{genres?.length ? <><span className="sr-only">Genre: </span>{genres.slice(0, 3).join(" · ")}</> : "\u00a0"}</p>
       <div className="h-3 shrink-0" aria-hidden="true" />
       <BookmarkButton slug={slug} title={title} cover={cover} chapterLabel={chapterLabel} />
     </article>

@@ -41,7 +41,7 @@ export async function loader({ request }: { request: Request }) {
       const meta = mergeMetadata(row.chapters, row.genres);
       const genres = [...extractGenres(row.genres).flatMap((g) => [g.name, g.slug]),
         ...(meta.genres ?? []).flatMap((g) => [g.title, g.name, g.slug].filter((v): v is string => Boolean(v)))];
-      return { row, rank: searchRank({ title: row.title, author: meta.author, artist: meta.artist, genres }, q) };
+      return { row, rank: searchRank({ title: row.title, otherTitle: meta.searchAlt ?? meta.otherTitle, author: meta.author, artist: meta.artist, genres }, q) };
     })
     .filter((entry) => entry.rank >= 0)
     .sort((a, b) => a.rank - b.rank)

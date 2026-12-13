@@ -73,13 +73,13 @@ export type CatalogRow = {
  *  lists are newest-first, so the kept entry is the preferred one.
  *  Unnumbered chapters only dedupe by slug; their fallback numbers are
  *  positional and must not collide with real numbers. */
-export function dedupeChapters<T extends { slug: string; title?: string }>(list: T[]): T[] {
+export function dedupeChapters<T extends { slug: string; title?: string; number?: number }>(list: T[]): T[] {
   const slugs = new Set<string>();
   const numbers = new Set<number>();
   return list.filter((c) => {
     const slug = c.slug.trim().toLowerCase().replace(/\/+$/, "");
     if (slugs.has(slug)) return false;
-    const n = chapterNumber([c.title, c.slug]);
+    const n = typeof c.number === "number" && Number.isFinite(c.number) ? c.number : chapterNumber([c.title, c.slug]);
     if (n !== null && numbers.has(n)) return false;
     slugs.add(slug);
     if (n !== null) numbers.add(n);
@@ -128,7 +128,7 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
       const genres = [...extractGenres(row.genres), ...extractGenres(row.chapters)]
         .flatMap((g) => [g.name, g.slug]);
       const rank = searchRank(
-        { title: row.title, author: meta.author, artist: meta.artist, genres }, f.q);
+        { title: row.title, otherTitle: meta.searchAlt ?? meta.otherTitle, author: meta.author, artist: meta.artist, genres }, f.q);
       if (rank < 0) return false;
       ranks.set(row, rank);
     }
@@ -138,6 +138,18 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
   });
   const rating = (r: T) => parseFloat((mergeMetadata(r.chapters, r.genres).rating ?? "").replace(",", ".")) || 0;
   const time = (r: T) => (r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0);
+  // "Terbaru" = newest chapter release date, not row sync time: a bulk
+  // resync touches updatedAt for old series and buried real updates.
+  const latestCache = new Map<T, number>();
+  const latestAt = (r: T) => {
+    let v = latestCache.get(r);
+    if (v === undefined) {
+      v = Math.max(0, ...metadataChapters(r.chapters, r.genres)
+        .map((c) => parseChapterDate(c.date ?? c.releaseTime)?.getTime() ?? 0)) || time(r);
+      latestCache.set(r, v);
+    }
+    return v;
+  };
   return kept.sort((a, b) => {
     const byRank = (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0);
     if (byRank) return byRank;
@@ -145,9 +157,28 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
       case "rating": return rating(b) - rating(a) || time(b) - time(a);
       case "az": return a.title.localeCompare(b.title, "id");
       case "chapters": return canonicalChapterCount(b) - canonicalChapterCount(a) || time(b) - time(a);
-      default: return time(b) - time(a);
+      default: return latestAt(b) - latestAt(a) || time(b) - time(a);
     }
   });
+}
+
+/** Detail chapter search: a numeric query ("10", "10,5", "ch 10.5")
+ *  matches that exact chapter only — substring search made "1" return
+ *  1, 10-19, 21, 100... Text queries match chapter titles. */
+export function chapterMatchesQuery(
+  chapter: { slug: string; title?: string; number?: number },
+  rawQuery: string,
+): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const numeric = q.replace(/^(?:chapter|ch\.?)\s*/, "");
+  if (/^\d+(?:[.,]\d+)?$/.test(numeric)) {
+    const want = parseFloat(numeric.replace(",", "."));
+    const have = typeof chapter.number === "number" && Number.isFinite(chapter.number)
+      ? chapter.number : chapterNumber([chapter.title, chapter.slug]);
+    return have !== null && Math.abs(have - want) < 1e-9;
+  }
+  return (chapter.title ?? "").toLowerCase().includes(q);
 }
 
 /** Relative time + freshness for chapter dates. Source dates arrive as

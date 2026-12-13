@@ -20,16 +20,21 @@ export function chapterNumber(raw?: string | (string | null | undefined)[] | nul
     if (!item) continue;
     const s = item.trim();
     if (!s || UUID.test(s) || CUID.test(s)) continue;
-    const m = s.match(/chapter[-_\s]*(\d+(?:\.\d+)?)/i)
-      ?? s.match(/\bch\.?\s*(\d+(?:\.\d+)?)\b/i)
-      ?? (!/[0-9a-f]{8}-/i.test(s) ? s.match(/-(\d+(?:\.\d+)?)(?:[-_].*)?$/) : null);
-    if (m) return parseFloat(m[1]);
+    // Decimal chapters arrive as 12.5, 12,5 (ID), or slug-encoded 12-5.
+    // A title candidate is tried first, so a re-upload slug x-chapter-10-2
+    // titled "Chapter 10" still reads 10, never 10,2.
+    const m = s.match(/chapter[-_](\d+)-(\d{1,2})(?:[-_].*)?$/i)
+      ?? s.match(/chapter[-_\s]*(\d+(?:[.,]\d+)?)/i)
+      ?? s.match(/\bch\.?\s*(\d+(?:[.,]\d+)?)\b/i)
+      ?? (!/[0-9a-f]{8}-/i.test(s) ? s.match(/-(\d+(?:[.,]\d+)?)(?:[-_].*)?$/) : null);
+    if (m) return parseFloat(m[2] ? `${m[1]}.${m[2]}` : m[1].replace(",", "."));
   }
   return null;
 }
 
 export const formatChapterNumber = (n: number) =>
-  Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2))).replace(".", ",");
+  Number.isInteger(n) ? String(n)
+    : String(parseFloat(n.toFixed(3))).replace(".", ",");
 
 /** Human chapter label, never a raw UUID/cuid. Fallback may be a derived
  *  number (index from oldest) when title/slug carry none. */
@@ -54,10 +59,14 @@ export type NumberedChapter<T> = T & { number: number };
 /** Assign a number to every chapter: parsed when present, else index from
  *  oldest. Source lists are newest-first; an ascending parsed sequence
  *  flips the index direction. */
-export function assignChapterNumbers<T extends { slug: string; title?: string }>(
+export function assignChapterNumbers<T extends { slug: string; title?: string; number?: number }>(
   list: T[],
 ): NumberedChapter<T>[] {
-  const parsed = list.map((c) => chapterNumber([c.title, c.slug]));
+  // Source `number` field wins: it carries decimals (10.5) that a
+  // hyphen-encoded slug cannot state unambiguously.
+  const parsed = list.map((c) =>
+    typeof c.number === "number" && Number.isFinite(c.number) && c.number >= 0
+      ? c.number : chapterNumber([c.title, c.slug]));
   const known = parsed.filter((n): n is number => n !== null);
   const ascending = known.length > 1 && known[0] < known[known.length - 1];
   return list.map((c, i) => ({
@@ -67,7 +76,7 @@ export function assignChapterNumbers<T extends { slug: string; title?: string }>
 }
 
 /** Latest = max chapter number, never the oldest row sync inserted last. */
-export function latestChapter<T extends { slug: string; title?: string }>(
+export function latestChapter<T extends { slug: string; title?: string; number?: number }>(
   list: T[],
 ): NumberedChapter<T> | undefined {
   const numbered = assignChapterNumbers(list);

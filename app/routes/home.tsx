@@ -19,7 +19,7 @@ import { formatCountId, parseViewCount } from "~/lib/format";
 import { parseRating } from "~/lib/chapter-label";
 import { assignChapterNumbers, chapterLabelShort, formatRating } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
-import { hasCanonicalChapters, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
+import { dedupeChapters, hasCanonicalChapters, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
 
 export const meta: Route.MetaFunction = () =>
   seoMeta({
@@ -146,7 +146,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
   const slim = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) =>
     rows.map((r) => {
-      const numbered = assignChapterNumbers(metadataChapters(r.chapters, r.genres));
+      const numbered = assignChapterNumbers(dedupeChapters(metadataChapters(r.chapters, r.genres)));
       const top = [...numbered].sort((a, b) => b.number - a.number).slice(0, 3)
         .map((c) => { const t = relativeChapterTime(c.date ?? c.releaseTime);
           return { slug: c.slug, label: chapterLabelShort([c.title, c.slug], c.number), date: t.label, isNew: t.isNew }; });
