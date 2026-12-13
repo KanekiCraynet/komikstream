@@ -39,7 +39,7 @@ export default function SearchOverlay() {
         type="button"
         aria-label="Buka pencarian"
         onClick={() => setOpen(true)}
-        className="ks-focus flex h-11 w-11 items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 text-left text-sm text-faint transition hover:border-soft hover:text-white sm:w-56"
+        className="ks-focus flex h-12 w-12 items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 text-left text-sm text-faint transition hover:border-soft hover:text-white sm:w-56"
       >
         <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
         <span className="hidden sm:inline">Cari manga…</span>
@@ -48,7 +48,7 @@ export default function SearchOverlay() {
 
       {open && (
         <div
-          className="fixed inset-0 z-[60] flex items-start justify-center bg-black/70 px-4 pt-24 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/70 px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm sm:px-4 sm:pt-24"
           role="dialog"
           aria-modal="true"
           aria-label="Cari manga"
@@ -56,7 +56,7 @@ export default function SearchOverlay() {
             if (event.currentTarget === event.target) setOpen(false);
           }}
         >
-          <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-elevated p-2.5 shadow-[0_32px_80px_rgb(0_0_0/0.6)]">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-[min(36rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2.5 shadow-[0_32px_80px_rgb(0_0_0/0.6)]">
           <form action="/search" method="get" className="flex items-center gap-2">
             <input
               autoFocus
@@ -65,13 +65,13 @@ export default function SearchOverlay() {
               name="q"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari manga…"
-              className="ks-focus min-h-11 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-faint"
+              placeholder="Cari judul, penulis, genre…"
+              className="ks-focus min-h-12 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-faint"
             />
-            <button type="submit" aria-label="Cari" className="ks-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple text-white transition hover:bg-purple-hover">
+            <button type="submit" aria-label="Cari" className="ks-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple text-white transition hover:bg-purple-hover">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
             </button>
-            <button type="button" aria-label="Tutup pencarian" onClick={() => setOpen(false)} className="ks-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl text-faint hover:bg-white/10 hover:text-white">
+            <button type="button" aria-label="Tutup pencarian" onClick={() => setOpen(false)} className="ks-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xl text-faint hover:bg-white/10 hover:text-white">
               <span aria-hidden="true">×</span>
             </button>
           </form>
@@ -83,11 +83,11 @@ export default function SearchOverlay() {
             </div>
           )}
           {suggestions.length > 0 && (
-            <ul className="mt-2 divide-y divide-white/[0.06]" aria-label="Saran pencarian">
+            <ul className="mt-2 max-h-[55dvh] divide-y overflow-y-auto overscroll-contain divide-white/[0.06]" aria-label="Saran pencarian">
               {suggestions.map((s) => (
                 <li key={s.slug}>
-                  <Link to={`/manga/${s.slug}`} onClick={() => setOpen(false)} className="ks-focus flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06]">
-                    {s.cover ? <img referrerPolicy="no-referrer" src={s.cover} alt="" width={32} height={44} className="h-11 w-8 shrink-0 rounded bg-white/[0.08] object-cover" /> : <span className="h-11 w-8 shrink-0 rounded bg-white/[0.08]" aria-hidden="true" />}
+                  <Link to={`/manga/${s.slug}`} onClick={() => setOpen(false)} className="ks-focus flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06]">
+                    {s.cover ? <img referrerPolicy="no-referrer" src={s.cover} alt="" width={32} height={44} className="h-12 w-8 shrink-0 rounded bg-white/[0.08] object-cover" /> : <span className="h-12 w-8 shrink-0 rounded bg-white/[0.08]" aria-hidden="true" />}
                     <span className="truncate text-sm font-semibold text-white">{s.title}</span>
                   </Link>
                 </li>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { data, Link, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
@@ -62,9 +63,10 @@ export async function loader(args: Route.LoaderArgs) {
 export default function MangaIndex({ loaderData }: Route.ComponentProps) {
   const { items, total, page, pageCount: totalPages, genreSlug, genres, filters } = loaderData;
   const [searchParams] = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(Boolean(genreSlug || filters.q || filters.status || filters.type || filters.sort !== "latest"));
   const genreLabel = genreSlug ? genres.find((g) => g.slug === genreSlug)?.name ?? genreSlug : null;
   return (
-    <div className="ks-container py-8 sm:py-10">
+    <div className="ks-container py-4 sm:py-10">
       <section className="ks-panel">
       <div className="ks-section-head">
         <h1 className="ks-h2 flex items-center gap-3">
@@ -73,6 +75,12 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         </h1>
         <span className="rounded-full bg-purple px-3.5 py-1.5 text-xs font-bold text-white">{total} judul</span>
       </div>
+      <div className="mb-4 md:mb-0">
+        <button type="button" aria-expanded={filtersOpen} aria-controls="catalog-filters" onClick={() => setFiltersOpen((v) => !v)} className="ks-focus flex min-h-12 w-full items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-white md:hidden">
+          Filter &amp; genre
+          <span className={`text-purple-soft transition ${filtersOpen ? "rotate-180" : ""}`} aria-hidden="true">⌄</span>
+        </button>
+        <div id="catalog-filters" className={`${filtersOpen ? "block" : "hidden"} pt-3 md:block md:pt-0`}>
       {genres.length > 0 && (
         <div className="mb-4"><GenrePills genres={genres} limit={16} activeSlug={genreSlug} includeAll fill /></div>
       )}
@@ -82,28 +90,30 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         method="get" className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
         {genreSlug && <input type="hidden" name="genre" value={genreSlug} />}
         <input name="q" defaultValue={filters.q} placeholder="Cari di katalog…" maxLength={100}
-          className="ks-focus min-h-11 min-w-0 flex-1 basis-48 rounded-full border border-white/10 bg-surface px-4 text-sm text-white placeholder:text-faint" />
+          className="ks-focus min-h-12 min-w-0 flex-1 basis-full rounded-full border border-white/10 bg-surface px-4 text-base sm:basis-48 sm:text-sm text-white placeholder:text-faint" />
         <select name="sort" defaultValue={filters.sort} aria-label="Urutkan"
-          className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
+          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-3 text-base font-semibold text-white sm:flex-none sm:text-sm">
           {CATALOG_SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
         </select>
         <select name="status" defaultValue={filters.status} aria-label="Status"
-          className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
+          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-3 text-base font-semibold text-white sm:flex-none sm:text-sm">
           <option value="">Semua status</option>
           {CATALOG_STATUSES.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
         </select>
         <select name="type" defaultValue={filters.type} aria-label="Tipe"
-          className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
+          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-3 text-base font-semibold text-white sm:flex-none sm:text-sm">
           <option value="">Semua tipe</option>
           {CATALOG_TYPES.map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
         </select>
-        <button type="submit" className="ks-focus ks-btn-primary min-h-11">Terapkan</button>
+        <button type="submit" className="ks-focus ks-btn-primary min-h-12">Terapkan</button>
         {(filters.q || filters.status || filters.type || filters.sort !== "latest" || genreSlug) && (
-          <Link to="/manga" className="ks-focus ks-btn-ghost min-h-11">Reset</Link>
+          <Link to="/manga" className="ks-focus ks-btn-ghost min-h-12">Reset</Link>
         )}
         <span className="text-sm text-muted" role="status">{total} hasil</span>
       </form>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((item, index) => {
           const meta = mergeMetadata(item.chapters, item.genres);
           return (

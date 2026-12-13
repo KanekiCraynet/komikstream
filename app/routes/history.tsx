@@ -66,7 +66,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
         <div className="mb-4 flex items-center justify-between">
           <h1 className="ks-h2">Riwayat baca{guestItems?.length ? ` (${guestItems.length})` : ""}</h1>
           {!!guestItems?.length && (
-            <button type="button" className="ks-focus min-h-11 rounded-full px-3 text-sm text-red-400 hover:text-red-300"
+            <button type="button" className="ks-focus min-h-12 rounded-full px-3 text-sm text-red-400 hover:text-red-300"
               onClick={() => { clearGuestHistory(); setGuestItems([]); }}>
               Hapus semua
             </button>
@@ -83,12 +83,12 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           <div className="space-y-2">
             {guestItems.map((h) => (
               <div key={h.chapterId} className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
-                <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-11 min-w-0 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
+                <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-12 min-w-0 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
                   <span className="truncate">{h.title ?? h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
                   <span className="text-xs font-normal text-faint">{h.chapterLabel ?? chapterLabel(h.chapterId)} · halaman {h.page + 1} · {new Date(h.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </Link>
                 <button type="button" aria-label={`Hapus riwayat ${h.title ?? h.chapterId}`}
-                  className="ks-focus ml-2 inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
+                  className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
                   onClick={() => { removeGuestHistory(h.chapterId); setGuestItems(listGuestHistory()); }}>
                   Hapus
                 </button>
@@ -131,7 +131,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           >
             <Link
               to={`/komik/${h.contentId}`}
-              className="ks-focus flex min-h-11 min-w-0 items-center truncate rounded font-medium text-muted transition hover:text-purple-soft"
+              className="ks-focus flex min-h-12 min-w-0 items-center truncate rounded font-medium text-muted transition hover:text-purple-soft"
             >
               {h.contentId} — page {h.lastPage}
             </Link>
@@ -139,7 +139,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
               <input type="hidden" name="contentId" value={h.contentId} />
               <button
                 aria-label={`Delete history ${h.contentId}`}
-                className="ks-focus ml-2 inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
+                className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
               >
                 Delete
               </button>

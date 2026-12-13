@@ -15,13 +15,13 @@ export default function BottomNav() {
   const { pathname } = useLocation();
   if (pathname.startsWith("/chapter/") || pathname.includes("-chapter-")) return null;
   return (
-    <nav aria-label="Navigasi bawah" className="ks-safe-b fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.08] bg-ink/95 backdrop-blur-xl md:hidden">
-      <div className="grid h-16 grid-cols-5">
+    <nav aria-label="Navigasi bawah" className="ks-safe-b fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.08] bg-ink/95 shadow-[0_-8px_24px_rgb(0_0_0/0.35)] backdrop-blur-xl md:hidden">
+      <div className="mx-auto grid h-16 max-w-md grid-cols-5 px-1">
         {BOTTOM_NAV.map(({ to, label, icon }) => {
           const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
           return (
             <Link key={to} to={to} aria-current={active ? "page" : undefined}
-              className={`ks-focus flex flex-col items-center justify-center gap-1 text-micro font-semibold transition ${active ? "text-purple-soft" : "text-muted active:text-white"}`}>
+              className={`ks-focus relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-micro font-semibold leading-4 transition ${active ? "text-white before:absolute before:inset-x-3 before:top-1 before:h-0.5 before:rounded-full before:bg-purple" : "text-muted active:bg-white/[0.06] active:text-white"}`}>
               <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
               {label}
             </Link>

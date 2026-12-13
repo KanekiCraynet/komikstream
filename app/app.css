@@ -51,8 +51,9 @@
 
 html,
 body {
-  @apply bg-ink font-sans text-base leading-relaxed text-white antialiased;
-  overflow-x: hidden;
+  @apply bg-ink font-sans text-base leading-6 tracking-[0.01em] text-white antialiased;
+  overflow-x: clip;
+  max-width: 100%;
   min-height: 100%;
   color-scheme: dark;
   text-rendering: optimizeLegibility;
@@ -67,6 +68,8 @@ h1, h2, h3 {
 a, button, summary, input {
   touch-action: manipulation;
 }
+img, video { max-width: 100%; }
+p { overflow-wrap: anywhere; }
 
 ::selection {
   background: rgb(124 58 237 / 0.45);
@@ -74,26 +77,26 @@ a, button, summary, input {
 
 @layer components {
   .ks-container {
-    @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6;
+    @apply mx-auto w-full max-w-[1280px] px-3 min-[400px]:px-4 sm:px-6;
   }
   .ks-surface {
     @apply border border-border bg-surface;
   }
   /* Asura-adapted panel + section header system */
   .ks-panel {
-    @apply rounded-xl border border-border bg-surface p-5 sm:p-6;
+    @apply rounded-xl border border-border bg-surface p-3.5 min-[400px]:p-4 sm:p-6;
   }
   .ks-section-head {
-    @apply mb-5 flex items-center justify-between gap-3;
+    @apply mb-4 flex items-center justify-between gap-3 sm:mb-5;
   }
   .ks-section-title {
-    @apply flex items-center gap-3 font-display text-xl font-semibold tracking-tight text-white;
+    @apply flex min-w-0 items-center gap-2.5 font-display text-lg font-semibold leading-6 tracking-tight text-white sm:text-xl;
   }
   .ks-section-icon {
     @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple/15 text-purple-soft;
   }
   .ks-pill-action {
-    @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-purple px-4 text-meta font-semibold text-white transition hover:bg-purple-hover;
+    @apply inline-flex min-h-12 shrink-0 items-center rounded-full bg-purple px-4 text-meta font-semibold text-white transition hover:bg-purple-hover;
   }
   .ks-focus {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-purple-soft focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
@@ -111,18 +114,18 @@ a, button, summary, input {
   .ks-meta {
     @apply text-meta text-muted;
   }
-  /* Interactive: every target at least 44px tall */
+  /* Interactive: Android targets at least 48px tall */
   .ks-chip {
-    @apply inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-meta font-medium text-muted transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
+    @apply inline-flex min-h-12 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-meta font-medium text-muted transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
   }
   .ks-btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-purple px-6 text-sm font-bold text-white transition hover:bg-purple-hover active:scale-[0.98];
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-purple px-5 sm:px-6 text-sm font-bold text-white transition hover:bg-purple-hover active:scale-[0.98];
   }
   .ks-btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-elevated px-5 text-sm font-semibold text-muted backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border bg-elevated px-5 text-sm font-semibold text-muted backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
   }
   .ks-page-btn {
-    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-muted transition hover:border-purple/50 hover:bg-purple/15 hover:text-white;
+    @apply inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-muted transition hover:border-purple/50 hover:bg-purple/15 hover:text-white;
   }
   .ks-skeleton {
     @apply animate-pulse rounded-xl bg-white/[0.06];
@@ -138,6 +141,8 @@ a, button, summary, input {
   .ks-safe-b {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  .ks-no-scrollbar { scrollbar-width: none; }
+  .ks-no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
 @keyframes ks-fade-up {

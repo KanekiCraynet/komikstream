@@ -59,7 +59,7 @@ export default function LatestSection({
                   {item.topChapters.length ? (
                     <div className="flex flex-col sm:pl-2">
                       {item.topChapters.map((chapter) => (
-                        <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
+                        <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
                           <span className="flex min-w-0 items-center gap-2">
                             <span className="truncate text-sm font-medium text-muted transition-colors group-hover/ch:text-purple-soft">{chapter.label}</span>
                             {chapter.isNew && <span className="shrink-0 rounded-full bg-purple px-2 py-0.5 text-micro font-extrabold uppercase tracking-wide text-white">Baru</span>}

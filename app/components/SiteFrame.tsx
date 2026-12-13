@@ -22,15 +22,15 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
   }, [genreOpen, menuOpen]);
   const loading = navigation.state !== "idle";
   return (
-    <div className="flex min-h-screen flex-col bg-ink pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="flex min-h-screen flex-col bg-ink pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="sticky top-0 z-50 border-b border-border bg-ink shadow-[0_2px_16px_rgb(0_0_0/0.35)]">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
             <details className="group relative md:hidden" open={menuOpen} onToggle={(e) => setMenuOpen(e.currentTarget.open)}>
-              <summary className="ks-focus flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
+              <summary className="ks-focus flex h-12 w-12 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>
-              <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
+              <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[calc(100dvh-5rem)] w-[min(16rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
                 <MobileNavLink to="/">Beranda</MobileNavLink>
                 <MobileNavLink to="/manga">Katalog</MobileNavLink>
                 <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-faint">Genre</div>
@@ -40,7 +40,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
               </nav>
             </details>
 
-            <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="Beranda KuroManga">
+            <Link to="/" className="ks-focus flex min-h-12 shrink-0 items-center gap-2 rounded-xl pr-1 sm:gap-2.5" aria-label="Beranda KuroManga">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple font-display text-lg font-extrabold text-white" aria-hidden="true">K</span>
               <span className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-purple-soft">Manga</span></span>
             </Link>
@@ -59,7 +59,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
                       key={genre.slug}
                       to={`/manga?genre=${genre.slug}`}
                       onClick={() => setGenreOpen(false)}
-                      className="ks-focus rounded-lg px-3 py-2 text-sm text-muted transition hover:bg-purple/20 hover:text-white"
+                      className="ks-focus flex min-h-12 items-center rounded-lg px-3 text-sm text-muted transition hover:bg-purple/20 hover:text-white"
                     >
                       {genre.name}
                     </Link>
@@ -69,12 +69,12 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
             </nav>
           </div>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
             <SearchOverlay />
-            <Link to="/bookmark" aria-label="Bookmark" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-muted transition hover:bg-white/10 hover:text-white">
+            <Link to="/bookmark" aria-label="Bookmark" className="ks-focus flex h-12 w-12 items-center justify-center rounded-lg text-muted transition hover:bg-white/10 hover:text-white">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z" /></svg>
             </Link>
-            <Link to="/account" aria-label="Akun" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-muted transition hover:bg-white/10 hover:text-white">
+            <Link to="/account" aria-label="Akun" className="ks-focus flex h-12 w-12 items-center justify-center rounded-lg text-muted transition hover:bg-white/10 hover:text-white">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></svg>
             </Link>
           </div>
@@ -86,7 +86,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
         </div>
       )}
       <main className="flex-1" aria-busy={loading}>{children}</main>
-      <footer className="mt-24 border-t border-border bg-surface">
+      <footer className="mt-14 sm:mt-24 border-t border-border bg-surface">
         <div className="ks-container grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <p className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-muted">Manga</span></p>
@@ -95,19 +95,19 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
           <nav aria-label="Jelajahi">
             <p className="ks-eyebrow">Jelajahi</p>
             <ul className="mt-2 text-sm text-faint">
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/">Beranda</Link></li>
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/manga">Katalog</Link></li>
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/bookmark">Bookmark</Link></li>
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/history">Riwayat baca</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/">Beranda</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/manga">Katalog</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/bookmark">Bookmark</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/history">Riwayat baca</Link></li>
             </ul>
           </nav>
           <nav aria-label="Informasi">
             <p className="ks-eyebrow">Informasi</p>
             <ul className="mt-2 text-sm text-faint">
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/contact">Kontak</Link></li>
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/dmca">DMCA</Link></li>
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/privacy">Privasi</Link></li>
-              <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/terms">Ketentuan</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/contact">Kontak</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/dmca">DMCA</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/privacy">Privasi</Link></li>
+              <li><Link className="ks-focus flex min-h-12 items-center rounded transition hover:text-white" to="/terms">Ketentuan</Link></li>
             </ul>
           </nav>
         </div>
@@ -128,5 +128,5 @@ function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
 }
 
 function MobileNavLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <Link to={to} className="ks-focus flex min-h-11 items-center rounded-lg px-3 text-sm text-muted transition hover:bg-purple/20 hover:text-white">{children}</Link>;
+  return <Link to={to} className="ks-focus flex min-h-12 items-center rounded-lg px-3 text-sm text-muted transition hover:bg-purple/20 hover:text-white">{children}</Link>;
 }

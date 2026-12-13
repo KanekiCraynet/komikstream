@@ -28,7 +28,7 @@ export default function ShareButton({ title, url }: { title: string; url: string
       type="button"
       onClick={onClick}
       aria-label={`Bagikan ${title}`}
-      className="ks-focus ks-btn-ghost"
+      className="ks-focus ks-btn-ghost w-full sm:w-auto"
     >
       {feedback === "copied" ? (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" /></svg>

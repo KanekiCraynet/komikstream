@@ -25,7 +25,7 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
   // fill kept for API compat; pills never stretch (last row ballooned).
   void fill;
   const pill = (active: boolean) =>
-    `ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-xs font-bold transition ${active ? "bg-purple text-white ring-2 ring-white/40" : "border border-white/10 bg-white/[0.04] text-faint hover:border-purple/50 hover:text-white"}`;
+    `ks-focus inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-xs font-bold transition ${active ? "bg-purple text-white ring-2 ring-white/40" : "border border-white/10 bg-white/[0.04] text-faint hover:border-purple/50 hover:text-white"}`;
   return (
     <nav className="flex flex-wrap gap-1.5" aria-label="Filter genre">
       {includeAll && (
@@ -38,13 +38,13 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
       ))}
       {hidden > 0 && (
         <button type="button" onClick={() => setExpanded(true)} aria-expanded={false}
-          className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-muted transition hover:border-purple/50 hover:text-white">
+          className="ks-focus inline-flex min-h-12 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-muted transition hover:border-purple/50 hover:text-white">
           +{hidden} lainnya
         </button>
       )}
       {expanded && genres.length > limit && (
         <button type="button" onClick={() => setExpanded(false)} aria-expanded={true}
-          className="ks-focus inline-flex min-h-11 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-muted transition hover:border-purple/50 hover:text-white">
+          className="ks-focus inline-flex min-h-12 shrink-0 items-center rounded-full border border-dashed border-white/20 px-3 text-xs font-bold text-muted transition hover:border-purple/50 hover:text-white">
           Sembunyikan
         </button>
       )}

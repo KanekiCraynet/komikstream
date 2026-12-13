@@ -40,7 +40,7 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
           type="button"
           aria-label="Geser trending ke kiri"
           onClick={() => embla?.scrollPrev()} disabled={!canPrev}
-          className="ks-focus absolute left-1 top-[38%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur disabled:opacity-35 transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
+          className="ks-focus absolute left-1 top-[38%] z-20 h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur disabled:opacity-35 transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
         >
           ‹
         </button>
@@ -50,7 +50,7 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
           type="button"
           aria-label="Geser trending ke kanan"
           onClick={() => embla?.scrollNext()} disabled={!canNext}
-          className="ks-focus absolute right-1 top-[38%] z-20 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur disabled:opacity-35 transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
+          className="ks-focus absolute right-1 top-[38%] z-20 h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur disabled:opacity-35 transition hover:border-purple/70 hover:bg-purple hover:text-white flex"
         >
           ›
         </button>

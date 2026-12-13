@@ -146,9 +146,9 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
       <section className="relative isolate overflow-hidden bg-ink">
         {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-20 blur-2xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/90 to-ink/60" />
-        <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-meta text-faint"><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-muted">{manga.title}</span></nav>
-        <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-8 pt-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
-          <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-3 backdrop-blur">
+        <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-meta text-faint"><Link className="ks-focus inline-flex min-h-12 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-12 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-muted">{manga.title}</span></nav>
+        <div className="ks-container grid grid-cols-[104px_minmax(0,1fr)] gap-x-3.5 gap-y-5 pb-7 pt-1 min-[400px]:grid-cols-[120px_minmax(0,1fr)] sm:gap-x-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
+          <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-2 backdrop-blur sm:p-3">
             <div className="overflow-hidden rounded-lg">
               {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>}
             </div>
@@ -164,17 +164,17 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           </div>
           <div className="min-w-0 self-start">
             {(metadata.type || metadata.status) && <p className="ks-eyebrow">{[metadata.type, metadata.status].filter(Boolean).join(" · ")}</p>}
-            <h1 className="mt-2 font-display text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
+            <h1 className="mt-1.5 font-display text-2xl font-extrabold leading-[1.18] tracking-[-0.01em] min-[400px]:text-3xl tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
             {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-faint" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
             {metadata.reader && <p className="mt-4 text-sm text-muted">{metadata.reader} pembaca</p>}
             <div className="mt-5">
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
-            {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-body leading-7 text-muted">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
+            {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-body leading-7 text-muted">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-12 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted">
               {metadata.series && <div><dt className="inline text-faint">Seri: </dt><dd className="inline font-medium text-muted">{metadata.series}</dd></div>}
             </dl>
-            <div className="mt-7 flex flex-wrap gap-3">
-              {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
+              {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus inline-flex min-h-12 items-center justify-center rounded-lg px-3 text-sm font-semibold text-purple-soft underline-offset-4 hover:underline">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
               <BookmarkButton slug={manga.slug} title={manga.title} cover={cover} chapterLabel={latestSlug ? chapterLabel(latestSlug) : undefined} variant="detail" />
               <ShareButton title={manga.title} url={`${SITE_ORIGIN}/manga/${encodeURIComponent(manga.slug)}`} />
             </div>
@@ -182,7 +182,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </section>
-      <section className="ks-container py-8" aria-labelledby="chapter-heading">
+      <section className="ks-container py-5 sm:py-8" aria-labelledby="chapter-heading">
        <div className="ks-panel">
         <div className="ks-section-head flex-wrap">
           <h2 id="chapter-heading" className="ks-section-title"><span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg></span>Chapter</h2>
@@ -191,15 +191,15 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
           {chsort === "old" && <input type="hidden" name="chsort" value="old" />}
-          <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder={`Cari chapter…${latestSlug ? ` (mis. ${latestSlug.match(/chapter-(\d+(?:\.\d+)?)/i)?.[1] ?? ""})` : ""}`} aria-label="Cari chapter" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-faint" />
-          <button type="submit" className="ks-focus shrink-0 text-sm font-semibold text-purple-soft hover:text-white">Cari</button>
+          <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder={`Cari chapter…${latestSlug ? ` (mis. ${latestSlug.match(/chapter-(\d+(?:\.\d+)?)/i)?.[1] ?? ""})` : ""}`} aria-label="Cari chapter" className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-faint" />
+          <button type="submit" className="ks-focus inline-flex min-h-12 shrink-0 items-center px-2 text-sm font-semibold text-purple-soft hover:text-white">Cari</button>
         </form>
         <div className="mb-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 w-fit" role="group" aria-label="Urutkan chapter">
           {([["new","Terbaru"],["old","Terlama"]] as const).map(([value,label]) => {
             const next = new URLSearchParams(searchParams);
             if (value === "old") next.set("chsort","old"); else next.delete("chsort");
             next.delete("chpage");
-            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
+            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-12 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
           })}
         </div>
         {metaPage.length ? (

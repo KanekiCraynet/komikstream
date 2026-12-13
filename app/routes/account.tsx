@@ -164,7 +164,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
           }}
         >
           <input type="hidden" name="intent" value="delete-account" />
-          <button className="rounded border border-red-500 px-3 py-1 text-sm text-red-400 hover:bg-red-500/10">
+          <button className="ks-focus inline-flex min-h-12 items-center rounded-lg border border-red-500 px-4 text-sm text-red-400 hover:bg-red-500/10">
             Hapus akun
           </button>
         </Form>

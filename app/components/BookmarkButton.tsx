@@ -31,8 +31,8 @@ export default function BookmarkButton({ slug, title, cover, chapterLabel, varia
   }, [slug]);
 
   const base = variant === "card"
-    ? "ks-focus mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border text-meta font-semibold transition"
-    : "ks-focus ks-btn-ghost";
+    ? "ks-focus mt-auto inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border text-meta font-semibold transition"
+    : "ks-focus ks-btn-ghost w-full sm:w-auto";
   const state = bookmarked
     ? "border-purple bg-purple text-white hover:bg-purple-hover"
     : variant === "card"
