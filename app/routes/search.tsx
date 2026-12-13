@@ -2,7 +2,8 @@ import { data, Link, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/search";
 import { prisma } from "~/lib/db.server";
-import { normalizeSearchQuery } from "~/lib/search-query";
+import { normalizeSearchQuery, searchRank } from "~/lib/search-query";
+import { formatCountId } from "~/lib/format";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard from "~/components/MangaCard";
@@ -28,18 +29,29 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!q || tooShort) {
     return { q, results: [], total: 0, page: 1, pageCount: 0, tooShort };
   }
-  // `where` is written inline in both queries (the repo's usual pattern)
-  // so Prisma's contextual typing keeps `mode` a QueryMode.
-  // Count first so ?page= can be clamped before the page is fetched.
-  const matches = (await prisma.komik.findMany({
-    where: { title: { contains: q, mode: "insensitive" } },
+  // Catalog is ~100 titles: scan in memory so genre/author/artist match
+  // exactly like the suggestion dialog promises. Title hits rank first.
+  const rows = (await prisma.komik.findMany({
     orderBy: { updatedAt: "desc" },
+    take: 500,
     select: {
       id: true, slug: true, title: true, genres: true, chapters: true,
       komikChapters: { orderBy: { createdAt: "desc" }, take: 3, select: { chapterId: true } },
       _count: { select: { komikChapters: true } },
     },
   })).filter(hasCanonicalChapters);
+  const matches = rows
+    .map((row) => {
+      const meta = mergeMetadata(row.chapters, row.genres);
+      const genres = [
+        ...extractGenres(row.genres).flatMap((g) => [g.name, g.slug]),
+        ...(meta.genres ?? []).flatMap((g) => [g.title, g.name, g.slug].filter((v): v is string => Boolean(v))),
+      ];
+      return { row, rank: searchRank({ title: row.title, author: meta.author, artist: meta.artist, genres }, q) };
+    })
+    .filter((entry) => entry.rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .map((entry) => entry.row);
   const total = matches.length;
   const totalPages = pageCount(total, PAGE_SIZE);
   const page = parsePage(params.get("page"), totalPages);
@@ -58,7 +70,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         <input
           name="q"
           defaultValue={q}
-          placeholder="Cari manga…"
+          placeholder="Cari judul, penulis, genre…"
           maxLength={100}
           className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-base text-white placeholder:text-faint"
         />
@@ -81,7 +93,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       {!tooShort && q && total > 0 && (
         <p className="mb-4 text-sm text-muted">
-          {total} hasil
+          {formatCountId(total)} hasil
           {totalPages > 1 ? ` — halaman ${page} dari ${totalPages}` : ""}
         </p>
       )}

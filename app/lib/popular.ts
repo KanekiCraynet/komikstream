@@ -48,3 +48,31 @@ export function rankKomikIds(
     .sort((a, b) => b.count - a.count || a.komikId.localeCompare(b.komikId))
     .slice(0, Math.max(0, limit));
 }
+
+export type PopularCandidate = {
+  id: string;
+  rating: number;
+  views: number;
+  chaptersCount: number;
+};
+
+/** Fill a sparse real-data tab from a distinct real metric, never by
+ *  copying another tab: weekly=rating, monthly=views, all-time=chapters. */
+export function fillPopular<T extends PopularCandidate>(
+  current: T[],
+  candidates: T[],
+  metric: "rating" | "views" | "chaptersCount",
+  limit = 10,
+): T[] {
+  const seen = new Set(current.map((item) => item.id));
+  const fallback = [...candidates]
+    .filter((item) => !seen.has(item.id))
+    .sort((a, b) =>
+      b[metric] - a[metric] ||
+      b.views - a.views ||
+      b.rating - a.rating ||
+      b.chaptersCount - a.chaptersCount ||
+      a.id.localeCompare(b.id))
+    .slice(0, Math.max(0, limit - current.length));
+  return [...current, ...fallback].slice(0, limit);
+}

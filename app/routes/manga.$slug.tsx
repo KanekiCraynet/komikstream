@@ -12,6 +12,7 @@ import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib
 import { relativeChapterTime } from "~/lib/catalog";
 import { listGuestHistory } from "~/lib/progress";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
+import { formatCountId, formatViewsId } from "~/lib/format";
 
 const CHAPTER_PAGE_SIZE = 30;
 
@@ -160,7 +161,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             </div>
             <dl className="mt-3 space-y-2 text-xs sm:text-meta">
               {ratingOf(manga.chapters, manga.genres) && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {ratingOf(manga.chapters, manga.genres)}</dd></div>}
-              {chapterTotal > 0 && <div className="flex justify-between gap-2"><dt className="text-faint">Chapter</dt><dd className="font-semibold text-white">{chapterTotal}</dd></div>}
+              {chapterTotal > 0 && <div className="flex justify-between gap-2"><dt className="text-faint">Chapter</dt><dd className="font-semibold text-white">{formatCountId(chapterTotal)}</dd></div>}
               {metadata.status && <div className="flex justify-between gap-2"><dt className="text-faint">Status</dt><dd className="font-semibold text-white">{metadata.status}</dd></div>}
               {metadata.type && <div className="flex justify-between gap-2"><dt className="text-faint">Tipe</dt><dd className="font-semibold text-white">{metadata.type}</dd></div>}
               {metadata.author && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Penulis</dt><dd className="min-w-0 break-words text-right font-semibold text-white">{metadata.author}</dd></div>}
@@ -172,7 +173,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             {(metadata.type || metadata.status) && <p className="ks-eyebrow">{[metadata.type, metadata.status].filter(Boolean).join(" · ")}</p>}
             <h1 className="mt-1.5 font-display text-2xl font-extrabold leading-[1.18] tracking-[-0.01em] min-[400px]:text-3xl tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
             {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-faint" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
-            {metadata.reader && <p className="mt-4 text-sm text-muted">{metadata.reader} pembaca</p>}
+            {formatViewsId(metadata.reader) && <p className="mt-4 text-sm text-muted">{formatViewsId(metadata.reader)} pembaca</p>}
           </div>
           <div className="col-span-2 min-w-0 md:col-span-1 md:col-start-2">
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
@@ -192,7 +193,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
        <div className="ks-panel">
         <div className="ks-section-head flex-wrap">
           <h2 id="chapter-heading" className="ks-section-title"><span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg></span>Chapter</h2>
-          {chapterTotal > 0 && <span className="rounded-full bg-purple px-3 py-1 text-xs font-bold text-white">{chapterTotal} chapter{chpageCount > 1 ? ` · ${chpage}/${chpageCount}` : ""}</span>}
+          {chapterTotal > 0 && <span className="rounded-full bg-purple px-3 py-1 text-xs font-bold text-white">{formatCountId(chapterTotal)} chapter{chpageCount > 1 ? ` · ${chpage}/${chpageCount}` : ""}</span>}
         </div>
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>

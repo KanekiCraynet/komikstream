@@ -8,9 +8,9 @@ import { chSlug, type PopularItem } from "./shared";
 
 /** Tab order in the sidebar; index = rankingPeriod state in the component. */
 const POPULAR_PERIODS = [
-  { key: "weekly", label: "Mingguan", empty: "Belum ada bacaan dalam 7 hari terakhir." },
-  { key: "monthly", label: "Bulanan", empty: "Belum ada bacaan dalam 30 hari terakhir." },
-  { key: "allTime", label: "Sepanjang waktu", empty: "Belum ada bookmark." },
+  { key: "weekly", label: "Mingguan", empty: "Belum ada data.", note: "Bacaan 7 hari, dilengkapi rating tertinggi." },
+  { key: "monthly", label: "Bulanan", empty: "Belum ada data.", note: "Bacaan 30 hari, dilengkapi pembaca terbanyak." },
+  { key: "allTime", label: "Sepanjang waktu", empty: "Belum ada data.", note: "Bookmark, dilengkapi chapter terbanyak." },
 ] as const;
 
 export default function PopularSection({
@@ -37,12 +37,21 @@ export default function PopularSection({
             aria-selected={rankingPeriod === index}
             aria-label={period}
             onClick={() => setRankingPeriod(index)}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === "Home" ? 0 : event.key === "End" ? POPULAR_PERIODS.length - 1
+                : (index + (event.key === "ArrowRight" ? 1 : -1) + POPULAR_PERIODS.length) % POPULAR_PERIODS.length;
+              setRankingPeriod(next);
+              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+            }}
             className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-muted hover:text-white"}`}
           >
             {period === "Sepanjang waktu" ? "Semua" : period}
           </button>
         ))}
       </div>
+      <p className="mt-2 text-xs text-faint">{POPULAR_PERIODS[rankingPeriod]?.note}</p>
     </div>
     {popularList.length ? (
       <ol className="flex flex-col">

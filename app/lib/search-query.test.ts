@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSearchQuery } from "./search-query";
+import { normalizeSearchQuery, searchRank } from "./search-query";
 
 describe("normalizeSearchQuery", () => {
   it("returns an empty, non-tooShort query for missing/blank input", () => {
@@ -31,5 +31,19 @@ describe("normalizeSearchQuery", () => {
       query: "abc",
       tooShort: false,
     });
+  });
+});
+
+describe("searchRank genre/author match", () => {
+  const item = { title: "Solo Leveling", author: "Chugong", artist: "REDICE", genres: ["Action", "martial-arts"] };
+  it("matches genre name and slug spelling", () => {
+    expect(searchRank(item, "action")).toBe(1);
+    expect(searchRank(item, "Martial Arts")).toBe(1);
+    expect(searchRank(item, "martial-arts")).toBe(1);
+  });
+  it("title outranks genre, author matches, miss is -1", () => {
+    expect(searchRank(item, "solo")).toBe(0);
+    expect(searchRank(item, "chugong")).toBe(2);
+    expect(searchRank(item, "romance")).toBe(-1);
   });
 });

@@ -13,7 +13,9 @@ import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, parsePage } from "~/lib/pagination";
-import { rankKomikIds, windowStart } from "~/lib/popular";
+import { fillPopular, rankKomikIds, windowStart } from "~/lib/popular";
+import { formatCountId, parseViewCount } from "~/lib/format";
+import { parseRating } from "~/lib/chapter-label";
 import { assignChapterNumbers, chapterLabelShort, formatRating } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
 import { hasCanonicalChapters, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
@@ -158,6 +160,21 @@ export async function loader({ request }: Route.LoaderArgs) {
     listGenres(),
     loadPopular(),
   ]);
+  // Sparse real tabs are completed from distinct real metrics (rating /
+  // views / chapter count), never by copying another tab's list.
+  const candidates = all.map((item) => {
+    const meta = mergeMetadata(item.chapters, item.genres);
+    return { ...item, rating: parseRating(meta.rating) ?? 0,
+      views: parseViewCount(meta.reader), chaptersCount: item.metaChapterCount };
+  });
+  const byId = new Map(candidates.map((item) => [item.id, item]));
+  const withMetrics = (items: typeof popular.weekly) =>
+    items.map((item) => byId.get(item.id) ?? { ...item, rating: 0, views: 0, chaptersCount: 0 });
+  const filledPopular = {
+    weekly: fillPopular(withMetrics(popular.weekly), candidates, "rating", POPULAR_LIMIT),
+    monthly: fillPopular(withMetrics(popular.monthly), candidates, "views", POPULAR_LIMIT),
+    allTime: fillPopular(withMetrics(popular.allTime), candidates, "chaptersCount", POPULAR_LIMIT),
+  };
   const total = all.length;
   const latestPageCount = pageCount(total, LATEST_PAGE_SIZE);
   const latestPage = Math.min(requestedPage, Math.max(latestPageCount, 1));
@@ -169,7 +186,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     (a.latestAt || new Date(a.updatedAt).getTime()));
   const latest = byChapterDate.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
     offsetForPage(latestPage, LATEST_PAGE_SIZE) + LATEST_PAGE_SIZE);
-  return data({ manga, latest, latestPage, latestPageCount, total, genres, popular }, { headers: publicCacheHeaders(request) });
+  return data({ manga, latest, latestPage, latestPageCount, total, genres, popular: filledPopular }, { headers: publicCacheHeaders(request) });
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -217,7 +234,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <aside className="flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-20">
             <PopularSection popular={popular} />
             <section className="ks-panel" aria-label="Jelajahi katalog">
-              <p className="font-display text-lg font-extrabold tracking-tight">{total} judul siap dibaca</p>
+              <p className="font-display text-lg font-extrabold tracking-tight">{formatCountId(total)} judul siap dibaca</p>
               <p className="mt-1 text-sm leading-6 text-muted">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
               <div className="mt-4 flex flex-wrap gap-2"><Link to="/manga" className="ks-focus ks-btn-primary">Katalog</Link><Link to="/search" className="ks-focus ks-btn-ghost">Cari judul</Link></div>
             </section>

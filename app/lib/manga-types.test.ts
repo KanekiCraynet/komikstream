@@ -139,3 +139,13 @@ describe("genre slug canonicalization (pill active + filters)", () => {
     expect(hasGenre(row, "romance")).toBe(false);
   });
 });
+
+describe("cleanPersonName scraper junk", () => {
+  it("strips repeated labels, entities, underscores, boilerplate", () => {
+    expect(cleanPersonName("Illustrator: Illustrator: Park_Tae_Jun")).toBe("Park Tae Jun");
+    expect(cleanPersonName("Art by: REDICE &amp; UMI")).toBe("REDICE, UMI");
+    expect(cleanPersonName(["Chugong", "Chugong"])).toBe("Chugong");
+    expect(cleanPersonName("Unknown, N/A")).toBeUndefined();
+    expect(mergeMetadata([{ illustrator: ["A", "B"] }]).artist).toBe("A, B");
+  });
+});

@@ -7,6 +7,7 @@ import { requireSameOrigin } from "~/lib/csrf.server";
 import { seoMeta } from "~/lib/seo";
 import { clearGuestHistory, listGuestHistory, removeGuestHistory, type GuestProgress } from "~/lib/progress";
 import { chapterLabel } from "~/lib/chapter-label";
+import { formatCountId } from "~/lib/format";
 
 const LIMIT = 20;
 
@@ -115,7 +116,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
   return (
     <main className="ks-container max-w-3xl py-10">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="ks-h2">Riwayat baca ({total})</h1>
+        <h1 className="ks-h2">Riwayat baca ({formatCountId(total)})</h1>
         <Form method="post">
           <input type="hidden" name="intent" value="clear" />
           <button className="text-sm text-red-400 hover:text-red-300">

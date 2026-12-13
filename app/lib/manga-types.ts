@@ -50,23 +50,38 @@ export function latinAltTitle(raw?: string): string | undefined {
 /** Scraper person fields arrive dirty: "Illustrator: <b>X</b>",
  *  "X, X", "Unknown", profile URLs, trailing site boilerplate.
  *  Keep only plausible display names, deduped. */
-export function cleanPersonName(raw?: string | null): string | undefined {
-  if (!raw) return undefined;
-  const text = raw
+export function cleanPersonName(raw?: unknown): string | undefined {
+  const input = Array.isArray(raw)
+    ? raw.filter((v) => typeof v === "string" || typeof v === "number").join(", ")
+    : typeof raw === "number" ? String(raw)
+    : typeof raw === "string" ? raw : "";
+  if (!input.trim()) return undefined;
+  let text = input
     .replace(/<[^>]*>/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
     .replace(/&(?:amp|#38);/gi, "&").replace(/&(?:quot|#34);/gi, '"')
     .replace(/&(?:apos|#39);/gi, "'").replace(/&nbsp;/gi, " ")
     .replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi, " ")
-    .replace(/^\s*(?:author|artist|illustrator|penulis|ilustrator|komikus)\s*[:\-–]\s*/i, "")
+    .replace(/\b(?:baca|read)\s+(?:komik|manga|manhwa|manhua)\b.*$/i, " ")
+    .replace(/_/g, " ")
     .replace(/\s+/g, " ").trim();
-  if (!text || /^(?:-|—|unknown|n\/?a|null|none|tidak diketahui)$/i.test(text)) return undefined;
+  // Repeated scraper labels: "Illustrator: Illustrator: X", "Art by: X".
+  const label = /^(?:author|artist|illustrator|penulis|ilustrator|komikus|art by|story by|written by|drawn by)\s*(?:\(s\))?\s*[:\-–]?\s+/i;
+  while (label.test(text)) text = text.replace(label, "").trim();
+  text = text.replace(/^(?:author|artist|illustrator|penulis|ilustrator|komikus)\s*[:\-–]\s*/i, "");
+  text = text.replace(/\b(?:unknown|n\/a|null|none|tidak diketahui)\b/gi, " ").replace(/\s+/g, " ").trim();
+  if (!text || /^(?:-|—)$/.test(text)) return undefined;
   const seen = new Set<string>();
   const names = text.split(/\s*(?:,|;|\||\/|&|\band\b|\bdan\b)\s*/i)
-    .map((n) => n.replace(/^[\s\-–—:;,.()[\]]+|[\s\-–—:;,.()[\]]+$/g, "").trim())
+    .map((n) => n
+      .replace(/^(?:author|artist|illustrator|penulis|ilustrator|komikus)\s*[:\-–]\s*/i, "")
+      .replace(/\s*\((?:studio|team|artist|illustrator)\)\s*$/i, "")
+      .replace(/^[\s\-–—:;,.()[\]]+|[\s\-–—:;,.()[\]]+$/g, "").trim())
     .filter((n) => {
       const key = n.toLowerCase();
       if (!n || n.length > 80 || !/[a-z\u00c0-\u024f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/i.test(n)) return false;
-      if (/^(?:unknown|n\/?a|null|none|tidak diketahui)$/i.test(n) || seen.has(key)) return false;
+      if (/^(?:unknown|n\/?a|null|none|tidak diketahui|studio|team)$/i.test(n) || seen.has(key)) return false;
       seen.add(key);
       return true;
     })
@@ -84,8 +99,8 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
     typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined;
   m.synopsis = cleanSynopsis(str(m.synopsis) ?? str(m.description) ?? str(m.summary));
   m.rating = formatRating(m.rating ?? str(m.score));
-  m.author = cleanPersonName(str(m.author) ?? str(m.authors));
-  m.artist = cleanPersonName(str(m.artist) ?? str(m.illustrator) ?? str(m.artists));
+  m.author = cleanPersonName(m.author ?? m.authors);
+  m.artist = cleanPersonName(m.artist ?? m.illustrator ?? m.artists);
   delete m.illustrator;
   m.otherTitle = latinAltTitle(str(m.otherTitle) ?? str(m.alternativeTitle));
   m.release ||=  str(m.releaseYear);
@@ -211,10 +226,8 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
   const head = { ...(raw[0] as Record<string, unknown>) };
   if (typeof head.synopsis === "string") head.synopsis = cleanSynopsis(head.synopsis);
   if (typeof head.description === "string") head.description = cleanSynopsis(head.description);
-  head.author = cleanPersonName(typeof head.author === "string" ? head.author : undefined);
-  head.artist = cleanPersonName(
-    typeof head.artist === "string" ? head.artist
-    : typeof head.illustrator === "string" ? head.illustrator : undefined);
+  head.author = cleanPersonName(head.author ?? head.authors);
+  head.artist = cleanPersonName(head.artist ?? head.illustrator ?? head.artists);
   delete head.illustrator;
   if (!head.author) delete head.author;
   if (!head.artist) delete head.artist;

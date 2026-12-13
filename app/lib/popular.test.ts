@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankKomikIds, windowStart } from "./popular";
+import { fillPopular, rankKomikIds, windowStart } from "./popular";
 
 describe("windowStart", () => {
   it("returns exactly N days before now", () => {
@@ -80,5 +80,18 @@ describe("rankKomikIds", () => {
     expect(
       rankKomikIds([{ contentId: "ch-x", count: 1 }], () => undefined),
     ).toEqual([]);
+  });
+});
+
+describe("fillPopular", () => {
+  const candidates = [
+    { id: "a", rating: 9.5, views: 10, chaptersCount: 20 },
+    { id: "b", rating: 8, views: 999, chaptersCount: 30 },
+    { id: "c", rating: 7, views: 50, chaptersCount: 500 },
+  ];
+  it("uses distinct metrics per tab and keeps real rows first", () => {
+    expect(fillPopular([], candidates, "rating").map((x) => x.id)).toEqual(["a", "b", "c"]);
+    expect(fillPopular([], candidates, "views").map((x) => x.id)).toEqual(["b", "c", "a"]);
+    expect(fillPopular([candidates[2]], candidates, "chaptersCount").map((x) => x.id)).toEqual(["c", "b", "a"]);
   });
 });

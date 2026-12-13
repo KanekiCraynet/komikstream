@@ -11,6 +11,7 @@ import { extractGenres, mergeMetadata, latestChapterMeta, metadataChapters, rati
 import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
+import { formatCountId } from "~/lib/format";
 
 export function meta({ data }: Route.MetaArgs) {
   const genre = data?.genreSlug
@@ -73,7 +74,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           <span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg></span>
           {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
         </h1>
-        <span className="rounded-full bg-purple px-3.5 py-1.5 text-xs font-bold text-white">{total} judul</span>
+        <span className="rounded-full bg-purple px-3.5 py-1.5 text-xs font-bold text-white">{formatCountId(total)} judul</span>
       </div>
       <div className="mb-4 md:mb-0">
         <button type="button" aria-expanded={filtersOpen} aria-controls="catalog-filters" onClick={() => setFiltersOpen((v) => !v)} className="ks-focus flex min-h-12 w-full items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-white md:hidden">
@@ -109,7 +110,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         {(filters.q || filters.status || filters.type || filters.sort !== "latest" || genreSlug) && (
           <Link to="/manga" className="ks-focus ks-btn-ghost min-h-12">Reset</Link>
         )}
-        <span className="text-sm text-muted" role="status">{total} hasil</span>
+        <span className="text-sm text-muted" role="status">{formatCountId(total)} hasil</span>
       </form>
         </div>
       </div>
