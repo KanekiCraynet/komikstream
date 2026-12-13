@@ -7,6 +7,7 @@ import { requireSameOrigin } from "~/lib/csrf.server";
 import { seoMeta } from "~/lib/seo";
 import { clearGuestHistory, listGuestHistory, removeGuestHistory, type GuestProgress } from "~/lib/progress";
 import { chapterLabel } from "~/lib/chapter-label";
+import { ReadingProgressBar, progressText } from "~/components/ContinueReading";
 import { formatCountId } from "~/lib/format";
 
 const LIMIT = 20;
@@ -33,7 +34,27 @@ export async function loader(args: Route.LoaderArgs) {
     }),
     prisma.history.count({ where }),
   ]);
-  return { items, total, page, guest: false };
+  // History rows store only chapterId + lastPage. Resolve title,
+  // detail slug and page total from the chapter row where it exists;
+  // unfetched images (null) mean no total, and the UI then shows the
+  // page alone instead of an invented percent.
+  const chapters = items.length
+    ? await prisma.komikChapter.findMany({
+        where: { chapterId: { in: items.map((h) => h.contentId) } },
+        select: { chapterId: true, images: true, komik: { select: { slug: true, title: true } } },
+      })
+    : [];
+  const byChapter = new Map(chapters.map((c) => [c.chapterId, c]));
+  const enriched = items.map((h) => {
+    const chapter = byChapter.get(h.contentId);
+    return {
+      ...h,
+      title: chapter?.komik.title ?? null,
+      detailHref: chapter ? `/manga/${chapter.komik.slug}` : null,
+      totalPages: Array.isArray(chapter?.images) && chapter.images.length > 0 ? chapter.images.length : undefined,
+    };
+  });
+  return { items: enriched, total, page, guest: false };
 }
 
 export async function action(args: Route.ActionArgs) {
@@ -84,10 +105,17 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           <div className="space-y-2">
             {guestItems.map((h) => (
               <div key={h.chapterId} className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
-                <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-12 min-w-0 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
+                <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
                   <span className="truncate">{h.title ?? h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
-                  <span className="text-xs font-normal text-faint">{h.chapterLabel ?? chapterLabel(h.chapterId)} · halaman {h.page + 1} · {new Date(h.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <span className="text-xs font-normal text-faint">{h.chapterLabel ?? chapterLabel(h.chapterId)} · {progressText(h.page, h.totalPages)} · <time dateTime={h.updatedAt}>{new Date(h.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</time></span>
+                  <ReadingProgressBar page={h.page} totalPages={h.totalPages} />
                 </Link>
+                {h.detailHref && (
+                  <Link to={h.detailHref} aria-label={`Detail ${h.title ?? h.chapterId}`}
+                    className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-faint transition hover:bg-white/10 hover:text-white">
+                    Detail
+                  </Link>
+                )}
                 <button type="button" aria-label={`Hapus riwayat ${h.title ?? h.chapterId}`}
                   className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
                   onClick={() => { removeGuestHistory(h.chapterId); setGuestItems(listGuestHistory()); }}>
@@ -119,8 +147,8 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
         <h1 className="ks-h2">Riwayat baca ({formatCountId(total)})</h1>
         <Form method="post">
           <input type="hidden" name="intent" value="clear" />
-          <button className="text-sm text-red-400 hover:text-red-300">
-            Clear all
+          <button className="ks-focus min-h-12 rounded-full px-3 text-sm text-red-400 hover:text-red-300">
+            Hapus semua
           </button>
         </Form>
       </div>
@@ -131,18 +159,33 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
             className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2"
           >
             <Link
-              to={`/komik/${h.contentId}`}
-              className="ks-focus flex min-h-12 min-w-0 items-center truncate rounded font-medium text-muted transition hover:text-purple-soft"
+              to={`/${h.contentId}`}
+              className="ks-focus flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft"
             >
-              {h.contentId} — page {h.lastPage}
+              <span className="truncate">{h.title ?? h.contentId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
+              <span className="text-xs font-normal text-faint">
+                {chapterLabel(h.contentId)} · {progressText(h.lastPage, h.totalPages)} ·{" "}
+                {/* Date renders in the reader's timezone/locale, which
+                    the server cannot know: suppress only this node. */}
+                <time dateTime={new Date(h.updatedAt).toISOString()} suppressHydrationWarning>
+                  {new Date(h.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}
+                </time>
+              </span>
+              <ReadingProgressBar page={h.lastPage} totalPages={h.totalPages} />
             </Link>
+            {h.detailHref && (
+              <Link to={h.detailHref} aria-label={`Detail ${h.title ?? h.contentId}`}
+                className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-faint transition hover:bg-white/10 hover:text-white">
+                Detail
+              </Link>
+            )}
             <Form method="post">
               <input type="hidden" name="contentId" value={h.contentId} />
               <button
-                aria-label={`Delete history ${h.contentId}`}
+                aria-label={`Hapus riwayat ${h.title ?? h.contentId}`}
                 className="ks-focus ml-2 inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
               >
-                Delete
+                Hapus
               </button>
             </Form>
           </div>
@@ -152,6 +195,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
         <Link
           to={`?page=${page - 1}`}
           aria-disabled={page <= 1}
+          tabIndex={page <= 1 ? -1 : undefined}
           className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
         >
           Sebelumnya
@@ -159,6 +203,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
         <Link
           to={`?page=${page + 1}`}
           aria-disabled={page * LIMIT >= total}
+          tabIndex={page * LIMIT >= total ? -1 : undefined}
           className={`ks-focus ks-page-btn ${page * LIMIT >= total ? "pointer-events-none opacity-40" : ""}`}
         >
           Berikutnya

@@ -1,4 +1,5 @@
-import { isCanonicalChapterId } from "./chapter-label";
+import { chapterNumber, isCanonicalChapterId } from "./chapter-label";
+import { searchRank } from "./search-query";
 import { extractGenres, genreSlugify, hasGenre, mergeMetadata, metadataChapters, type GenreItem } from "./manga-types";
 
 export type CatalogSort = "latest" | "rating" | "az" | "chapters";
@@ -66,10 +67,30 @@ export type CatalogRow = {
   _count?: { komikChapters: number };
 };
 
+/** Drop duplicate chapters: same slug (case/trailing-slash variants)
+ *  or same parsed chapter number under a variant slug (re-uploads like
+ *  `x-chapter-10` + `x-chapter-10-2`). First occurrence wins — source
+ *  lists are newest-first, so the kept entry is the preferred one.
+ *  Unnumbered chapters only dedupe by slug; their fallback numbers are
+ *  positional and must not collide with real numbers. */
+export function dedupeChapters<T extends { slug: string; title?: string }>(list: T[]): T[] {
+  const slugs = new Set<string>();
+  const numbers = new Set<number>();
+  return list.filter((c) => {
+    const slug = c.slug.trim().toLowerCase().replace(/\/+$/, "");
+    if (slugs.has(slug)) return false;
+    const n = chapterNumber([c.title, c.slug]);
+    if (n !== null && numbers.has(n)) return false;
+    slugs.add(slug);
+    if (n !== null) numbers.add(n);
+    return true;
+  });
+}
+
 /** Canonical chapter count: metadata list wins; DB rows are fallback.
  *  Zero = unsynced/empty series, hidden from every listing surface. */
 export function canonicalChapterCount(row: CatalogRow): number {
-  const meta = metadataChapters(row.chapters, row.genres).length;
+  const meta = dedupeChapters(metadataChapters(row.chapters, row.genres)).length;
   if (meta > 0) return meta;
   const dbCanonical = (row.komikChapters ?? []).filter((c) =>
     isCanonicalChapterId(c.chapterId),
@@ -95,12 +116,22 @@ export function genresWithResults(rows: CatalogRow[]): GenreItem[] {
 }
 
 export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFilters): T[] {
-  const q = f.q.toLowerCase();
+  // q matches like /search (title, then genre, then author/artist via
+  // searchRank), not title only; rank is the primary order when q is
+  // set, the chosen sort breaks ties within a rank.
+  const ranks = new Map<T, number>();
   const kept = rows.filter((row) => {
     if (!hasCanonicalChapters(row)) return false;
     if (f.genre && !hasGenre(row, f.genre)) return false;
-    if (q && !row.title.toLowerCase().includes(q)) return false;
     const meta = mergeMetadata(row.chapters, row.genres);
+    if (f.q) {
+      const genres = [...extractGenres(row.genres), ...extractGenres(row.chapters)]
+        .flatMap((g) => [g.name, g.slug]);
+      const rank = searchRank(
+        { title: row.title, author: meta.author, artist: meta.artist, genres }, f.q);
+      if (rank < 0) return false;
+      ranks.set(row, rank);
+    }
     if (f.status && normalizeStatus(meta.status) !== f.status) return false;
     if (f.type && (meta.type ?? "").trim().toLowerCase() !== f.type) return false;
     return true;
@@ -108,6 +139,8 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
   const rating = (r: T) => parseFloat((mergeMetadata(r.chapters, r.genres).rating ?? "").replace(",", ".")) || 0;
   const time = (r: T) => (r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0);
   return kept.sort((a, b) => {
+    const byRank = (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0);
+    if (byRank) return byRank;
     switch (f.sort) {
       case "rating": return rating(b) - rating(a) || time(b) - time(a);
       case "az": return a.title.localeCompare(b.title, "id");
@@ -126,6 +159,8 @@ const ID_MONTHS: Record<string, number> = {
 export function parseChapterDate(raw?: string, now = Date.now()): Date | null {
   if (!raw) return null;
   const s = raw.trim();
+  if (/^(baru saja|just now|hari ini|today)$/i.test(s)) return new Date(now);
+  if (/^(kemarin|yesterday)$/i.test(s)) return new Date(now - 86_400_000);
   const rel = s.match(/(\d+)\s*(menit|mnt|jam|hari|minggu|bulan|tahun|minutes?|hours?|days?|weeks?|months?|years?|h|d)\b/i);
   if (rel && /lalu|ago/i.test(s)) {
     const unit = rel[2].toLowerCase();
@@ -138,10 +173,23 @@ export function parseChapterDate(raw?: string, now = Date.now()): Date | null {
     return new Date(now - parseInt(rel[1], 10) * mult);
   }
   const id = s.match(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/);
-  if (id && ID_MONTHS[id[2].slice(0, 3).toLowerCase()] !== undefined)
-    return new Date(+id[3], ID_MONTHS[id[2].slice(0, 3).toLowerCase()], +id[1]);
+  if (id && ID_MONTHS[id[2].slice(0, 3).toLowerCase()] !== undefined) {
+    const month = ID_MONTHS[id[2].slice(0, 3).toLowerCase()];
+    const d = new Date(+id[3], month, +id[1]);
+    // Reject rollovers ("32 Des 2026" -> Jan) instead of inventing a date.
+    if (+id[3] < 2000 || +id[3] > new Date(now).getFullYear() + 1) return null;
+    return d.getFullYear() === +id[3] && d.getMonth() === month && d.getDate() === +id[1]
+      ? d : null;
+  }
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? null : d;
+  if (Number.isNaN(d.getTime())) return null;
+  if (iso && (d.getUTCFullYear() !== +iso[1] || d.getUTCMonth() !== +iso[2] - 1
+    || d.getUTCDate() !== +iso[3])) return null; // "2026-02-30" rollover
+  // Placeholder/epoch and far-future years are scraper garbage, not dates.
+  const year = d.getFullYear();
+  if (year < 2000 || year > new Date(now).getFullYear() + 1) return null;
+  return d;
 }
 
 export function relativeChapterTime(raw?: string, now = Date.now()): { label?: string; isNew: boolean } {
@@ -154,10 +202,17 @@ export function relativeChapterTime(raw?: string, now = Date.now()): { label?: s
       : `${Math.max(1, Math.round(days / 365))} tahun lalu`;
     return { label, isNew: false };
   }
-  if (!d) return { label: raw?.trim() || undefined, isNew: false };
+  // Unparseable raw strings are hidden, never echoed as if they were a
+  // date; callers render nothing when label is undefined.
+  if (!d) return { label: undefined, isNew: false };
   const diff = now - d.getTime();
-  const isNew = diff >= 0 && diff < 86_400_000;
-  if (diff < 0) return { label: d.toLocaleDateString("id", { day: "numeric", month: "short" }), isNew: false };
+  // Small future skew (timezone/sync clock) still counts as just out;
+  // a genuinely future date is labelled as scheduled with its year,
+  // never dressed up as a past release.
+  if (diff < -86_400_000)
+    return { label: `Rilis ${d.toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}`, isNew: false };
+  const isNew = diff < 86_400_000;
+  if (diff < 0) return { label: "baru saja", isNew };
   const m = Math.floor(diff / 60_000);
   if (m < 60) return { label: m <= 1 ? "baru saja" : `${m} mnt lalu`, isNew };
   const h = Math.floor(m / 60);

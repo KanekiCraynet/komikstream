@@ -212,3 +212,15 @@ export function wheelOverscrollStep(
   }
   return { turn: 0, state: { accumulated, lastAt: now, cooldownUntil: state.cooldownUntil } };
 }
+
+/** Reading progress as a whole percent, or null when the total is
+ *  unknown (pre-totalPages guest entries, auth rows whose chapter
+ *  images were never fetched): callers must show the page alone
+ *  rather than invent a percent. Page is 0-based, so the last page
+ *  reads 100% and a stored page past a shrunk total clamps there. */
+export function progressPercent(page: number, totalPages: number | undefined | null): number | null {
+  if (!totalPages || !Number.isFinite(totalPages) || totalPages < 1) return null;
+  if (!Number.isFinite(page)) return null;
+  const clamped = Math.min(Math.max(page, 0), totalPages - 1);
+  return Math.round(((clamped + 1) / totalPages) * 100);
+}

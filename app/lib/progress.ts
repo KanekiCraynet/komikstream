@@ -9,13 +9,22 @@ export interface GuestProgress {
   title?: string;
   chapterLabel?: string;
   detailHref?: string;
+  /** Chapter page count recorded by the reader; absent on older
+   *  entries, which then show page-only progress (no percent). */
+  totalPages?: number;
 }
 
 function load(): GuestProgress[] {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((e) => e && typeof e.chapterId === "string") : [];
+    if (!Array.isArray(list)) return [];
+    return list.filter((e) => e && typeof e.chapterId === "string" && Number.isFinite(e.page))
+      .map((e) => ({
+        ...e,
+        page: Math.max(0, Math.floor(e.page)),
+        totalPages: Number.isFinite(e.totalPages) && e.totalPages >= 1 ? Math.floor(e.totalPages) : undefined,
+      }));
   } catch {
     return [];
   }
@@ -34,7 +43,7 @@ export function getChapterPage(chapterId: string): number {
 export function setChapterPage(
   chapterId: string,
   page: number,
-  meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null },
+  meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null; totalPages?: number },
 ) {
   const prev = load().find((entry) => entry.chapterId === chapterId);
   const list = load().filter((entry) => entry.chapterId !== chapterId);
@@ -45,6 +54,7 @@ export function setChapterPage(
     title: meta?.title ?? prev?.title,
     chapterLabel: meta?.chapterLabel ?? prev?.chapterLabel,
     detailHref: meta?.detailHref ?? prev?.detailHref,
+    totalPages: meta?.totalPages && meta.totalPages >= 1 ? Math.floor(meta.totalPages) : prev?.totalPages,
   });
   save(list);
 }

@@ -26,7 +26,11 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!embla) return;
     onSelect();
-    embla.on("select", onSelect).on("reInit", onSelect);
+    // scroll/resize/slidesChanged cover drag, viewport and content
+    // changes that select/reInit alone miss (stale arrows at the ends).
+    const events = ["select", "reInit", "scroll", "resize", "settle", "slidesChanged"] as const;
+    for (const event of events) embla.on(event, onSelect);
+    return () => { for (const event of events) embla.off(event, onSelect); };
   }, [embla, onSelect]);
 
   return (
@@ -35,22 +39,22 @@ export default function TrendingRail({ children }: { children: ReactNode }) {
         <div className="ks-rail__container flex gap-3">{children}</div>
       </div>
 
-      {(
+      {canPrev && (
         <button
           type="button"
           aria-label="Geser trending ke kiri"
-          onClick={() => embla?.scrollPrev()} disabled={!canPrev}
-          className="ks-focus absolute left-1 top-[38%] z-20 h-12 w-12 -translate-y-1/2 hidden items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur disabled:opacity-35 transition hover:border-purple/70 hover:bg-purple hover:text-white sm:flex"
+          onClick={() => embla?.scrollPrev()}
+          className="ks-focus absolute left-1 top-[38%] z-20 h-12 w-12 -translate-y-1/2 hidden items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white sm:flex"
         >
           ‹
         </button>
       )}
-      {(
+      {canNext && (
         <button
           type="button"
           aria-label="Geser trending ke kanan"
-          onClick={() => embla?.scrollNext()} disabled={!canNext}
-          className="ks-focus absolute right-1 top-[38%] z-20 h-12 w-12 -translate-y-1/2 hidden items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur disabled:opacity-35 transition hover:border-purple/70 hover:bg-purple hover:text-white sm:flex"
+          onClick={() => embla?.scrollNext()}
+          className="ks-focus absolute right-1 top-[38%] z-20 h-12 w-12 -translate-y-1/2 hidden items-center justify-center rounded-full border border-white/15 bg-black/80 text-xl text-muted backdrop-blur transition hover:border-purple/70 hover:bg-purple hover:text-white sm:flex"
         >
           ›
         </button>

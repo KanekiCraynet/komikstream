@@ -29,10 +29,11 @@ export default function GenrePills({ genres, limit = 14, activeSlug, includeAll 
   return (
     <nav className="flex flex-wrap gap-1.5" aria-label="Filter genre">
       {includeAll && (
-        <Link to={genreHref(searchParams, null)} aria-current={!active ? "page" : undefined} className={pill(!active)}>Semua</Link>
+        <Link to={genreHref(searchParams, null)} data-focus-key="genre:all" aria-current={!active ? "page" : undefined} className={pill(!active)}>Semua</Link>
       )}
       {visible.map((genre) => (
         <Link key={genre.slug} to={genreHref(searchParams, genre.slug)}
+          data-focus-key={`genre:${genreSlugify(genre.slug)}`}
           aria-current={isActive(genre.slug) ? "page" : undefined}
           className={pill(isActive(genre.slug))}>{genre.name}</Link>
       ))}

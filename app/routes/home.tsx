@@ -8,6 +8,7 @@ import PopularSection from "~/components/home/PopularSection";
 import { SectionIcon } from "~/components/home/Stars";
 import { chSlug, labelChapter } from "~/components/home/shared";
 import HeroCarousel from "~/components/HeroCarousel";
+import ContinueReading from "~/components/ContinueReading";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
@@ -223,6 +224,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       {/* ── BODY: TRENDING+LATEST (left) + RANKING (right) ── */}
       <div className="ks-container mt-4">
+        <div className="mb-6 empty:hidden"><ContinueReading /></div>
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {/* ── LEFT: TRENDING + LATEST ── */}
           <div className="flex min-w-0 flex-col gap-6">

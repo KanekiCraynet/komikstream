@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, keyboardScrollEdge, navProgressDecision, nearestSnapPage, pageLandEdge, queuedPageTarget, readerKeysOwnedByFocusedControl, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
+import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, keyboardScrollEdge, navProgressDecision, nearestSnapPage, pageLandEdge, progressPercent, queuedPageTarget, readerKeysOwnedByFocusedControl, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
 
 describe("snapLeft", () => {
   it("is exact when the container sits at the wrapper edge", () => {
@@ -183,5 +183,21 @@ describe("nav progress sync", () => {
     expect(navProgressDecision({ ...base, now: 2000, lastScrollAt: 1700 })).toBe("sync-observed");
     // Deadline passed even though events keep arriving.
     expect(navProgressDecision({ ...base, now: 3600, lastScrollAt: 3550 })).toBe("sync-observed");
+  });
+});
+
+describe("progressPercent", () => {
+  it("is null when the total is unknown (no invented percent)", () => {
+    expect(progressPercent(3, undefined)).toBeNull();
+    expect(progressPercent(3, null)).toBeNull();
+    expect(progressPercent(3, 0)).toBeNull();
+  });
+
+  it("counts the 0-based page inclusively and clamps past the end", () => {
+    expect(progressPercent(0, 20)).toBe(5);
+    expect(progressPercent(9, 20)).toBe(50);
+    expect(progressPercent(19, 20)).toBe(100);
+    expect(progressPercent(25, 20)).toBe(100);
+    expect(progressPercent(-2, 20)).toBe(5);
   });
 });

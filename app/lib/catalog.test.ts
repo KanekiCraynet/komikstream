@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canonicalChapterCount, filterSortCatalog, genreHref, genresWithResults, normalizeStatus,
+  canonicalChapterCount, dedupeChapters, filterSortCatalog, genreHref, genresWithResults, normalizeStatus,
   parseCatalogFilters, relativeChapterTime,
 } from "./catalog";
 
@@ -47,8 +47,19 @@ describe("catalog", () => {
       .toEqual({ label: "2 jam lalu", isNew: true });
     expect(relativeChapterTime("3 hari lalu", now).isNew).toBe(false);
     expect(relativeChapterTime("10 Des 2026", now).label).toContain("hari lalu");
+    // Unparseable raw strings are hidden, not echoed as a date.
     expect(relativeChapterTime("kemarin-ish", now))
-      .toEqual({ label: "kemarin-ish", isNew: false });
+      .toEqual({ label: undefined, isNew: false });
+    expect(relativeChapterTime("32 Des 2026", now).label).toBeUndefined();
+    expect(relativeChapterTime("2026-02-30", now).label).toBeUndefined();
+    expect(relativeChapterTime("1970-01-01T00:00:00Z", now).label).toBeUndefined();
+    expect(relativeChapterTime("kemarin", now).label).toBe("1 hari lalu");
+    // Future: small skew = just out; real future = scheduled, with year.
+    expect(relativeChapterTime("2026-12-12T18:00:00Z", now))
+      .toEqual({ label: "baru saja", isNew: true });
+    const future = relativeChapterTime("2027-01-20T00:00:00Z", now);
+    expect(future.isNew).toBe(false);
+    expect(future.label).toMatch(/^Rilis .*2027/);
     // >30d absolute date shows the date; relative-only stays normalized.
     expect(relativeChapterTime("2026-10-01T00:00:00Z", now).label).toMatch(/2026/);
     expect(relativeChapterTime("11 bulan yang lalu", now).label).toBe("11 bulan lalu");
@@ -73,5 +84,40 @@ describe("catalog", () => {
       .toBe("/manga?sort=rating&status=ongoing&type=manhwa&genre=martial-arts");
     expect(parseCatalogFilters(new URLSearchParams("genre=Martial_Arts&sort=rating")).genre)
       .toBe("martial-arts");
+  });
+});
+
+describe("catalog q search + chapter dedupe", () => {
+  it("q matches genre/author/artist like search, ranked title>genre>person", () => {
+    const rows = [
+      row("Person Match", { chapters: [ch(1)], author: "Martial Kim", artist: "Solo Pen" }),
+      row("Genre Match", { chapters: [ch(1)], genres: [{ name: "Martial Arts" }] }),
+      row("Martial Title", { chapters: [ch(1)] }),
+      row("No Match", { chapters: [ch(1)], author: "Someone Else" }),
+    ];
+    const base = parseCatalogFilters(new URLSearchParams());
+    // Slug spelling of the genre matches too; rank beats recency order.
+    expect(filterSortCatalog([...rows], { ...base, q: "martial-arts" }).map((r) => r.title))
+      .toEqual(["Genre Match"]);
+    expect(filterSortCatalog([...rows], { ...base, q: "martial" }).map((r) => r.title))
+      .toEqual(["Martial Title", "Genre Match", "Person Match"]);
+    expect(filterSortCatalog([...rows], { ...base, q: "solo pen" }).map((r) => r.title))
+      .toEqual(["Person Match"]);
+  });
+
+  it("dedupes chapters by slug and same-number variants, keeps first", () => {
+    const list = [
+      { slug: "x-chapter-10-2", title: "Chapter 10" },
+      { slug: "x-chapter-10" },
+      { slug: "X-Chapter-10/" },
+      { slug: "x-chapter-10-5", title: "Chapter 10.5" },
+      { slug: "x-prologue" },
+      { slug: "x-prologue" },
+      { slug: "x-chapter-9" },
+    ];
+    expect(dedupeChapters(list).map((c) => c.slug))
+      .toEqual(["x-chapter-10-2", "x-chapter-10-5", "x-prologue", "x-chapter-9"]);
+    // Count surface uses the deduped list.
+    expect(canonicalChapterCount(row("Dup", { chapters: list }))).toBe(4);
   });
 });

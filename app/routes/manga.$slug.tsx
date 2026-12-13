@@ -9,7 +9,7 @@ import ShareButton from "~/components/ShareButton";
 import { extractGenres, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";
 import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
-import { relativeChapterTime } from "~/lib/catalog";
+import { dedupeChapters, relativeChapterTime } from "~/lib/catalog";
 import { listGuestHistory } from "~/lib/progress";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 import { formatCountId, formatViewsId } from "~/lib/format";
@@ -23,23 +23,33 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   if (!manga) throw new Response("Not found", { status: 404 });
   // Canonical slug redirect: old UUID/id URLs (pre-migration-6) keep working.
   if (manga.slug !== params.slug) throw redirect(`/manga/${encodeURIComponent(manga.slug)}`, 301);
-  // Count first so ?chpage= can be clamped before the page is fetched.
-  const dbChapters = await prisma.komikChapter.count({
-    where: { komikId: manga.id },
-  });
   // Metadata chapter list is ordered newest-first by the source; restored
   // DB rows share one timestamp, so prefer metadata order when present.
-  // Canonical rows only: metadata list (already canonical-filtered) wins;
-  // DB count is fallback and may include legacy placeholders pre-cleanup.
-  const numberedAll = assignChapterNumbers(metadataChapters(manga.chapters, manga.genres));
+  // Duplicates (same slug, or same chapter number under a variant slug)
+  // are dropped once here so list, count, pagination and search agree.
+  let numberedAll = assignChapterNumbers(
+    dedupeChapters(metadataChapters(manga.chapters, manga.genres)));
+  if (!numberedAll.length) {
+    // DB-only series: build the same unified list from canonical rows
+    // (no date — row createdAt is sync time, not a release date) so
+    // search/pagination/count work instead of an unfiltered DB page.
+    const rows = await prisma.komikChapter.findMany({
+      where: { komikId: manga.id },
+      orderBy: { createdAt: "desc" },
+      select: { chapterId: true },
+    });
+    numberedAll = assignChapterNumbers(dedupeChapters(
+      rows.filter((r) => isCanonicalChapterId(r.chapterId))
+        .map((r) => ({ slug: r.chapterId }))));
+  }
   // Display count never exceeds the highest chapter number (558 entries
   // incl. specials vs Chapter 556 read as a mismatch); list pagination
   // below still uses the real entry count.
   const totalChapters = numberedAll.length
-    ? Math.min(numberedAll.length, Math.max(...numberedAll.map((c) => c.number)))
-    : dbChapters;
+    ? Math.min(numberedAll.length, Math.ceil(Math.max(...numberedAll.map((c) => c.number))))
+    : 0;
   const chsort = new URL(request.url).searchParams.get("chsort") === "old" ? "old" : "new";
-  const chpageCount = pageCount(totalChapters, CHAPTER_PAGE_SIZE);
+  const chpageCount = pageCount(numberedAll.length, CHAPTER_PAGE_SIZE);
   const chpage = parsePage(
     new URL(request.url).searchParams.get("chpage"),
     chpageCount,
@@ -79,7 +89,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     : raw;
   return data({ manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
     chapters: chapters.filter((c) => isCanonicalChapterId(c.chapterId)),
-    totalChapters, chpage: page, chpageCount: filteredPageCount, chq, chsort,
+    totalChapters, filteredChapters: filtered.length,
+    chpage: page, chpageCount: filteredPageCount, chq, chsort,
     latestChapter: (chsort === "old" ? numbered.at(-1) : numbered[0])?.slug ?? (isCanonicalChapterId(latest?.chapterId) ? latest!.chapterId : null),
     firstChapterId: (chsort === "old" ? numbered[0] : numbered.at(-1))?.slug ?? (isCanonicalChapterId(oldest?.chapterId) ? oldest!.chapterId : null) }, { headers: publicCacheHeaders(request) });
 }
@@ -126,10 +137,11 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function MangaPage({ loaderData }: Route.ComponentProps) {
-  const { manga, chapters, totalChapters, chpage, chpageCount, chq, chsort, latestChapter, firstChapterId } = loaderData;
+  const { manga, chapters, totalChapters, filteredChapters, chpage, chpageCount, chq, chsort, latestChapter, firstChapterId } = loaderData;
   const [searchParams] = useSearchParams();
   const [showSynopsis, setShowSynopsis] = useState(false);
   const [chapterQuery, setChapterQuery] = useState(chq);
+  useEffect(() => { setChapterQuery(chq); }, [chq]);
   const [resume, setResume] = useState<{ chapterId: string; label?: string } | null>(null);
   useEffect(() => {
     const hit = listGuestHistory().find((e) => e.detailHref === `/manga/${manga.slug}`);
@@ -193,7 +205,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
        <div className="ks-panel">
         <div className="ks-section-head flex-wrap">
           <h2 id="chapter-heading" className="ks-section-title"><span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg></span>Chapter</h2>
-          {chapterTotal > 0 && <span className="rounded-full bg-purple px-3 py-1 text-xs font-bold text-white">{formatCountId(chapterTotal)} chapter{chpageCount > 1 ? ` · ${chpage}/${chpageCount}` : ""}</span>}
+          {chapterTotal > 0 && <span className="rounded-full bg-purple px-3 py-1 text-xs font-bold text-white">{chq ? `${formatCountId(filteredChapters)} hasil` : `${formatCountId(chapterTotal)} chapter`}{chpageCount > 1 ? ` · ${chpage}/${chpageCount}` : ""}</span>}
         </div>
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
@@ -208,6 +220,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             next.delete("chpage");
             return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-12 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
           })}
+          {chq && <Link to={chsort === "old" ? "?chsort=old" : "?"} className="ks-focus inline-flex min-h-12 items-center rounded-full px-3 text-xs font-bold text-purple-soft hover:text-white">Hapus pencarian ×</Link>}
         </div>
         {metaPage.length ? (
           <ol className="overflow-hidden rounded-xl border border-border bg-ink/30">
@@ -217,13 +230,13 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-faint transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white group-hover:text-purple-soft">{chapterLabel([chapter.title, chapter.slug], chapter.number ?? "Chapter terbaru")}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{relativeChapterTime(chapter.date ?? chapter.releaseTime).label}</small>}</span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white group-hover:text-purple-soft">{chapterLabel([chapter.title, chapter.slug], chapter.number ?? "Chapter terbaru")}</strong>{(() => { const label = relativeChapterTime(chapter.date ?? chapter.releaseTime).label; return label ? <small className="mt-0.5 block text-xs text-faint">{label}</small> : null; })()}</span>
                   <span className="shrink-0 text-sm text-faint" aria-hidden="true">→</span>
                 </Link>
               </li>
             ))}
           </ol>
-        ) : dbPage.length ? (
+        ) : !chq && dbPage.length ? (
           <ol className="overflow-hidden rounded-xl border border-border bg-ink/30">
             {dbPage.map((chapter, index) => { const apiChapter = apiChapters.get(chapter.chapterId); return (
               <li key={chapter.id} className={index > 0 ? "border-t border-border/60" : ""}>
@@ -233,22 +246,23 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate text-sm font-bold capitalize text-white transition group-hover:text-purple-soft">{chapterLabel([apiChapter?.title, chapter.chapterId], apiChapter?.number ?? "Chapter terbaru")}</strong>
-                    <small className="mt-0.5 block text-xs text-faint">{apiChapter?.date ? relativeChapterTime(apiChapter.date).label : new Date(chapter.createdAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</small>
+                    {(() => { const label = relativeChapterTime(apiChapter?.date ?? apiChapter?.releaseTime).label; return label ? <small className="mt-0.5 block text-xs text-faint">{label}</small> : null; })()}
                   </span>
                   <span className="shrink-0 text-sm text-faint transition group-hover:translate-x-0.5 group-hover:text-purple-soft" aria-hidden="true">→</span>
                 </Link>
               </li> ); })}
           </ol>
-        ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-muted">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
+        ) : chq ? <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm font-bold text-white">Tidak ada chapter yang cocok dengan “{chq}”</p><p className="mt-2 text-sm text-muted">Coba nomor chapter lain, atau hapus pencarian untuk melihat semua chapter.</p><Link to={chsort === "old" ? "?chsort=old" : "?"} className="ks-focus ks-btn-primary mt-5">Hapus pencarian</Link></div>
+        : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-muted">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
           <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3" aria-label="Pagination chapter">
-            <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}><span aria-hidden="true">←</span><span className="hidden min-[420px]:inline"> Sebelumnya</span></Link>
+            <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} tabIndex={chpage <= 1 ? -1 : undefined} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}><span aria-hidden="true">←</span><span className="hidden min-[420px]:inline"> Sebelumnya</span></Link>
             {pageWindow(chpage, chpageCount).map((n, i) => n === "…"
               ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
               : <Link key={n} to={pageHref(searchParams, "chpage", n)} aria-label={`Halaman ${n}`}
                   aria-current={chpage === n ? "page" : undefined}
                   className={`ks-focus ks-page-btn px-0 ${chpage === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
-            <Link to={pageHref(searchParams, "chpage", chpage + 1)} aria-disabled={chpage >= chpageCount} className={`ks-focus ks-page-btn ${chpage >= chpageCount ? "pointer-events-none opacity-40" : ""}`}><span className="hidden min-[420px]:inline">Berikutnya </span><span aria-hidden="true">→</span></Link>
+            <Link to={pageHref(searchParams, "chpage", chpage + 1)} aria-disabled={chpage >= chpageCount} tabIndex={chpage >= chpageCount ? -1 : undefined} className={`ks-focus ks-page-btn ${chpage >= chpageCount ? "pointer-events-none opacity-40" : ""}`}><span className="hidden min-[420px]:inline">Berikutnya </span><span aria-hidden="true">→</span></Link>
           </nav>
         )}
        </div>

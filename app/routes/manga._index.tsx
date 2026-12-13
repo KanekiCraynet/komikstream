@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from "react";
 import { data, Link, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
@@ -66,11 +66,67 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(Boolean(genreSlug || filters.q || filters.status || filters.type || filters.sort !== "latest"));
   const genreLabel = genreSlug ? genres.find((g) => g.slug === genreSlug)?.name ?? genreSlug : null;
+  // Focus restoration: genre/pagination links navigate client-side and
+  // the filter form is a plain GET (full reload), both dropping focus
+  // to <body>. Remember the activated control in sessionStorage (the
+  // only thing that survives the reload) and refocus its counterpart
+  // after navigation. No stored intent = initial load = never steal.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const searchString = searchParams.toString();
+  const rememberFocus = (intent: { key?: string; href?: string }) => {
+    try { sessionStorage.setItem("ks-catalog-focus", JSON.stringify({ ...intent, t: Date.now() })); }
+    catch { /* storage unavailable: focus just stays lost */ }
+  };
+  const onCatalogClick = (event: MouseEvent) => {
+    const el = (event.target as HTMLElement).closest<HTMLElement>("a,button");
+    if (!el) return;
+    // Clicking the already-active pill/page triggers no navigation;
+    // storing intent then would hijack the next unrelated navigation.
+    if (el instanceof HTMLAnchorElement) {
+      const url = new URL(el.href);
+      const sameParams = url.pathname === "/manga"
+        && [...url.searchParams].sort().join() === [...searchParams].sort().join();
+      if (sameParams) return;
+    }
+    if (el.dataset.focusKey) rememberFocus({ key: el.dataset.focusKey });
+    else if (el instanceof HTMLAnchorElement) {
+      const url = new URL(el.href);
+      if (url.pathname === "/manga") rememberFocus({ href: `${url.pathname}${url.search}` });
+    }
+  };
+  const onCatalogSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    const submitter = (event.nativeEvent as globalThis.SubmitEvent).submitter;
+    const inQuery = document.activeElement?.getAttribute("data-focus-key") === "catalog-q";
+    rememberFocus({ key: inQuery ? "catalog-q" : submitter?.dataset.focusKey ?? "catalog-q" });
+  };
+  useEffect(() => {
+    let intent: { key?: string; href?: string; t?: number } | null = null;
+    try {
+      const raw = sessionStorage.getItem("ks-catalog-focus");
+      if (raw) { sessionStorage.removeItem("ks-catalog-focus"); intent = JSON.parse(raw); }
+    } catch { /* ignore */ }
+    if (!intent || Date.now() - (intent.t ?? 0) > 10_000) return;
+    const root = containerRef.current;
+    if (!root) return;
+    const byKey = intent.key
+      ? root.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(intent.key)}"]`)
+      : null;
+    const byHref = !byKey && intent.href === `/manga${searchString ? `?${searchString}` : ""}`
+      ? [...root.querySelectorAll<HTMLAnchorElement>('a[href]')]
+          .find((a) => `${new URL(a.href).pathname}${new URL(a.href).search}` === intent.href)
+      : null;
+    const target = byKey ?? byHref;
+    // A now-disabled pager (aria-disabled, still a link) or a vanished
+    // control (Reset) falls back to the results heading.
+    if (target && target.getAttribute("aria-disabled") !== "true") target.focus();
+    else headingRef.current?.focus();
+  }, [searchString]);
   return (
-    <div className="ks-container py-4 sm:py-10">
+    <div ref={containerRef} className="ks-container py-4 sm:py-10" onClickCapture={onCatalogClick}>
       <section className="ks-panel">
       <div className="ks-section-head">
-        <h1 className="ks-h2 flex items-center gap-3">
+        <h1 ref={headingRef} tabIndex={-1} className="ks-h2 flex items-center gap-3 outline-none">
           <span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg></span>
           {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
         </h1>
@@ -88,9 +144,9 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       {/* key remounts the uncontrolled form when URL filters change
           (back/forward, genre chip, reset) so defaultValues resync. */}
       <form key={`${genreSlug ?? ""}|${filters.q}|${filters.sort}|${filters.status}|${filters.type}`}
-        method="get" className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
+        method="get" onSubmitCapture={onCatalogSubmit} className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
         {genreSlug && <input type="hidden" name="genre" value={genreSlug} />}
-        <input name="q" defaultValue={filters.q} placeholder="Cari di katalog…" maxLength={100}
+        <input name="q" data-focus-key="catalog-q" defaultValue={filters.q} placeholder="Cari di katalog…" maxLength={100}
           className="ks-focus min-h-12 min-w-0 flex-1 basis-full rounded-full border border-white/10 bg-surface px-4 text-base sm:basis-48 sm:text-sm text-white placeholder:text-faint" />
         <select name="sort" defaultValue={filters.sort} aria-label="Urutkan"
           className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-3 text-base font-semibold text-white sm:flex-none sm:text-sm">
@@ -106,9 +162,9 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           <option value="">Semua tipe</option>
           {CATALOG_TYPES.map((t) => <option key={t} value={t.toLowerCase()}>{t}</option>)}
         </select>
-        <button type="submit" className="ks-focus ks-btn-primary min-h-12">Terapkan</button>
+        <button type="submit" data-focus-key="catalog-apply" className="ks-focus ks-btn-primary min-h-12">Terapkan</button>
         {(filters.q || filters.status || filters.type || filters.sort !== "latest" || genreSlug) && (
-          <Link to="/manga" className="ks-focus ks-btn-ghost min-h-12">Reset</Link>
+          <Link to="/manga" data-focus-key="catalog-reset" className="ks-focus ks-btn-ghost min-h-12">Reset</Link>
         )}
         <span className="text-sm text-muted" role="status">{formatCountId(total)} hasil</span>
       </form>
@@ -143,6 +199,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
           <Link
             to={pageHref(searchParams, "page", page - 1)}
+            data-focus-key="catalog-prev"
             aria-disabled={page <= 1}
             className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
           >
@@ -155,6 +212,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
                 className={`ks-focus ks-page-btn px-0 ${page === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
           <Link
             to={pageHref(searchParams, "page", page + 1)}
+            data-focus-key="catalog-next"
             aria-disabled={page >= totalPages}
             className={`ks-focus ks-page-btn ${page >= totalPages ? "pointer-events-none opacity-40" : ""}`}
           >
