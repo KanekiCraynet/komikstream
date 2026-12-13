@@ -18,8 +18,9 @@ export function meta({ data }: Route.MetaArgs) {
   const genre = data?.genreSlug
     ? data.genres.find((g) => g.slug === data.genreSlug)?.name
     : null;
+  const pageSuffix = data && data.page > 1 ? ` — Halaman ${data.page}` : "";
   return seoMeta({
-    title: genre ? `Manga Genre ${genre} — KuroManga` : "Katalog Manga — KuroManga",
+    title: genre ? `Manga Genre ${genre}${pageSuffix} — KuroManga` : `Katalog Manga${pageSuffix} — KuroManga`,
     description: genre
       ? `Daftar manga, manhwa, dan manhua genre ${genre} bahasa Indonesia di KuroManga, lengkap dengan chapter terbaru.`
       : "Jelajahi katalog manga, manhwa, dan manhua bahasa Indonesia di KuroManga. Filter per genre dan baca chapter terbaru.",
@@ -124,7 +125,10 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
     // control (Reset) falls back to the results heading.
     // preventScroll: focusing the bottom pager used to yank the page
     // back down after pagination; results start at the heading.
-    if (target && target.getAttribute("aria-disabled") !== "true")
+    const isPagination = intent.key === "catalog-prev" || intent.key === "catalog-next"
+      || (intent.href?.includes("page=") ?? false);
+    if (isPagination) headingRef.current?.focus({ preventScroll: true });
+    else if (target && target.getAttribute("aria-disabled") !== "true")
       target.focus({ preventScroll: true });
     else headingRef.current?.focus({ preventScroll: true });
     headingRef.current?.scrollIntoView({ block: "start" });
@@ -177,6 +181,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       </form>
         </div>
       </div>
+      <h2 className="sr-only">Hasil katalog{totalPages > 1 ? `, halaman ${page} dari ${totalPages}` : ""}</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((item, index) => {
           const meta = mergeMetadata(item.chapters, item.genres);
@@ -204,15 +209,15 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       )}
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Navigasi halaman katalog">
-          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1} focusKey="catalog-prev" label={page > 1 ? `Halaman sebelumnya, halaman ${page - 1}` : "Halaman sebelumnya"}>
+          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1} focusKey="catalog-prev" label={page > 1 ? `Halaman sebelumnya, halaman ${page - 1}` : "Halaman sebelumnya tidak tersedia, sudah di halaman pertama"}>
             ← Sebelumnya
           </PageButton>
           {pageWindow(page, totalPages).map((n, i) => n === "…"
             ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
-            : <Link key={n} to={pageHref(searchParams, "page", n)} aria-label={`Halaman ${n}`}
+            : <Link key={n} to={pageHref(searchParams, "page", n)} aria-label={page === n ? `Halaman ${n}, halaman saat ini` : `Halaman ${n}`}
                 aria-current={page === n ? "page" : undefined}
                 className={`ks-focus ks-page-btn px-0 ${page === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
-          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages} focusKey="catalog-next" label={page < totalPages ? `Halaman berikutnya, halaman ${page + 1}` : "Halaman berikutnya"}>
+          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages} focusKey="catalog-next" label={page < totalPages ? `Halaman berikutnya, halaman ${page + 1}` : "Halaman berikutnya tidak tersedia, sudah di halaman terakhir"}>
             Berikutnya →
           </PageButton>
         </nav>

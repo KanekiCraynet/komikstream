@@ -24,8 +24,8 @@ export function publicCacheHeaders(request: Request): Record<string, string> {
   return authed
     ? { "Cache-Control": "private, no-store", ...cdnCacheHeaders("no-store") }
     : {
-        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
-        ...cdnCacheHeaders("public, s-maxage=300, stale-while-revalidate=86400"),
+        "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
+        ...cdnCacheHeaders("public, s-maxage=60, stale-while-revalidate=600"),
         Vary: "Cookie",
       };
 }

@@ -4,8 +4,8 @@ import { cdnCacheHeaders, publicCacheHeaders } from "./cache-headers";
 describe("publicCacheHeaders", () => {
   it("guest: shared TTL in CDN headers that survive Vercel stripping", () => {
     const h = publicCacheHeaders(new Request("https://kuromanga.id/"));
-    expect(h["Cache-Control"]).toContain("s-maxage=300");
-    expect(h["CDN-Cache-Control"]).toBe("public, s-maxage=300, stale-while-revalidate=86400");
+    expect(h["Cache-Control"]).toContain("s-maxage=60");
+    expect(h["CDN-Cache-Control"]).toBe("public, s-maxage=60, stale-while-revalidate=600");
     expect(h["Cloudflare-CDN-Cache-Control"]).toBe(h["CDN-Cache-Control"]);
     expect(h.Vary).toBe("Cookie");
   });
