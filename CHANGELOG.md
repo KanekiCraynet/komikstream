@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.14] - 2026-12-13
+
+### Bug Fixes
+- fix(vercel): remove invalid functions block (008097f)
+
+
 ## [0.46.13] - 2026-12-13
 
 ### Bug Fixes
