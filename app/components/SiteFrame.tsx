@@ -30,11 +30,22 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
       if (genreOpen && !genreRef.current?.contains(target)) setGenreOpen(false);
       if (menuOpen && !menuRef.current?.contains(target)) setMenuOpen(false);
     };
+    // Scrolling the page (or the reader slide behind the menu)
+    // closes it instead of leaving it hanging over new content.
+    // Capture phase sees slide/container scrolls too; the menu's
+    // own internal scroll is exempt.
+    const onScroll = (event: Event) => {
+      const target = event.target as Node;
+      if (genreOpen && !genreRef.current?.contains(target)) setGenreOpen(false);
+      if (menuOpen && !menuRef.current?.contains(target)) setMenuOpen(false);
+    };
     window.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", onScroll, { capture: true });
     };
   }, [genreOpen, menuOpen]);
   // Focus leaving a menu (Tab past the last item, click on another
@@ -42,10 +53,31 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
   const closeOnBlur = (close: () => void) => (event: React.FocusEvent<HTMLDetailsElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close();
   };
+  // Tab leaves the menu entirely (menu pattern): close it and move
+  // focus to the next/previous focusable outside it, instead of
+  // tabbing through every genre. Closing hides the focused item,
+  // so focus is placed explicitly after the close renders.
+  const closeOnTab = (close: () => void) => (event: React.KeyboardEvent<HTMLDetailsElement>) => {
+    if (event.key !== "Tab") return;
+    const details = event.currentTarget;
+    const focusable = [...document.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), summary, select, input, [tabindex]:not([tabindex="-1"])',
+    )].filter((el) => el.offsetParent !== null || el === document.activeElement);
+    const outside = focusable.filter((el) => !details.contains(el));
+    const summary = details.querySelector("summary");
+    const summaryIndex = summary ? focusable.indexOf(summary) : -1;
+    const target = event.shiftKey
+      ? [...outside].reverse().find((el) => focusable.indexOf(el) < summaryIndex)
+      : outside.find((el) => focusable.indexOf(el) > summaryIndex);
+    event.preventDefault();
+    close();
+    if (target) requestAnimationFrame(() => target.focus());
+  };
   // Genre grid keyboard: arrows move in the 2-column grid,
   // Home/End jump, ArrowDown/Up on the toggle opens into the grid,
   // and a letter key cycles genres starting with it.
   const onGenreKeyDown = (event: React.KeyboardEvent<HTMLDetailsElement>) => {
+    if (event.key === "Tab") { closeOnTab(() => setGenreOpen(false))(event); return; }
     const items = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>("[data-genre-item]")];
     if (!items.length) return;
     const current = items.indexOf(document.activeElement as HTMLAnchorElement);
@@ -67,12 +99,19 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
     }
   };
   const loading = navigation.state !== "idle";
+  // Reader routes hide BottomNav but keep the reader's fixed
+  // chapter bar (h-16 + border + safe-area) at every viewport:
+  // reserve exactly that below the footer so its last row/links
+  // are never covered at page end (desktop had md:pb-0 and the
+  // bar sat on the footer). Other routes reserve the mobile
+  // BottomNav height only.
+  const isReader = location.pathname.startsWith("/chapter/") || location.pathname.includes("-chapter-");
   return (
-    <div className="flex min-h-screen flex-col bg-ink pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className={`flex min-h-screen flex-col bg-ink ${isReader ? "pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"}`}>
       <header className="sticky top-0 z-50 border-b border-border bg-ink shadow-[0_2px_16px_rgb(0_0_0/0.35)]">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
-            <details ref={menuRef} className="group relative md:hidden" open={menuOpen} onToggle={(e) => setMenuOpen(e.currentTarget.open)} onBlur={closeOnBlur(() => setMenuOpen(false))}>
+            <details ref={menuRef} className="group relative md:hidden" open={menuOpen} onToggle={(e) => setMenuOpen(e.currentTarget.open)} onBlur={closeOnBlur(() => setMenuOpen(false))} onKeyDown={closeOnTab(() => setMenuOpen(false))}>
               <summary className="ks-focus flex h-12 w-12 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>

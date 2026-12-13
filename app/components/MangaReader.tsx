@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage, currentPageFromRects, dragSnapPage, keyboardScrollDelta, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects, dragSnapPage, keyboardScrollDelta, keyboardScrollEdge, nearestSnapPage, pageLandEdge, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
@@ -103,7 +103,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
 
   if (failed) {
     return (
-      <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start snap-always flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
+      <div data-idx={index} tabIndex={horizontal ? -1 : undefined} className={`flex min-h-60 w-full shrink-0 snap-start snap-always flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center outline-none ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
         <p className="text-sm font-bold text-muted">Halaman {index + 1} gagal dimuat</p>
         <button type="button" className="ks-focus ks-btn-ghost min-h-12" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
@@ -111,7 +111,10 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   }
   const src = withRetry(readerAttemptSource(attempt, primary, alternate), nonce + attempt);
   return (
-    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start snap-always ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
+    // tabIndex -1: scrollable slides are sequential-focus stops in
+    // some browsers, so Tab walked every page; -1 keeps the slide
+    // programmatically focusable without joining the tab order.
+    <div ref={wrapRef} data-idx={index} tabIndex={horizontal ? -1 : undefined} className={`relative w-full shrink-0 snap-start snap-always outline-none ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img draggable={false} referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
@@ -228,6 +231,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     } catch { /* storage unavailable: keep default */ }
   }, []);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const pageRef = useRef(page);
   useEffect(() => { pageRef.current = page; }, [page]);
   // Relative anchor inside the current page, captured before a width
@@ -263,11 +267,6 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // muted until the queued scroll settles so intermediate pages
   // passing the centre line cannot cancel the queue.
   const navTarget = useRef<number | null>(null);
-  // Where the incoming horizontal slide lands: forward turns start
-  // at its top, backward turns at its bottom, so reading (and a
-  // wheel momentum tail) continues from the edge you came from in
-  // both directions instead of only forwards.
-  const pendingLand = useRef<"top" | "bottom">("top");
   // An open header menu / search dialog owns wheel, drag and keys:
   // the reader behind it must not turn or scroll.
   const overlayOpen = () => Boolean(document.querySelector('details[open], [role="dialog"]'));
@@ -277,7 +276,6 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const next = queuedPageTarget(navTarget.current, pageRef.current, direction, images.length);
     if (next === (navTarget.current ?? pageRef.current)) return;
     navTarget.current = next;
-    pendingLand.current = direction < 0 ? "bottom" : "top";
     navLockUntil.current = Date.now() + 700;
     goTo(next);
     const root = scrollRef.current;
@@ -313,8 +311,9 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       // Native scrolling cannot do this in horizontal mode (body
       // scroll is locked and the slide is not focused), and its
       // arrow step is far too small for long-strip panels.
+      const edge = keyboardScrollEdge(event.key);
       const delta = keyboardScrollDelta(event.key, window.innerHeight, event.shiftKey);
-      if (delta === null) return;
+      if (delta === null && !edge) return;
       // The width <select> keeps Up/Down/Page keys for choosing.
       if (target?.tagName === "SELECT") return;
       // A focused menu toggle keeps ArrowUp/Down (genre grid opens
@@ -329,9 +328,13 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       const behavior = event.repeat ? "auto" as const : "smooth" as const;
       if (mode === "horizontal") {
         const slide = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`);
-        slide?.scrollBy({ top: delta, behavior });
+        if (!slide) return;
+        if (edge) slide.scrollTo({ top: edge === "bottom" ? slide.scrollHeight : 0, behavior });
+        else slide.scrollBy({ top: delta ?? 0, behavior });
+      } else if (edge) {
+        window.scrollTo({ top: edge === "bottom" ? document.documentElement.scrollHeight : 0, behavior });
       } else {
-        window.scrollBy({ top: delta, behavior });
+        window.scrollBy({ top: delta ?? 0, behavior });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -379,18 +382,26 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   }, [mode]);
 
   // Every page change lands the incoming slide at the edge the
-  // reader came from (forward: top, backward: bottom), however the
-  // change happened (tap zone, swipe settle, keyboard, wheel).
-  // Backward landing at the top made wheel overscroll asymmetric:
-  // the momentum tail instantly overscrolled the previous slide
-  // again, while forwards it was absorbed scrolling the new slide.
+  // reader came from (forward: reset to top, backward: bottom on
+  // purpose), however the change happened (tap zone, native swipe
+  // settle, drag, keyboard, wheel). The edge is derived from the
+  // page change itself: a remembered direction went stale when a
+  // swipe followed a button turn and landed the new slide at the
+  // wrong edge. Backward landing at the top also made wheel
+  // overscroll asymmetric: the momentum tail instantly
+  // overscrolled the previous slide again, while forwards it was
+  // absorbed scrolling the new slide. No page change (mode/width
+  // switch) keeps the slide's scroll position.
+  const landedPage = useRef(page);
   useEffect(() => {
-    if (mode !== "horizontal") return;
+    const edge = pageLandEdge(landedPage.current, page);
+    landedPage.current = page;
+    if (mode !== "horizontal" || !edge) return;
     const el = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${page}"]`);
     if (!el) return;
-    const land = () => { el.scrollTop = pendingLand.current === "bottom" ? el.scrollHeight : 0; };
+    const land = () => { el.scrollTop = edge === "bottom" ? el.scrollHeight : 0; };
     land();
-    if (pendingLand.current !== "bottom") return;
+    if (edge !== "bottom") return;
     // The image may still be loading and growing the slide; keep
     // the bottom anchored briefly so the landing does not drift.
     const raf = requestAnimationFrame(land);
@@ -532,7 +543,6 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const pointerVelocity = last && first && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
     const startPage = nearestSnapPage(drag.startLeft, root.clientWidth, images.length);
     const target = dragSnapPage(root.scrollLeft, root.clientWidth, images.length, -pointerVelocity, startPage);
-    if (target !== startPage) pendingLand.current = target < startPage ? "bottom" : "top";
     navTarget.current = target;
     navLockUntil.current = Date.now() + 700;
     goTo(target);
@@ -547,32 +557,44 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     event.stopPropagation();
   };
 
-  // Wheel in horizontal mode: plain wheel scrolls the long-strip
-  // slide natively and only turns the page at the slide's edge;
-  // Shift+wheel is explicit horizontal intent and turns directly.
-  // Ctrl/Meta+wheel is pinch-zoom and Alt+wheel is the browser's:
-  // never hijack either. Non-passive so page turns can preventDefault.
+  // Wheel in horizontal mode: plain wheel scrolls the current
+  // long-strip slide vertically and only turns the page at the
+  // slide's edge; Shift+wheel is explicit horizontal intent and
+  // turns directly. The listener sits on the whole reader surface,
+  // not just the slide row: wheel over the toolbar, page arrows or
+  // bottom bar used to miss the slide and bank an overscroll turn
+  // instead of scrolling. Scrolling is applied manually (with
+  // preventDefault) so a diagonal trackpad delta cannot also drag
+  // the snap container sideways. Ctrl/Meta+wheel is pinch-zoom and
+  // Alt+wheel is the browser's: never hijack either. Non-passive
+  // so page turns and slide scroll can preventDefault.
   const wheelState = useRef<WheelOverscrollState>({ accumulated: 0, lastAt: 0, cooldownUntil: 0 });
   useEffect(() => {
     const root = scrollRef.current;
-    if (mode !== "horizontal" || !root) return;
+    const surface = mainRef.current;
+    if (mode !== "horizontal" || !root || !surface) return;
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       // Genre menu / search dialog open: wheel belongs to it, the
       // reader behind it neither scrolls nor turns.
       if (overlayOpen()) { event.preventDefault(); return; }
+      // Form controls keep their wheel (width select).
+      if ((event.target as HTMLElement).closest("select, input, textarea")) return;
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
       const delta = (event.shiftKey ? event.deltaY || event.deltaX : event.deltaY) * scale;
       if (Math.abs(delta) < 4) return;
       if (!event.shiftKey) {
-        const slide = (event.target as HTMLElement).closest<HTMLElement>("[data-idx]");
+        const slide = (event.target as HTMLElement).closest<HTMLElement>("[data-idx]")
+          ?? root.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`);
         if (slide) {
           const canScroll = delta > 0
             ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - 1
             : slide.scrollTop > 0;
           if (canScroll) {
-            // Native slide scroll: banked overscroll from an earlier
-            // edge touch must not carry into the next edge.
+            event.preventDefault();
+            slide.scrollTop += delta;
+            // Banked overscroll from an earlier edge touch must not
+            // carry into the next edge.
             wheelState.current = { ...wheelState.current, accumulated: 0 };
             return;
           }
@@ -583,8 +605,8 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       wheelState.current = state;
       if (turn) advance(turn);
     };
-    root.addEventListener("wheel", onWheel, { passive: false });
-    return () => root.removeEventListener("wheel", onWheel);
+    surface.addEventListener("wheel", onWheel, { passive: false });
+    return () => surface.removeEventListener("wheel", onWheel);
   }, [mode, advance]);
 
   // Horizontal geometry is exact by construction, not dvh arithmetic:
@@ -598,13 +620,16 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   const wrapper = mode === "vertical" ? `flex select-none flex-col ${dragging ? "cursor-grabbing" : "cursor-grab"}` : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"}`;
 
   return (
-    <main className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
+    <main ref={mainRef} className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
       {/* Fixed single-row toolbar: grid never wraps, title truncates,
           controls keep their size at every viewport. Page turning is
           swipe/tap-zone/keyboard only; the counter lives only in the
           bottom bar. No duplicate controls. */}
       <div className={`${mode === "horizontal" ? "relative shrink-0" : "sticky top-[65px]"} z-40 h-16 border-b border-white/[0.08] bg-ink/95 backdrop-blur-xl`}>
-        <div className="mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 sm:px-4" style={widthStyle}>
+        {/* Segmented + select shrink on narrow phones so the three
+            columns never overlap: at 320px the old fixed sizes left
+            the title column negative and controls spilled over it. */}
+        <div className="relative z-10 mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5 px-2 min-[400px]:gap-2 sm:px-4" style={widthStyle}>
           <Link to={detailHref ?? "/manga"} className="ks-focus flex min-h-12 w-full min-w-0 items-center gap-1.5 justify-self-stretch rounded-xl px-1.5 transition hover:bg-white/10">
             <span aria-hidden="true" className="shrink-0 text-faint">←</span>
             <span className="min-w-0 flex-1">
@@ -614,12 +639,12 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           </Link>
           <div className="flex shrink-0 gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5" role="group" aria-label="Mode baca">
             {([["vertical","Vertikal"],["horizontal","Horizontal"]] as const).map(([value,label]) => (
-              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={(e) => { setMode(value); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus h-12 shrink-0 rounded-full px-2.5 text-xs font-bold transition sm:px-3.5 ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
+              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={(e) => { setMode(value); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus h-12 shrink-0 rounded-full px-2 text-micro font-bold transition min-[400px]:px-3 min-[400px]:text-xs sm:px-3.5 ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus h-12 w-24 shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-bold text-white sm:w-28">
+          <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus h-12 w-20 shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-1.5 text-micro font-bold text-white min-[400px]:w-24 min-[400px]:px-2 min-[400px]:text-xs sm:w-28">
             {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
           </select>
         </div>
@@ -632,7 +657,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
       {images.length ? (
         <div className={`relative mx-auto w-full max-w-3xl ${mode === "horizontal" ? "flex min-h-0 flex-1" : ""}`} style={widthStyle}>
-        <div ref={scrollRef} className={wrapper} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd} onClickCapture={onDragClickCapture}>
+        <div ref={scrollRef} tabIndex={mode === "horizontal" ? -1 : undefined} className={`${wrapper} outline-none`} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd} onClickCapture={onDragClickCapture}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}

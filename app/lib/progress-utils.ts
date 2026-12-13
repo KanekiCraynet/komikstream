@@ -117,6 +117,26 @@ export function keyboardScrollDelta(key: string, viewportHeight: number, shiftKe
   }
 }
 
+/** Where an incoming horizontal slide lands, derived from the actual
+ *  page change (never a remembered direction, which went stale after
+ *  a native swipe): forward turns reset to the top, backward turns
+ *  land at the bottom on purpose so reading continues from the edge
+ *  you came from. No page change (mode/width switch) lands nowhere:
+ *  the slide keeps its scroll position. */
+export function pageLandEdge(previousPage: number, nextPage: number): "top" | "bottom" | null {
+  if (nextPage > previousPage) return "top";
+  if (nextPage < previousPage) return "bottom";
+  return null;
+}
+
+/** Home/End jump to the slide's (or window's) edge; the body scroll
+ *  lock in horizontal mode makes the native keys dead otherwise. */
+export function keyboardScrollEdge(key: string): "top" | "bottom" | null {
+  if (key === "Home") return "top";
+  if (key === "End") return "bottom";
+  return null;
+}
+
 /** Wheel overscroll page-turn state. Trackpads emit a momentum tail
  *  of small deltas after the finger lifts; turning on the first
  *  delta at a slide edge lets that tail turn further pages (and

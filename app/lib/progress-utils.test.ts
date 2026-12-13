@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
+import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, keyboardScrollEdge, nearestSnapPage, pageLandEdge, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
 
 describe("snapLeft", () => {
   it("is exact when the container sits at the wrapper edge", () => {
@@ -81,6 +81,25 @@ describe("keyboard vertical scroll", () => {
     expect(keyboardScrollDelta("ArrowLeft", 1000)).toBeNull();
     expect(keyboardScrollDelta("a", 1000)).toBeNull();
     expect(keyboardScrollDelta("ArrowDown", 100)).toBe(80);
+  });
+
+  it("jumps Home/End to the slide edge", () => {
+    expect(keyboardScrollEdge("Home")).toBe("top");
+    expect(keyboardScrollEdge("End")).toBe("bottom");
+    expect(keyboardScrollEdge("ArrowDown")).toBeNull();
+  });
+});
+
+describe("page turn landing", () => {
+  it("resets forward turns to the top, backward to the bottom", () => {
+    expect(pageLandEdge(2, 3)).toBe("top");
+    expect(pageLandEdge(2, 5)).toBe("top");
+    expect(pageLandEdge(3, 2)).toBe("bottom");
+    expect(pageLandEdge(5, 2)).toBe("bottom");
+  });
+
+  it("does not reset when the page did not change", () => {
+    expect(pageLandEdge(2, 2)).toBeNull();
   });
 });
 
