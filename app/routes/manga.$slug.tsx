@@ -8,11 +8,13 @@ import BookmarkButton from "~/components/BookmarkButton";
 import ShareButton from "~/components/ShareButton";
 import { extractGenres, genreSlugify, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";
 import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
-import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
+import { canonicalPageUrl, offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
+import PageButton from "~/components/PageButton";
 import { chapterMatchesQuery, dedupeChapters, relativeChapterTime } from "~/lib/catalog";
 import { listGuestHistory } from "~/lib/progress";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 import { formatCountId, formatViewsId } from "~/lib/format";
+import { displayTitle } from "~/lib/title";
 
 const CHAPTER_PAGE_SIZE = 30;
 
@@ -78,12 +80,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     ? numbered.filter((c) => chapterMatchesQuery(c, chq))
     : numbered;
   const filteredPageCount = pageCount(filtered.length, CHAPTER_PAGE_SIZE);
+  const canonical = canonicalPageUrl(new URL(request.url), "chpage", filteredPageCount);
+  if (canonical) throw redirect(`${canonical}#chapter-section`, 301);
   const page = parsePage(new URL(request.url).searchParams.get("chpage"), filteredPageCount);
   const metaSlice = filtered.slice(offsetForPage(page, CHAPTER_PAGE_SIZE), offsetForPage(page, CHAPTER_PAGE_SIZE) + CHAPTER_PAGE_SIZE);
   const slimHead = (raw: unknown) => Array.isArray(raw) && typeof raw[0] === "object" && raw[0] !== null
     ? [{ ...(raw[0] as Record<string, unknown>), chapters: metaSlice }]
     : raw;
-  return data({ manga: { ...manga, chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
+  return data({ manga: { ...manga, title: displayTitle(manga.title), chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
     chapters: chapters.filter((c) => isCanonicalChapterId(c.chapterId)),
     totalChapters, filteredChapters: filtered.length,
     chpage: page, chpageCount: filteredPageCount, chq, chsort,
@@ -252,13 +256,13 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-muted">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
           <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3" aria-label="Pagination chapter">
-            <Link to={`${pageHref(searchParams, "chpage", chpage - 1)}#chapter-section`} aria-disabled={chpage <= 1} tabIndex={chpage <= 1 ? -1 : undefined} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}><span aria-hidden="true">←</span><span className="hidden min-[420px]:inline"> Sebelumnya</span></Link>
+            <PageButton to={`${pageHref(searchParams, "chpage", chpage - 1)}#chapter-section`} disabled={chpage <= 1} label="Halaman chapter sebelumnya"><span aria-hidden="true">←</span><span className="hidden min-[420px]:inline"> Sebelumnya</span></PageButton>
             {pageWindow(chpage, chpageCount).map((n, i) => n === "…"
               ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
               : <Link key={n} to={`${pageHref(searchParams, "chpage", n)}#chapter-section`} aria-label={`Halaman ${n}`}
                   aria-current={chpage === n ? "page" : undefined}
                   className={`ks-focus ks-page-btn px-0 ${chpage === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
-            <Link to={`${pageHref(searchParams, "chpage", chpage + 1)}#chapter-section`} aria-disabled={chpage >= chpageCount} tabIndex={chpage >= chpageCount ? -1 : undefined} className={`ks-focus ks-page-btn ${chpage >= chpageCount ? "pointer-events-none opacity-40" : ""}`}><span className="hidden min-[420px]:inline">Berikutnya </span><span aria-hidden="true">→</span></Link>
+            <PageButton to={`${pageHref(searchParams, "chpage", chpage + 1)}#chapter-section`} disabled={chpage >= chpageCount} label="Halaman chapter berikutnya"><span className="hidden min-[420px]:inline">Berikutnya </span><span aria-hidden="true">→</span></PageButton>
           </nav>
         )}
        </div>

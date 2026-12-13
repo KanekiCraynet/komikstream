@@ -124,3 +124,16 @@ export function readerSrc(url: string): string {
   } catch { /* fall through */ }
   return url;
 }
+
+/** Identity key for a chapter across slug variants: source numeric
+ *  prefix, case, leading zeros and decimal separators collapse, so
+ *  "643859-x-chapter-001" and "x-chapter-1" are the same chapter for
+ *  history dedupe. Display/fetch keep the exact stored slug. */
+export function canonicalChapterKey(chapterId: string): string {
+  const s = chapterId.trim().toLowerCase();
+  const m = s.match(/^(.*?)-chapter-(\d+)(?:[-_.](\d{1,2}))?(?:[-_].*)?$/);
+  if (!m) return s;
+  const series = m[1].replace(/^\d{4,}-/, "");
+  const num = m[3] ? `${Number(m[2])}.${m[3].replace(/0+$/, "")}`.replace(/\.$/, "") : String(Number(m[2]));
+  return `${series}-chapter-${num}`;
+}

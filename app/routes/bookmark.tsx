@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Form, Link } from "react-router";
+import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/bookmark";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
@@ -13,6 +13,11 @@ import {
   type GuestBookmark,
 } from "~/lib/bookmarks";
 
+import { canonicalPageUrl, pageCount, parsePage } from "~/lib/pagination";
+import PageButton from "~/components/PageButton";
+import { titleFromChapterId } from "~/lib/progress";
+import { displayTitle } from "~/lib/title";
+
 const LIMIT = 20;
 
 export function headers() {
@@ -25,18 +30,22 @@ export function meta() {
 
 export async function loader(args: Route.LoaderArgs) {
   const userId = await getCurrentUserId(args);
-  if (!userId) return { items: [], total: 0, page: 1, guest: true };
-  const page = Math.min(1000, Math.max(1, Math.floor(Number(new URL(args.request.url).searchParams.get("page")) || 1)));
+  if (!userId) {
+    const canonical = canonicalPageUrl(new URL(args.request.url), "page", 0);
+    if (canonical) throw redirect(canonical);
+    return { items: [], total: 0, page: 1, guest: true };
+  }
   const where = { userId, contentType: "komik" };
-  const [items, total] = await Promise.all([
-    prisma.bookmark.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * LIMIT,
-      take: LIMIT,
-    }),
-    prisma.bookmark.count({ where }),
-  ]);
+  const total = await prisma.bookmark.count({ where });
+  const canonical = canonicalPageUrl(new URL(args.request.url), "page", pageCount(total, LIMIT));
+  if (canonical) throw redirect(canonical);
+  const page = parsePage(new URL(args.request.url).searchParams.get("page"), pageCount(total, LIMIT));
+  const items = await prisma.bookmark.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * LIMIT,
+    take: LIMIT,
+  });
   return { items, total, page, guest: false };
 }
 
@@ -103,7 +112,7 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
                     ? <img referrerPolicy="no-referrer" src={b.cover} alt="" width={36} height={48} className="h-12 w-9 shrink-0 rounded bg-white/[0.07] object-cover" loading="lazy" />
                     : <span className="h-12 w-9 shrink-0 rounded bg-white/[0.07]" aria-hidden="true" />}
                   <span className="min-w-0">
-                    <span className="block truncate">{b.title}</span>
+                    <span className="block truncate">{displayTitle(b.title)}</span>
                     <span className="block text-xs font-normal text-faint">
                       {[b.chapterLabel, b.addedAt ? new Date(b.addedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" }) : null].filter(Boolean).join(" · ")}
                     </span>
@@ -123,9 +132,9 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
               >
                 <Link
                   to={`/komik/${b.contentId}`}
-                  className="ks-focus flex min-h-12 min-w-0 items-center truncate rounded font-medium capitalize text-muted transition hover:text-purple-soft"
+                  className="ks-focus flex min-h-12 min-w-0 items-center truncate rounded font-medium text-muted transition hover:text-purple-soft"
                 >
-                  {b.contentId.replace(/-/g, " ")}
+                  {titleFromChapterId(b.contentId)}
                 </Link>
                 <Form method="post">
                   <input type="hidden" name="contentId" value={b.contentId} />
@@ -140,22 +149,11 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
             ))}
           </div>
           {total > LIMIT && (
-            <div className="flex gap-2 justify-center mt-4">
-              <Link
-                to={`?page=${page - 1}`}
-                aria-disabled={page <= 1}
-                className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
-              >
-                Sebelumnya
-              </Link>
-              <Link
-                to={`?page=${page + 1}`}
-                aria-disabled={page * LIMIT >= total}
-                className={`ks-focus ks-page-btn ${page * LIMIT >= total ? "pointer-events-none opacity-40" : ""}`}
-              >
-                Berikutnya
-              </Link>
-            </div>
+            <nav className="flex items-center gap-2 justify-center mt-4" aria-label="Pagination">
+        <PageButton to={page <= 2 ? "?" : `?page=${page - 1}`} disabled={page <= 1}>Sebelumnya</PageButton>
+        <span className="text-sm text-muted" aria-current="page">Halaman {page} dari {Math.max(1, Math.ceil(total / LIMIT))}</span>
+        <PageButton to={`?page=${page + 1}`} disabled={page * LIMIT >= total}>Berikutnya</PageButton>
+      </nav>
           )}
         </>
       )}

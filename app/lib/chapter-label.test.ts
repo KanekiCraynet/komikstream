@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignChapterNumbers, canonicalLatestChapterId, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId, isUuidChapterId, latestChapter } from "./chapter-label";
+import { assignChapterNumbers, canonicalChapterKey, canonicalLatestChapterId, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId, isUuidChapterId, latestChapter } from "./chapter-label";
 
 describe("chapterLabel", () => {
   it("parses slug chapter number", () => {
@@ -58,5 +58,13 @@ describe("canonical chapter ids", () => {
     expect(canonicalLatestChapterId([uuid, "x-chapter-2", "x-chapter-10"])).toBe("x-chapter-10");
     expect(canonicalLatestChapterId([uuid])).toBeUndefined();
     expect(canonicalLatestChapterId([])).toBeUndefined();
+  });
+});
+
+describe("canonicalChapterKey", () => {
+  it("collapses prefix/case/zeros/decimal variants", () => {
+    expect(canonicalChapterKey("643859-Academys-Genius-chapter-001")).toBe("academys-genius-chapter-1");
+    expect(canonicalChapterKey("x-chapter-10-5")).toBe(canonicalChapterKey("x-chapter-10.50"));
+    expect(canonicalChapterKey("x-chapter-2")).not.toBe(canonicalChapterKey("x-chapter-3"));
   });
 });

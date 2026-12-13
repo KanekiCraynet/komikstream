@@ -5,6 +5,8 @@ import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { rateLimitExceededResponse, userWriteRateLimiter } from "~/lib/rate-limit.server";
 import { requireMethod } from "~/lib/method-not-allowed";
+import { canonicalChapterKey } from "~/lib/chapter-label";
+import { canonicalHistoryId, enrichHistory } from "~/lib/history.server";
 
 export async function action(args: Route.ActionArgs) {
   const { request } = args;
@@ -33,15 +35,24 @@ export async function action(args: Route.ActionArgs) {
     return data({ ok: false }, { status: 400 });
   }
 
+  // Store under the canonical chapter slug; drop variant rows for the
+  // same chapter so history never duplicates one chapter twice.
+  const canonicalId = await canonicalHistoryId(contentId);
+  const variants = (await prisma.history.findMany({
+    where: { userId, contentType: "komik" }, select: { contentId: true },
+  })).map((r) => r.contentId)
+    .filter((id) => id !== canonicalId && canonicalChapterKey(id) === canonicalChapterKey(canonicalId));
+  if (variants.length)
+    await prisma.history.deleteMany({ where: { userId, contentType: "komik", contentId: { in: variants } } });
   await prisma.history.upsert({
     where: {
       userId_contentId_contentType: {
         userId,
-        contentId,
+        contentId: canonicalId,
         contentType: "komik",
       },
     },
-    create: { userId, contentId, contentType: "komik", lastPage },
+    create: { userId, contentId: canonicalId, contentType: "komik", lastPage },
     update: { lastPage },
   });
 
@@ -49,26 +60,28 @@ export async function action(args: Route.ActionArgs) {
 }
 
 /** Continue-reading sync read: newest 20 auth history rows enriched
- *  with title/detail/total, or {authenticated:false} for guests. */
+ *  with title/detail/total (backfilled for variant/missing chapter
+ *  rows), deduped by canonical chapter, or guest marker. */
 export async function loader(args: Route.LoaderArgs) {
   const userId = await getCurrentUserId(args);
   if (!userId) return data({ authenticated: false, items: [] },
     { headers: { "Cache-Control": "private, no-store" } });
-  const items = await prisma.history.findMany({
+  const rows = await prisma.history.findMany({
     where: { userId, contentType: "komik" },
-    orderBy: { updatedAt: "desc" }, take: 20,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 60,
     select: { contentId: true, lastPage: true, updatedAt: true },
   });
-  const chapters = items.length ? await prisma.komikChapter.findMany({
-    where: { chapterId: { in: items.map((h) => h.contentId) } },
-    select: { chapterId: true, images: true, komik: { select: { slug: true, title: true } } },
-  }) : [];
-  const byChapter = new Map(chapters.map((c) => [c.chapterId, c]));
+  const seen = new Set<string>();
+  const items = rows.filter((h) => {
+    const key = canonicalChapterKey(h.contentId);
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  }).slice(0, 20);
+  const enriched = await enrichHistory(items.map((h) => h.contentId));
   return data({ authenticated: true, items: items.map((h) => {
-    const c = byChapter.get(h.contentId);
-    return { chapterId: h.contentId, page: h.lastPage,
-      updatedAt: h.updatedAt.toISOString(), title: c?.komik.title,
-      detailHref: c ? `/manga/${c.komik.slug}` : undefined,
-      totalPages: Array.isArray(c?.images) && c.images.length ? c.images.length : undefined };
+    const e = enriched.get(h.contentId);
+    return { chapterId: e?.chapterId ?? h.contentId, page: h.lastPage,
+      updatedAt: h.updatedAt.toISOString(), title: e?.title,
+      detailHref: e?.detailHref, totalPages: e?.totalPages };
   }) }, { headers: { "Cache-Control": "private, no-store" } });
 }

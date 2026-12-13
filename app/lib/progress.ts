@@ -1,3 +1,5 @@
+import { canonicalChapterKey } from "./chapter-label";
+import { displayTitle } from "./title";
 const STORE_KEY = "komikstream_progress";
 const MAX_ENTRIES_GUEST = 100;
 
@@ -25,14 +27,14 @@ export function seriesSlugFromChapterId(chapterId: string): string {
 /** Human title from a slug ("643859-academys-genius-swordmaster-chapter-166"
  *  -> "Academys Genius Swordmaster"). Backfill only; real titles win. */
 export function titleFromChapterId(chapterId: string): string {
-  return seriesSlugFromChapterId(chapterId).split(/[-_]+/).filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return displayTitle(seriesSlugFromChapterId(chapterId).split(/[-_]+/).filter(Boolean).join(" "));
 }
 
 const slugLike = (title: unknown, chapterId: string) =>
   typeof title !== "string" || !title.trim() ||
   title.trim().toLowerCase() === seriesSlugFromChapterId(chapterId) ||
-  title.trim().toLowerCase() === seriesSlugFromChapterId(chapterId).replace(/-/g, " ");
+  title.trim().toLowerCase() === seriesSlugFromChapterId(chapterId).replace(/-/g, " ") ||
+  title.trim() === titleFromChapterId(chapterId).toUpperCase();
 
 /** Legacy entries recorded before display meta (or with the raw slug as
  *  title) get title/detailHref/chapterLabel derived from chapterId. */
@@ -59,12 +61,13 @@ function load(): GuestProgress[] {
         totalPages: Number.isFinite(e.totalPages) && e.totalPages >= 1 ? Math.floor(e.totalPages) : undefined,
         ratio: Number.isFinite(e.ratio) ? Math.min(1, Math.max(0, e.ratio)) : undefined,
       }));
-    // Dedupe duplicate chapterIds (legacy double-writes): newest wins.
+    // Dedupe by canonical chapter key (slug variants of one chapter
+    // recorded via different sources): newest wins, exact slug kept.
     const byId = new Map<string, GuestProgress>();
-    clean.forEach((e, i) => {
-      const prev = byId.get(e.chapterId);
-      if (!prev || String(e.updatedAt) >= String(prev.updatedAt)) byId.set(e.chapterId, e);
-      void i;
+    clean.forEach((e) => {
+      const key = canonicalChapterKey(e.chapterId);
+      const prev = byId.get(key);
+      if (!prev || String(e.updatedAt) >= String(prev.updatedAt)) byId.set(key, e);
     });
     return [...byId.values()].map(backfill);
   } catch {
@@ -79,18 +82,20 @@ function save(list: GuestProgress[]) {
 }
 
 export function getChapterPage(chapterId: string): number {
-  return load().find((entry) => entry.chapterId === chapterId)?.page ?? 0;
+  return load().find((entry) => canonicalChapterKey(entry.chapterId) === canonicalChapterKey(chapterId))?.page ?? 0;
 }
 
 export function getChapterRatio(chapterId: string): number {
-  return load().find((entry) => entry.chapterId === chapterId)?.ratio ?? 0;
+  return load().find((entry) => canonicalChapterKey(entry.chapterId) === canonicalChapterKey(chapterId))?.ratio ?? 0;
 }
 
 /** One entry per series (newest chapter read), for Continue/history. */
 export function dedupeSeries<T extends { chapterId: string; detailHref?: string | null; title?: string | null }>(list: T[]): T[] {
   const seen = new Set<string>();
   return list.filter((e) => {
-    const key = e.detailHref || e.title || e.chapterId.replace(/-chapter-.*$/i, "");
+    const key = (e.detailHref ? e.detailHref.replace(/^\/manga\//, "").replace(/^\d{4,}-/, "") : "")
+      || seriesSlugFromChapterId(e.chapterId)
+      || (e.title ?? "").trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -102,8 +107,8 @@ export function setChapterPage(
   page: number,
   meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null; totalPages?: number; ratio?: number },
 ) {
-  const prev = load().find((entry) => entry.chapterId === chapterId);
-  const list = load().filter((entry) => entry.chapterId !== chapterId);
+  const prev = load().find((entry) => canonicalChapterKey(entry.chapterId) === canonicalChapterKey(chapterId));
+  const list = load().filter((entry) => canonicalChapterKey(entry.chapterId) !== canonicalChapterKey(chapterId));
   list.push({
     chapterId,
     page,
@@ -129,7 +134,7 @@ export function listGuestHistory(): GuestProgress[] {
 }
 
 export function removeGuestHistory(chapterId: string) {
-  save(load().filter((entry) => entry.chapterId !== chapterId));
+  save(load().filter((entry) => canonicalChapterKey(entry.chapterId) !== canonicalChapterKey(chapterId)));
 }
 
 export function clearGuestHistory() {
@@ -138,7 +143,7 @@ export function clearGuestHistory() {
 
 /** Undo delete/clear: merge entries back, existing newer rows win. */
 export function restoreGuestHistory(entries: GuestProgress[]) {
-  const byId = new Map(load().map((e) => [e.chapterId, e]));
-  for (const e of entries) if (!byId.has(e.chapterId)) byId.set(e.chapterId, e);
+  const byId = new Map(load().map((e) => [canonicalChapterKey(e.chapterId), e]));
+  for (const e of entries) if (!byId.has(canonicalChapterKey(e.chapterId))) byId.set(canonicalChapterKey(e.chapterId), e);
   save([...byId.values()].sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt))));
 }

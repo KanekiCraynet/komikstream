@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from "react";
-import { data, Link, useSearchParams } from "react-router";
+import { data, Link, redirect, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
 import MangaCard from "~/components/MangaCard";
@@ -9,7 +9,8 @@ import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, latestChapterMeta, ratingOf, slimMetadata } from "~/lib/manga-types";
 import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
-import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
+import { canonicalPageUrl, offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
+import PageButton from "~/components/PageButton";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 import { formatCountId } from "~/lib/format";
 
@@ -53,6 +54,8 @@ export async function loader(args: Route.LoaderArgs) {
   const filtered = filterSortCatalog(rows, filters);
   const total = filtered.length;
   const totalPages = pageCount(total, PAGE_SIZE);
+  const canonical = canonicalPageUrl(new URL(args.request.url), "page", totalPages);
+  if (canonical) throw redirect(canonical, 301);
   const page = parsePage(params.get("page"), totalPages);
   const items = filtered.slice(offsetForPage(page, PAGE_SIZE), offsetForPage(page, PAGE_SIZE) + PAGE_SIZE);
   return data(
@@ -201,27 +204,17 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
       )}
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
-          <Link
-            to={pageHref(searchParams, "page", page - 1)}
-            data-focus-key="catalog-prev"
-            aria-disabled={page <= 1}
-            className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
-          >
+          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1} focusKey="catalog-prev">
             ← Sebelumnya
-          </Link>
+          </PageButton>
           {pageWindow(page, totalPages).map((n, i) => n === "…"
             ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
             : <Link key={n} to={pageHref(searchParams, "page", n)} aria-label={`Halaman ${n}`}
                 aria-current={page === n ? "page" : undefined}
                 className={`ks-focus ks-page-btn px-0 ${page === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
-          <Link
-            to={pageHref(searchParams, "page", page + 1)}
-            data-focus-key="catalog-next"
-            aria-disabled={page >= totalPages}
-            className={`ks-focus ks-page-btn ${page >= totalPages ? "pointer-events-none opacity-40" : ""}`}
-          >
+          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages} focusKey="catalog-next">
             Berikutnya →
-          </Link>
+          </PageButton>
         </nav>
       )}
       </section>

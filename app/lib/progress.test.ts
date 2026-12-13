@@ -68,6 +68,18 @@ describe("guest history", () => {
     expect(list[0].title).toBe("Lookism");
     expect(store.get("komikstream_progress")).toContain("Academys Genius Swordmaster");
   });
+  it("dedupes slug variants of one chapter, newest wins", () => {
+    store.set("komikstream_progress", JSON.stringify([
+      { chapterId: "643859-academys-genius-chapter-001", page: 1, updatedAt: "2026-01-01T00:00:00Z" },
+      { chapterId: "academys-genius-chapter-1", page: 7, updatedAt: "2026-01-02T00:00:00Z" },
+    ]));
+    const list = listGuestHistory();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ chapterId: "academys-genius-chapter-1", page: 7 });
+    expect(getChapterPage("643859-academys-genius-chapter-1")).toBe(7);
+    removeGuestHistory("643859-academys-genius-chapter-001");
+    expect(listGuestHistory()).toEqual([]);
+  });
   it("removes and clears", () => {
     setChapterPage("a-chapter-1", 0);
     setChapterPage("b-chapter-2", 0);

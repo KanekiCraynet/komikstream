@@ -5,6 +5,7 @@ import {
   pageHref,
   pageWindow,
   parsePage,
+  canonicalPageUrl,
 } from "./pagination";
 
 describe("parsePage", () => {
@@ -65,6 +66,8 @@ describe("pageHref", () => {
     expect(
       pageHref(new URLSearchParams("genre=action&page=1"), "page", 3),
     ).toBe("?genre=action&page=3");
+    // Canonical page 1: no param.
+    expect(pageHref(new URLSearchParams("genre=action&page=3"), "page", 1)).toBe("?genre=action");
   });
 
   it("adds the page key when absent", () => {
@@ -85,5 +88,17 @@ describe("pageWindow", () => {
     expect(pageWindow(1, 3)).toEqual([1, 2, 3]);
     expect(pageWindow(5, 20)).toEqual([1, "…", 4, 5, 6, "…", 20]);
     expect(pageWindow(20, 20)).toEqual([1, "…", 19, 20]);
+  });
+});
+
+describe("canonicalPageUrl", () => {
+  const u = (q: string) => new URL(`https://kuromanga.id/manga${q}`);
+  it("strips page=1/invalid, clamps overflow, collapses dupes", () => {
+    expect(canonicalPageUrl(u("?page=1"), "page", 5)).toBe("/manga");
+    expect(canonicalPageUrl(u("?genre=action&page=abc"), "page", 5)).toBe("/manga?genre=action");
+    expect(canonicalPageUrl(u("?page=99"), "page", 5)).toBe("/manga?page=5");
+    expect(canonicalPageUrl(u("?page=02&page=3"), "page", 5)).toBe("/manga?page=2");
+    expect(canonicalPageUrl(u("?page=2"), "page", 5)).toBeNull();
+    expect(canonicalPageUrl(u(""), "page", 5)).toBeNull();
   });
 });

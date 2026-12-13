@@ -1,5 +1,5 @@
 import { publicCacheHeaders } from "~/lib/cache-headers";
-import { data, Link, useSearchParams } from "react-router";
+import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
 import { getCover } from "~/lib/manga-card-helpers";
 import TrendingSection from "~/components/home/TrendingSection";
@@ -13,7 +13,7 @@ import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
-import { offsetForPage, pageCount, parsePage } from "~/lib/pagination";
+import { canonicalPageUrl, offsetForPage, pageCount, parsePage } from "~/lib/pagination";
 import { fillPopular, rankKomikIds, windowStart } from "~/lib/popular";
 import { formatCountId, parseViewCount } from "~/lib/format";
 import { parseRating } from "~/lib/chapter-label";
@@ -178,6 +178,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
   const total = all.length;
   const latestPageCount = pageCount(total, LATEST_PAGE_SIZE);
+  const canonical = canonicalPageUrl(new URL(request.url), "latestPage", latestPageCount);
+  if (canonical) throw redirect(canonical, 301);
   const latestPage = Math.min(requestedPage, Math.max(latestPageCount, 1));
   const manga = all.slice(0, 24);
   // Update terbaru sorts by the newest chapter's actual date, not the

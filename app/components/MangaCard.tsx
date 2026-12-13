@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { chapterLabelShort, formatRating, imgProxy, isCanonicalChapterId } from "~/lib/chapter-label";
 import BookmarkButton from "~/components/BookmarkButton";
 import { initials } from "~/lib/manga-card-helpers";
+import { displayTitle } from "~/lib/title";
 
 interface MangaCardProps {
   slug: string;
@@ -20,7 +21,7 @@ interface MangaCardProps {
 
 export default function MangaCard({
   slug,
-  title,
+  title: rawTitle,
   cover,
   latestChapter,
   latestChapterLabel,
@@ -32,6 +33,7 @@ export default function MangaCard({
   compact = false,
   eager = false,
 }: MangaCardProps) {
+  const title = displayTitle(rawTitle);
   // Uniform everywhere: "Ch. N" only. The old "Ch. 112 · 112 chapter"
   // suffix appeared on some cards and not others (count==latest only),
   // which read as inconsistent data. chapterCount stays a prop for

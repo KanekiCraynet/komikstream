@@ -47,7 +47,23 @@ export function pageHref(
   page: number,
 ): string {
   const next = new URLSearchParams(params);
-  next.set(key, String(page));
+  // Canonical page 1 carries no param; duplicates collapse via delete/set.
+  if (page <= 1) next.delete(key);
+  else next.set(key, String(Math.floor(page)));
   const query = next.toString();
   return query ? `?${query}` : "?";
+}
+
+/** Canonical URL for a paginated route, or null when already canonical.
+ *  Strips page=1/invalid, clamps past-the-end, collapses duplicates and
+ *  decimals (page=2.9, page=02) so one page has exactly one URL. */
+export function canonicalPageUrl(url: URL, key: string, totalPages: number): string | null {
+  const raw = url.searchParams.getAll(key);
+  if (!raw.length) return null;
+  const page = parsePage(raw[0], Math.max(totalPages, 1));
+  const next = new URL(url);
+  if (page <= 1) next.searchParams.delete(key);
+  else next.searchParams.set(key, String(page));
+  const target = `${next.pathname}${next.search}${next.hash}`;
+  return target === `${url.pathname}${url.search}${url.hash}` ? null : target;
 }

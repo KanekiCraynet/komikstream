@@ -1,10 +1,11 @@
-import { data, Link, useSearchParams } from "react-router";
+import { data, Link, redirect, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/search";
 import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery, searchRank } from "~/lib/search-query";
 import { formatCountId } from "~/lib/format";
-import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import { canonicalPageUrl, offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
+import PageButton from "~/components/PageButton";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import MangaCard from "~/components/MangaCard";
 import { getCover } from "~/lib/manga-card-helpers";
@@ -27,6 +28,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   // Under 2 chars (or empty): no DB query at all — empty result + a clear
   // message in the UI. Title-only search is the pre-existing scope.
   if (!q || tooShort) {
+    const canonical = canonicalPageUrl(new URL(request.url), "page", 0);
+    if (canonical) throw redirect(canonical, 301);
     return { q, results: [], total: 0, page: 1, pageCount: 0, tooShort };
   }
   // Catalog is ~100 titles: scan in memory so genre/author/artist match
@@ -54,6 +57,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     .map((entry) => entry.row);
   const total = matches.length;
   const totalPages = pageCount(total, PAGE_SIZE);
+  const canonical = canonicalPageUrl(new URL(request.url), "page", totalPages);
+  if (canonical) throw redirect(canonical, 301);
   const page = parsePage(params.get("page"), totalPages);
   const results = matches.slice(offsetForPage(page, PAGE_SIZE), offsetForPage(page, PAGE_SIZE) + PAGE_SIZE);
   return data({ q, total, page, pageCount: totalPages, tooShort: false,
@@ -122,23 +127,15 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
-          <Link
-            to={pageHref(searchParams, "page", page - 1)}
-            aria-disabled={page <= 1}
-            className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
-          >
+          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1}>
             ← Sebelumnya
-          </Link>
+          </PageButton>
           <span className="text-sm text-muted" aria-current="page">
             Halaman {page} dari {totalPages}
           </span>
-          <Link
-            to={pageHref(searchParams, "page", page + 1)}
-            aria-disabled={page >= totalPages}
-            className={`ks-focus ks-page-btn ${page >= totalPages ? "pointer-events-none opacity-40" : ""}`}
-          >
+          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages}>
             Berikutnya →
-          </Link>
+          </PageButton>
         </nav>
       )}
     </div></div>

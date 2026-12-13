@@ -3,7 +3,8 @@ import { Link } from "react-router";
 import { dedupeSeries, listGuestHistory, type GuestProgress } from "~/lib/progress";
 import { upsertHistory } from "~/lib/actions/history";
 import { progressPercent } from "~/lib/progress-utils";
-import { chapterLabel } from "~/lib/chapter-label";
+import { canonicalChapterKey, chapterLabel } from "~/lib/chapter-label";
+import { displayTitle } from "~/lib/title";
 
 /** Decorative bar; the adjacent text carries page/percent, so the
  *  bar itself stays out of the accessibility tree. */
@@ -43,15 +44,15 @@ export default function ContinueReading() {
     fetch("/api/history").then((r) => (r.ok ? r.json() : null)).then((data) => {
       if (cancelled || !data?.authenticated || !Array.isArray(data.items)) return;
       const server = data.items as GuestProgress[];
-      const serverById = new Map(server.map((e) => [e.chapterId, e]));
+      const serverById = new Map(server.map((e) => [canonicalChapterKey(e.chapterId), e]));
       for (const g of guest.slice(0, 20)) {
-        const sv = serverById.get(g.chapterId);
+        const sv = serverById.get(canonicalChapterKey(g.chapterId));
         if (!sv || String(g.updatedAt) > String(sv.updatedAt))
           void upsertHistory(g.chapterId, g.page).catch(() => {});
       }
       const merged = [...guest, ...server]
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-      const byChapter = [...new Map(merged.map((e) => [e.chapterId, e])).values()];
+      const byChapter = [...new Map(merged.map((e) => [canonicalChapterKey(e.chapterId), e])).values()];
       if (!cancelled) setItems(dedupeSeries(byChapter).slice(0, 6));
     }).catch(() => {});
     return () => { cancelled = true; };
@@ -69,7 +70,7 @@ export default function ContinueReading() {
         {items.map((h) => (
           <li key={h.chapterId} className="rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
             <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-12 min-w-0 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
-              <span className="truncate">{h.title ?? h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
+              <span className="truncate">{displayTitle(h.title) || h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
               <span className="text-xs font-normal text-faint">
                 {h.chapterLabel ?? chapterLabel(h.chapterId)} · {progressText(h.page, h.totalPages)}
               </span>

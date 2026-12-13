@@ -8,7 +8,9 @@ import { fetchChapterAnywhere, imagesStale, parseImages } from "~/lib/manga.serv
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { latestChapterMeta, metadataChapters } from "~/lib/manga-types";
-import { assignChapterNumbers, canonicalLatestChapterId, chapterLabel, isCanonicalChapterId, isUuidChapterId } from "~/lib/chapter-label";
+import { assignChapterNumbers, canonicalChapterKey, canonicalLatestChapterId, chapterLabel, isCanonicalChapterId, isUuidChapterId } from "~/lib/chapter-label";
+import { enrichHistory } from "~/lib/history.server";
+import { displayTitle } from "~/lib/title";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
 import { dedupeChapters } from "~/lib/catalog";
 
@@ -56,6 +58,17 @@ export async function loader(args: Route.LoaderArgs) {
   }
   if (!isCanonicalChapterId(args.params.chapterId))
     throw new Response("Not found", { status: 404 });
+  // Slug variant (case/prefix/leading zeros) of a stored chapter:
+  // 301 to the exact stored slug so one chapter has one URL/history.
+  const exact = await prisma.komikChapter.findUnique({
+    where: { chapterId: args.params.chapterId }, select: { chapterId: true },
+  });
+  if (!exact) {
+    const resolved = (await enrichHistory([args.params.chapterId])).get(args.params.chapterId);
+    if (resolved && resolved.chapterId !== args.params.chapterId
+      && canonicalChapterKey(resolved.chapterId) === canonicalChapterKey(args.params.chapterId))
+      throw redirect(`/${encodeURIComponent(resolved.chapterId)}`, 301);
+  }
   const chapter = await prisma.komikChapter.findUnique({
     where: { chapterId: args.params.chapterId },
     include: { komik: { select: { slug: true, title: true, chapters: true, genres: true } } },
@@ -80,7 +93,7 @@ export async function loader(args: Route.LoaderArgs) {
       tier: "free" as const,
       initialPage: null,
       authenticated: false,
-      mangaTitle: komik?.title ?? null,
+      mangaTitle: displayTitle(komik?.title) || null,
       detailHref: komik ? `/manga/${komik.slug}` : null,
       ...neighbours(komik?.chapters, komik?.genres, args.params.chapterId),
     };
@@ -139,7 +152,7 @@ export async function loader(args: Route.LoaderArgs) {
     tier,
     initialPage,
     authenticated,
-    mangaTitle: chapter.komik.title,
+    mangaTitle: displayTitle(chapter.komik.title),
     detailHref: `/manga/${chapter.komik.slug}`,
     ...nav,
   }, { headers: publicCacheHeaders(args.request) });

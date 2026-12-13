@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Form, Link } from "react-router";
+import { Form, Link, redirect } from "react-router";
 import type { Route } from "./+types/history";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
@@ -7,9 +7,14 @@ import { requireSameOrigin } from "~/lib/csrf.server";
 import { seoMeta } from "~/lib/seo";
 import { clearGuestHistory, listGuestHistory, removeGuestHistory, restoreGuestHistory, seriesSlugFromChapterId, titleFromChapterId, type GuestProgress } from "~/lib/progress";
 import { upsertHistory } from "~/lib/actions/history";
-import { chapterLabel } from "~/lib/chapter-label";
+import { canonicalChapterKey, chapterLabel } from "~/lib/chapter-label";
+import { enrichHistory } from "~/lib/history.server";
+import { displayTitle } from "~/lib/title";
 import { ReadingProgressBar, progressText } from "~/components/ContinueReading";
 import { formatCountId } from "~/lib/format";
+
+import { canonicalPageUrl, pageCount, parsePage } from "~/lib/pagination";
+import PageButton from "~/components/PageButton";
 
 const LIMIT = 20;
 
@@ -23,46 +28,34 @@ export function meta() {
 
 export async function loader(args: Route.LoaderArgs) {
   const userId = await getCurrentUserId(args);
-  if (!userId) return { items: [], total: 0, page: 1, guest: true };
-  const page = Math.min(1000, Math.max(1, Math.floor(Number(new URL(args.request.url).searchParams.get("page")) || 1)));
+  if (!userId) {
+    const canonical = canonicalPageUrl(new URL(args.request.url), "page", 0);
+    if (canonical) throw redirect(canonical);
+    return { items: [], total: 0, page: 1, guest: true };
+  }
   const where = { userId, contentType: "komik" };
-  const [items, total] = await Promise.all([
-    prisma.history.findMany({
-      where,
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * LIMIT,
-      take: LIMIT,
-    }),
-    prisma.history.count({ where }),
-  ]);
-  // History rows store only chapterId + lastPage. Resolve title,
-  // detail slug and page total from the chapter row where it exists;
-  // unfetched images (null) mean no total, and the UI then shows the
-  // page alone instead of an invented percent.
-  const chapters = items.length
-    ? await prisma.komikChapter.findMany({
-        where: { chapterId: { in: items.map((h) => h.contentId) } },
-        select: { chapterId: true, images: true, komik: { select: { slug: true, title: true } } },
-      })
-    : [];
-  const byChapter = new Map(chapters.map((c) => [c.chapterId, c]));
-  // Chapter row missing (unsynced/pruned): backfill from the series
-  // slug inside contentId instead of showing the raw slug as title.
-  const missingSlugs = [...new Set(items.filter((h) => !byChapter.has(h.contentId))
-    .map((h) => seriesSlugFromChapterId(h.contentId)).filter(Boolean))];
-  const komiks = missingSlugs.length
-    ? await prisma.komik.findMany({ where: { slug: { in: missingSlugs } }, select: { slug: true, title: true } })
-    : [];
-  const bySlug = new Map(komiks.map((k) => [k.slug, k]));
+  // Dedupe slug variants before counting/paginating so total, pages
+  // and rows agree (one chapter = one history entry, newest wins).
+  const rows = await prisma.history.findMany({
+    where, orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+  });
+  const seen = new Set<string>();
+  const deduped = rows.filter((h) => {
+    const key = canonicalChapterKey(h.contentId);
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+  const total = deduped.length;
+  const canonical = canonicalPageUrl(new URL(args.request.url), "page", pageCount(total, LIMIT));
+  if (canonical) throw redirect(canonical);
+  const page = parsePage(new URL(args.request.url).searchParams.get("page"), pageCount(total, LIMIT));
+  const items = deduped.slice((page - 1) * LIMIT, page * LIMIT);
+  const enrichedMap = await enrichHistory(items.map((h) => h.contentId));
   const enriched = items.map((h) => {
-    const chapter = byChapter.get(h.contentId);
-    const komik = chapter?.komik ?? bySlug.get(seriesSlugFromChapterId(h.contentId));
-    return {
-      ...h,
-      title: komik?.title ?? titleFromChapterId(h.contentId),
-      detailHref: komik ? `/manga/${komik.slug}` : null,
-      totalPages: Array.isArray(chapter?.images) && chapter.images.length > 0 ? chapter.images.length : undefined,
-    };
+    const e = enrichedMap.get(h.contentId);
+    return { ...h, contentId: e?.chapterId ?? h.contentId,
+      title: e?.title ?? titleFromChapterId(h.contentId),
+      detailHref: e?.detailHref ?? null, totalPages: e?.totalPages };
   });
   return { items: enriched, total, page, guest: false };
 }
@@ -80,8 +73,12 @@ export async function action(args: Route.ActionArgs) {
   }
   const contentId = String(form.get("contentId") ?? "");
   if (!contentId) return { ok: false };
+  const variants = (await prisma.history.findMany({
+    where: { userId, contentType: "komik" }, select: { contentId: true },
+  })).map((r) => r.contentId)
+    .filter((id) => canonicalChapterKey(id) === canonicalChapterKey(contentId));
   await prisma.history.deleteMany({
-    where: { userId, contentId, contentType: "komik" },
+    where: { userId, contentType: "komik", contentId: { in: variants.length ? variants : [contentId] } },
   });
   return { ok: true };
 }
@@ -132,7 +129,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
             {guestItems.map((h) => (
               <div key={h.chapterId} className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
                 <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
-                  <span className="truncate">{h.title ?? h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
+                  <span className="truncate">{displayTitle(h.title) || h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
                   <span className="text-xs font-normal text-faint">{h.chapterLabel ?? chapterLabel(h.chapterId)} · {progressText(h.page, h.totalPages)} · <time dateTime={h.updatedAt}>{new Date(h.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</time></span>
                   <ReadingProgressBar page={h.page} totalPages={h.totalPages} />
                 </Link>
@@ -189,7 +186,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
               to={`/${h.contentId}`}
               className="ks-focus flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft"
             >
-              <span className="truncate">{h.title ?? h.contentId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
+              <span className="truncate">{displayTitle(h.title) || h.contentId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
               <span className="text-xs font-normal text-faint">
                 {chapterLabel(h.contentId)} · {progressText(h.lastPage, h.totalPages)} ·{" "}
                 {/* Date renders in the reader's timezone/locale, which
@@ -218,24 +215,11 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           </div>
         ))}
       </div>
-      <div className="flex gap-2 justify-center mt-4">
-        <Link
-          to={`?page=${page - 1}`}
-          aria-disabled={page <= 1}
-          tabIndex={page <= 1 ? -1 : undefined}
-          className={`ks-focus ks-page-btn ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
-        >
-          Sebelumnya
-        </Link>
-        <Link
-          to={`?page=${page + 1}`}
-          aria-disabled={page * LIMIT >= total}
-          tabIndex={page * LIMIT >= total ? -1 : undefined}
-          className={`ks-focus ks-page-btn ${page * LIMIT >= total ? "pointer-events-none opacity-40" : ""}`}
-        >
-          Berikutnya
-        </Link>
-      </div>
+      <nav className="flex items-center gap-2 justify-center mt-4" aria-label="Pagination">
+        <PageButton to={page <= 2 ? "?" : `?page=${page - 1}`} disabled={page <= 1}>Sebelumnya</PageButton>
+        <span className="text-sm text-muted" aria-current="page">Halaman {page} dari {Math.max(1, Math.ceil(total / LIMIT))}</span>
+        <PageButton to={`?page=${page + 1}`} disabled={page * LIMIT >= total}>Berikutnya</PageButton>
+      </nav>
     </div>
   );
 }
