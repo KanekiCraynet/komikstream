@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.15] - 2026-12-13
+
+### Bug Fixes
+- fix(audit): favicon K, cover fallback, deployment gate (eaecdbc)
+
+
 ## [0.46.14] - 2026-12-13
 
 ### Bug Fixes
