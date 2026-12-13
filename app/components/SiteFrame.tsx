@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { genreMenuIndex } from "~/lib/progress-utils";
 import { Link, useLocation, useNavigation } from "react-router";
 import type { GenreItem } from "~/lib/manga-types";
 import SearchOverlay from "~/components/SearchOverlay";
@@ -9,24 +10,69 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [genreOpen, setGenreOpen] = useState(false);
+  const genreRef = useRef<HTMLDetailsElement>(null);
+  const genreSummaryRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   // <details> survives client navigation; close both menus on route change.
   useEffect(() => { setMenuOpen(false); setGenreOpen(false); }, [location.pathname, location.search]);
-  // Escape closes the genre dropdown / mobile menu (search has its own).
+  // Escape closes the genre dropdown / mobile menu (search has its
+  // own) and returns focus to the toggle that opened it; a pointer
+  // press outside either menu closes it too.
   useEffect(() => {
     if (!genreOpen && !menuOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setGenreOpen(false); setMenuOpen(false); }
+      if (event.key !== "Escape") return;
+      if (genreOpen) { setGenreOpen(false); genreSummaryRef.current?.focus(); }
+      if (menuOpen) { setMenuOpen(false); menuRef.current?.querySelector("summary")?.focus(); }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (genreOpen && !genreRef.current?.contains(target)) setGenreOpen(false);
+      if (menuOpen && !menuRef.current?.contains(target)) setMenuOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [genreOpen, menuOpen]);
+  // Focus leaving a menu (Tab past the last item, click on another
+  // control) closes it instead of leaving it hanging open.
+  const closeOnBlur = (close: () => void) => (event: React.FocusEvent<HTMLDetailsElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) close();
+  };
+  // Genre grid keyboard: arrows move in the 2-column grid,
+  // Home/End jump, ArrowDown/Up on the toggle opens into the grid,
+  // and a letter key cycles genres starting with it.
+  const onGenreKeyDown = (event: React.KeyboardEvent<HTMLDetailsElement>) => {
+    const items = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>("[data-genre-item]")];
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement as HTMLAnchorElement);
+    if (current < 0) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setGenreOpen(true);
+        requestAnimationFrame(() => items[event.key === "ArrowDown" ? 0 : items.length - 1]?.focus());
+      }
+      return;
+    }
+    const next = genreMenuIndex(current, event.key, items.length);
+    if (next >= 0) { event.preventDefault(); items[next]?.focus(); return; }
+    if (/^[a-z]$/i.test(event.key)) {
+      const letter = event.key.toLowerCase();
+      const ordered = [...items.slice(current + 1), ...items.slice(0, current + 1)];
+      const match = ordered.find((item) => item.textContent?.trim().toLowerCase().startsWith(letter));
+      if (match) { event.preventDefault(); match.focus(); }
+    }
+  };
   const loading = navigation.state !== "idle";
   return (
     <div className="flex min-h-screen flex-col bg-ink pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="sticky top-0 z-50 border-b border-border bg-ink shadow-[0_2px_16px_rgb(0_0_0/0.35)]">
         <div className="ks-container flex h-16 items-center">
           <div className="flex h-full items-center gap-4">
-            <details className="group relative md:hidden" open={menuOpen} onToggle={(e) => setMenuOpen(e.currentTarget.open)}>
+            <details ref={menuRef} className="group relative md:hidden" open={menuOpen} onToggle={(e) => setMenuOpen(e.currentTarget.open)} onBlur={closeOnBlur(() => setMenuOpen(false))}>
               <summary className="ks-focus flex h-12 w-12 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>
@@ -48,14 +94,16 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
             <nav className="hidden h-full items-center text-sm md:flex" aria-label="Navigasi utama">
               <NavLink to="/">Beranda</NavLink>
               <NavLink to="/manga">Katalog</NavLink>
-              <details className="group relative h-full" open={genreOpen} onToggle={(e) => setGenreOpen(e.currentTarget.open)}>
-                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-muted transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre" aria-expanded={genreOpen}>
+              <details ref={genreRef} className="group relative h-full" open={genreOpen} onToggle={(e) => setGenreOpen(e.currentTarget.open)} onBlur={closeOnBlur(() => setGenreOpen(false))} onKeyDown={onGenreKeyDown}>
+                <summary ref={genreSummaryRef} className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-muted transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre" aria-haspopup="menu" aria-expanded={genreOpen}>
                   Genre
                   <svg className="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" /></svg>
                 </summary>
-                <div className="absolute right-0 top-full z-50 mt-1 grid max-h-[70vh] w-64 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]">
+                <div role="menu" aria-label="Genre" className="absolute right-0 top-full z-50 mt-1 grid max-h-[70vh] w-64 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]">
                   {genres.map((genre) => (
                     <Link
+                      data-genre-item
+                      role="menuitem"
                       key={genre.slug}
                       to={`/manga?genre=${genre.slug}`}
                       onClick={() => setGenreOpen(false)}

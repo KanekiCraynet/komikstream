@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage, currentPageFromRects, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects, dragSnapPage, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
@@ -263,6 +263,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // muted until the queued scroll settles so intermediate pages
   // passing the centre line cannot cancel the queue.
   const navTarget = useRef<number | null>(null);
+  const draggingRef = useRef(false);
   const navLockUntil = useRef(0);
   const advance = useCallback((direction: 1 | -1) => {
     const next = queuedPageTarget(navTarget.current, pageRef.current, direction, images.length);
@@ -287,7 +288,14 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName))) return;
+      // Arrows belong to an open header menu while focus is inside
+      // it (genre grid navigation), not to the reader behind it.
+      if (target?.closest("details[open]")) return;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(target.tagName))) return;
+      // The width <select> keeps Up/Down for choosing a width, but
+      // Left/Right turn pages: blur it first so later arrows and
+      // Space cannot silently change the width instead.
+      if (target?.tagName === "SELECT") target.blur();
       event.preventDefault();
       advance(event.key === "ArrowLeft" ? -1 : 1);
     };
@@ -352,9 +360,18 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const root = scrollRef.current;
     if (!root || !images.length) return;
     let raf = 0;
+    let lockTimer: ReturnType<typeof setTimeout> | null = null;
     const compute = () => {
       raf = 0;
-      if (Date.now() < navLockUntil.current) return;
+      // Muted while a queued/drag scroll travels, but always resync
+      // once the lock expires: if the scroll settled somewhere else
+      // (interrupted, snapped back), progress must follow the slide
+      // actually on screen, not the stale queued target.
+      const lockedFor = navLockUntil.current - Date.now();
+      if (draggingRef.current || lockedFor > 0) {
+        if (!lockTimer) lockTimer = setTimeout(() => { lockTimer = null; compute(); }, Math.max(60, lockedFor + 30));
+        return;
+      }
       const els = root.querySelectorAll<HTMLElement>("[data-idx]");
       if (!els.length) return;
       let idx: number;
@@ -380,6 +397,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       target.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
+      if (lockTimer) clearTimeout(lockTimer);
     };
   }, [mode, goTo, images.length]);
 
@@ -410,31 +428,52 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // swipe; mouse drags scroll freely (snap off) and snap to the
   // nearest slide on release.
   const [dragging, setDragging] = useState(false);
-  const dragState = useRef<{ pointerId: number; startX: number; startLeft: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const dragState = useRef<{ pointerId: number; startX: number; startLeft: number; moved: boolean; samples: { x: number; t: number }[] } | null>(null);
   const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
     if (mode !== "horizontal" || event.pointerType !== "mouse" || event.button !== 0) return;
     const root = scrollRef.current;
     if (!root) return;
-    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startLeft: root.scrollLeft, moved: false };
-    root.setPointerCapture(event.pointerId);
+    // No capture yet: a plain click (retry button, text) must stay
+    // a click until the drag threshold below is crossed.
+    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startLeft: root.scrollLeft, moved: false, samples: [{ x: event.clientX, t: event.timeStamp }] };
   };
   const onDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragState.current;
     const root = scrollRef.current;
     if (!drag || !root || event.pointerId !== drag.pointerId) return;
     const dx = event.clientX - drag.startX;
-    if (!drag.moved && Math.abs(dx) < 4) return;
-    drag.moved = true;
-    setDragging(true);
+    // 8px threshold: below it this is still a click/selection, not
+    // a drag; crossing it captures the pointer and kills any text
+    // selection the press started.
+    if (!drag.moved && Math.abs(dx) < 8) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      draggingRef.current = true;
+      setDragging(true);
+      root.setPointerCapture(event.pointerId);
+      window.getSelection()?.removeAllRanges();
+    }
+    event.preventDefault();
+    drag.samples.push({ x: event.clientX, t: event.timeStamp });
+    drag.samples = drag.samples.filter((sample) => event.timeStamp - sample.t <= 120);
     root.scrollLeft = drag.startLeft - dx;
   };
   const onDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragState.current;
     const root = scrollRef.current;
     dragState.current = null;
+    draggingRef.current = false;
     setDragging(false);
     if (!drag?.moved || !root) return;
-    const target = nearestSnapPage(root.scrollLeft, root.clientWidth, images.length);
+    suppressClick.current = true; // the release click is not a tap
+    // Flick velocity from the last ~120ms of pointer travel;
+    // scroll velocity is its negation (drag left = next page).
+    const first = drag.samples[0];
+    const last = drag.samples[drag.samples.length - 1];
+    const pointerVelocity = last && first && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
+    const startPage = nearestSnapPage(drag.startLeft, root.clientWidth, images.length);
+    const target = dragSnapPage(root.scrollLeft, root.clientWidth, images.length, -pointerVelocity, startPage);
     navTarget.current = target;
     navLockUntil.current = Date.now() + 700;
     goTo(target);
@@ -442,6 +481,44 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     if (el) root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft), behavior: "smooth" });
     void event;
   };
+  const onDragClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressClick.current) return;
+    suppressClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  // Wheel in horizontal mode: plain wheel scrolls the long-strip
+  // slide natively and only turns the page at the slide's edge;
+  // Shift+wheel is explicit horizontal intent and turns directly.
+  // Ctrl/Meta+wheel is pinch-zoom and Alt+wheel is the browser's:
+  // never hijack either. Non-passive so page turns can preventDefault.
+  const wheelLockUntil = useRef(0);
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (mode !== "horizontal" || !root) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
+      const delta = (event.shiftKey ? event.deltaY || event.deltaX : event.deltaY) * scale;
+      if (Math.abs(delta) < 4) return;
+      if (!event.shiftKey) {
+        const slide = (event.target as HTMLElement).closest<HTMLElement>("[data-idx]");
+        if (slide) {
+          const canScroll = delta > 0
+            ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - 1
+            : slide.scrollTop > 0;
+          if (canScroll) return; // native slide scroll
+        }
+      }
+      event.preventDefault();
+      if (Date.now() < wheelLockUntil.current) return;
+      wheelLockUntil.current = Date.now() + 400;
+      advance(delta > 0 ? 1 : -1);
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => root.removeEventListener("wheel", onWheel);
+  }, [mode, advance]);
 
   // Horizontal geometry is exact by construction, not dvh arithmetic:
   // main is fixed between the site header (h-16 + 1px border = 65px)
@@ -451,7 +528,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // gaps are 0 at every viewport. Root padding/footer below the
   // reader can no longer offset the surface. (The old
   // calc(100dvh - 12rem) ignored the three 1px chrome borders.)
-  const wrapper = mode === "vertical" ? "flex flex-col" : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain ${dragging ? "cursor-grabbing snap-none select-none" : "cursor-grab snap-x snap-mandatory"}`;
+  const wrapper = mode === "vertical" ? "flex flex-col" : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"}`;
 
   return (
     <main className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
@@ -470,7 +547,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           </Link>
           <div className="flex shrink-0 gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5" role="group" aria-label="Mode baca">
             {([["vertical","Vertikal"],["horizontal","Horizontal"]] as const).map(([value,label]) => (
-              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus h-12 shrink-0 rounded-full px-2.5 text-xs font-bold transition sm:px-3.5 ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
+              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={(e) => { setMode(value); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus h-12 shrink-0 rounded-full px-2.5 text-xs font-bold transition sm:px-3.5 ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>
             ))}
@@ -488,15 +565,15 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
       {images.length ? (
         <div className={`relative mx-auto w-full max-w-3xl ${mode === "horizontal" ? "flex min-h-0 flex-1" : ""}`} style={widthStyle}>
-        <div ref={scrollRef} className={wrapper} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
+        <div ref={scrollRef} className={wrapper} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd} onClickCapture={onDragClickCapture}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
           <>
-            <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={() => advance(-1)} className="ks-focus absolute left-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70"><span aria-hidden="true">‹</span></button>
-            <button type="button" aria-label="Halaman berikutnya" disabled={page >= images.length - 1} onClick={() => advance(1)} className="ks-focus absolute right-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70"><span aria-hidden="true">›</span></button>
+            <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={(e) => { advance(-1); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus absolute left-2 top-1/2 ${width === "full" ? "" : width === "wide" ? "min-[1200px]:-left-16" : "lg:-left-16"} z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70`}><span aria-hidden="true">‹</span></button>
+            <button type="button" aria-label="Halaman berikutnya" disabled={page >= images.length - 1} onClick={(e) => { advance(1); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus absolute right-2 top-1/2 ${width === "full" ? "" : width === "wide" ? "min-[1200px]:-right-16" : "lg:-right-16"} z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70`}><span aria-hidden="true">›</span></button>
           </>
         )}
         </div>

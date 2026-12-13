@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "./progress-utils";
+import { dragSnapPage, genreMenuIndex, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "./progress-utils";
 
 describe("snapLeft", () => {
   it("is exact when the container sits at the wrapper edge", () => {
@@ -33,6 +33,30 @@ describe("reader navigation polish", () => {
     expect(nearestSnapPage(380, 768, 10)).toBe(0);
     expect(nearestSnapPage(400, 768, 10)).toBe(1);
     expect(nearestSnapPage(99999, 768, 10)).toBe(9);
+  });
+
+  it("flicks one page from the drag start below half a slide", () => {
+    // Dragged 120px of 768 towards later pages, released fast.
+    expect(dragSnapPage(768 + 120, 768, 10, 0.8, 1)).toBe(2);
+    expect(dragSnapPage(768 - 120, 768, 10, -0.8, 1)).toBe(0);
+    // Slow release rests on the nearest slide instead.
+    expect(dragSnapPage(768 + 120, 768, 10, 0.1, 1)).toBe(1);
+    // A hard flick already past the next slide keeps the landing.
+    expect(dragSnapPage(768 * 2 + 500, 768, 10, 0.9, 1)).toBe(3);
+    // Flicks clamp at the chapter edges.
+    expect(dragSnapPage(0, 768, 10, -1, 0)).toBe(0);
+    expect(dragSnapPage(768 * 9, 768, 10, 1, 9)).toBe(9);
+  });
+
+  it("navigates the genre grid by arrows without wrapping", () => {
+    expect(genreMenuIndex(0, "ArrowRight", 20)).toBe(1);
+    expect(genreMenuIndex(0, "ArrowDown", 20)).toBe(2);
+    expect(genreMenuIndex(5, "ArrowUp", 20)).toBe(3);
+    expect(genreMenuIndex(0, "ArrowLeft", 20)).toBe(0);
+    expect(genreMenuIndex(19, "ArrowDown", 20)).toBe(19);
+    expect(genreMenuIndex(7, "Home", 20)).toBe(0);
+    expect(genreMenuIndex(7, "End", 20)).toBe(19);
+    expect(genreMenuIndex(7, "x", 20)).toBe(-1);
   });
 
   it("preserves relative position inside a page", () => {
