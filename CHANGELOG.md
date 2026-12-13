@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.17] - 2026-12-13
+
+### Refactoring
+- refactor(audit): split home/root, CSP, 404/405, format gate (4a6ad06)
+
+
 ## [0.46.16] - 2026-12-13
 
 ### Bug Fixes
