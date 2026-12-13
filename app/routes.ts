@@ -42,4 +42,7 @@ export default [
     route("subscription/webhook", "routes/api.subscription.webhook.ts"),
     route("webhooks/clerk", "routes/api.webhooks.clerk.ts"),
   ]),
+  // Splat last: quiet 404 for unmatched paths instead of RR's logged
+  // "No route matches URL" function error (see routes/catchall.tsx).
+  route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;

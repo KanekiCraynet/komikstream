@@ -32,6 +32,20 @@
       "permanent": false
     }
   ],
+  "rewrites": [
+    {
+      "source": "/__clerk/:path*",
+      "destination": "https://clerk.kuromanga.id/:path*"
+    },
+    {
+      "source": "/_vercel/insights/script.js",
+      "destination": "https://cdn.vercel-insights.com/v1/script.js"
+    },
+    {
+      "source": "/assets/:path*",
+      "destination": "/404.html"
+    }
+  ],
   "headers": [
     {
       "headers": [

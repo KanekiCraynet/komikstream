@@ -29,3 +29,30 @@ describe("vercel.json CSP", () => {
     expect(ro).not.toContain("unsafe-eval");
   });
 });
+
+// Rewrites run after the filesystem, so existing /assets files still serve
+// statically; only stale/missing hashes hit the static 404 instead of the
+// SSR function (which logged "No route matches URL" per probe). Clerk
+// /__clerk/* and the analytics script likewise bypass the function.
+describe("vercel.json rewrites", () => {
+  const rewrites = Object.fromEntries(
+    (vercel.rewrites ?? []).map((r: { source: string; destination: string }) => [
+      r.source,
+      r.destination,
+    ]),
+  );
+
+  it("proxies Clerk frontend API path to the Clerk domain", () => {
+    expect(rewrites["/__clerk/:path*"]).toBe("https://clerk.kuromanga.id/:path*");
+  });
+
+  it("serves the analytics script from Vercel's CDN, not the function", () => {
+    expect(rewrites["/_vercel/insights/script.js"]).toBe(
+      "https://cdn.vercel-insights.com/v1/script.js",
+    );
+  });
+
+  it("sends missing assets to a static 404 page", () => {
+    expect(rewrites["/assets/:path*"]).toBe("/404.html");
+  });
+});
