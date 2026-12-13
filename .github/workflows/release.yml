@@ -72,7 +72,7 @@ jobs:
           # longer commits the bump back to protected main (bot push is
           # rejected by required status checks), so the tag is the record.
           PKG_VERSION=$(node -p "require('./package.json').version")
-          TAG_VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+          TAG_VERSION=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1 | sed 's/^v//')
           CURRENT_VERSION=$(printf '%s\n%s\n' "$PKG_VERSION" "$TAG_VERSION" | sort -V | tail -1)
           echo "Current version: $CURRENT_VERSION"
 
