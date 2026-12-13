@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.18] - 2026-12-13
+
+### Bug Fixes
+- fix(mobile): Android tap targets, bottom nav, compact reader/detail (11cad96)
+
+### CI/CD
+- ci(backup): daily encrypted DB dump artifact (40cf20d)
+
+
 ## [0.46.17] - 2026-12-13
 
 ### Refactoring
