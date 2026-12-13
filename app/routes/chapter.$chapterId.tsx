@@ -4,7 +4,7 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import MangaReader from "~/components/MangaReader";
 import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
-import { fetchChapterAnywhere, parseImages } from "~/lib/manga.server";
+import { fetchChapterAnywhere, imagesStale, parseImages } from "~/lib/manga.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { latestChapterMeta, metadataChapters } from "~/lib/manga-types";
@@ -108,12 +108,15 @@ export async function loader(args: Route.LoaderArgs) {
   }
 
   let images = parseImages(chapter.images);
-  if (!images.length && sankaAllowed(args)) {
-    images = (await fetchChapterAnywhere(chapter.chapterId, chapter.komik.slug))?.images ?? [];
-    if (images.length) {
-      // Write back so later reads never depend on Sanka again.
+  // Fetch when empty, or refresh when stale: signed media URLs expire
+  // (Lookism 638), so cached images >7 days old are refetched on view.
+  // On refetch failure the stale copy is still served.
+  if ((!images.length || imagesStale(chapter.imagesFetchedAt)) && sankaAllowed(args)) {
+    const fresh = (await fetchChapterAnywhere(chapter.chapterId, chapter.komik.slug))?.images ?? [];
+    if (fresh.length) {
+      images = fresh;
       await prisma.komikChapter
-        .update({ where: { id: chapter.id }, data: { images } })
+        .update({ where: { id: chapter.id }, data: { images, imagesFetchedAt: new Date() } })
         .catch(() => undefined);
     }
   }

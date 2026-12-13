@@ -88,12 +88,15 @@ model Komik {
 }
 
 model KomikChapter {
-  id        String   @id @default(cuid())
-  komikId   String
-  chapterId String   @unique
-  images    Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String    @id @default(cuid())
+  komikId         String
+  chapterId       String    @unique
+  images          Json?
+  // When `images` URLs were fetched from Sanka. Signed media URLs expire,
+  // so the reader refetches opportunistically once this is >7 days old.
+  imagesFetchedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   komik Komik @relation(fields: [komikId], references: [id], onDelete: Cascade)
 

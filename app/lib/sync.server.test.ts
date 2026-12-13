@@ -13,11 +13,12 @@ describe("parseDetail", () => {
   });
   it("komikindo shape", () => {
     const d = parseDetail("komikindo", { success: true, data: {
-      image: "https://i/x.jpg", rating: "7",
+      image: "https://i/x.jpg", rating: "7", description: "sinopsis komikindo",
       detail: { status: "Berjalan", illustrator: "A" },
       genres: [{ name: "Action", slug: "/genres/action" }],
       chapters: [{ slug: "x-chapter-1" }],
     }});
+    expect(d?.synopsis).toBe("sinopsis komikindo");
     expect(d?.cover).toBe("https://i/x.jpg");
     expect(d?.artist).toBe("A");
     expect(d?.genres?.[0].slug).toBe("action");

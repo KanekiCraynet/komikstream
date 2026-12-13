@@ -142,6 +142,15 @@ export function chapterSlugCandidates(chapterId: string, mangaSlug?: string): st
   return [...new Set(prefixes.filter(Boolean).map((p) => `${p}${suffix}`))];
 }
 
+/** Signed Sanka media URLs expire; cached chapter images older than this
+ *  are refetched opportunistically on view (stale copy kept on failure). */
+export const IMAGES_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export function imagesStale(fetchedAt: Date | string | null | undefined, now = Date.now()): boolean {
+  if (!fetchedAt) return true;
+  const t = fetchedAt instanceof Date ? fetchedAt.getTime() : Date.parse(fetchedAt);
+  return !Number.isFinite(t) || now - t > IMAGES_TTL_MS;
+}
+
 /** Try every slug candidate on both sources, then one retry pass.
  *  Empty-images success never blocks the next candidate/source. */
 export async function fetchChapterAnywhere(chapterId: string, mangaSlug?: string) {

@@ -41,6 +41,11 @@
   "regions": [
     "sin1"
   ],
+  "functions": {
+    "build/server/index.js": {
+      "maxDuration": 300
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/sync",

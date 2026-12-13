@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchSankaChapter, parseImages } from "./manga.server";
+import { fetchSankaChapter, imagesStale, IMAGES_TTL_MS, parseImages } from "./manga.server";
+
+describe("imagesStale", () => {
+  const now = Date.parse("2026-12-13T00:00:00Z");
+  it("fresh within TTL, stale past it, missing/invalid stale", () => {
+    expect(imagesStale(new Date(now - IMAGES_TTL_MS + 1000), now)).toBe(false);
+    expect(imagesStale(new Date(now - IMAGES_TTL_MS - 1000), now)).toBe(true);
+    expect(imagesStale(null, now)).toBe(true);
+    expect(imagesStale("not-a-date", now)).toBe(true);
+  });
+});
 
 describe("parseImages", () => {
   it("keeps only non-empty image URLs", () => {

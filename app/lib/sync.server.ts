@@ -57,7 +57,10 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
     cover: str(d.image) ?? str(d.cover), rating: str(d.rating),
     otherTitle: str(det.alternativeTitle), status: str(det.status), type: str(det.type),
     author: cleanPersonName(str(det.author)), artist: cleanPersonName(str(det.illustrator) ?? str(det.artist)),
-    release: str(det.release), synopsis: str(d.synopsis) ?? str(det.synopsis),
+    release: str(det.release),
+    // Live komikindo field is data.description; synopsis is null at both
+    // levels (verified 2026-12-13), so komikindo-only titles never got one.
+    synopsis: str(d.description) ?? str(d.synopsis) ?? str(det.description) ?? str(det.synopsis),
     genres: Array.isArray(d.genres)
       ? d.genres.filter((g: any) => g?.name).map((g: any) => ({ name: g.name, slug: String(g.slug ?? "").replace(/^\/?genres\//, "") }))
       : undefined,
@@ -115,7 +118,9 @@ async function fetchDetail(slug: string, source: SourceName): Promise<SyncDetail
   try {
     const res = await fetch(`${SANKA_BASE}/comic/${source}/detail/${encodeURIComponent(slug)}`, {
       headers: { "user-agent": "KomikStream catalog sync" },
-      signal: AbortSignal.timeout(10_000),
+      // Cold bacakomik detail measured 14.3s live (2026-12-13); 10s made
+      // large titles fail sync intermittently. Search stays 10s.
+      signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) return null;
     return parseDetail(source, await res.json());
@@ -189,7 +194,8 @@ export async function syncCatalog(
     // sequential upserts the sync bottleneck and cron-timeout risk.
     const chapterRows = detail.chapters.map((ch) => {
       const images = parseImages((ch as any).images);
-      return { komikId: row.id, chapterId: ch.slug, ...(images.length ? { images } : {}) };
+      return { komikId: row.id, chapterId: ch.slug,
+        ...(images.length ? { images, imagesFetchedAt: new Date() } : {}) };
     });
     if (db.komikChapter.createMany) {
       for (let i = 0; i < chapterRows.length; i += 500)
