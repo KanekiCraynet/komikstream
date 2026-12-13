@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.10] - 2026-12-13
+
+### Bug Fixes
+- fix(backend): CDN cache headers, cron slug, proxy byte cap (e4be945)
+
+
 ## [0.46.9] - 2026-12-12
 
 ### Bug Fixes
