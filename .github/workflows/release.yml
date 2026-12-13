@@ -68,8 +68,12 @@ jobs:
         id: version
         if: steps.check.outputs.should_release == 'true'
         run: |
-          # Get current version from package.json
-          CURRENT_VERSION=$(node -p "require('./package.json').version")
+          # Base version: max(package.json, latest tag). The release job no
+          # longer commits the bump back to protected main (bot push is
+          # rejected by required status checks), so the tag is the record.
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+          CURRENT_VERSION=$(printf '%s\n%s\n' "$PKG_VERSION" "$TAG_VERSION" | sort -V | tail -1)
           echo "Current version: $CURRENT_VERSION"
 
           # Parse version
@@ -128,30 +132,10 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
-        with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: ".node-version"
-        # NOTE: no `cache: "pnpm"` here — this job never runs `pnpm install`,
-        # so the pnpm store path does not exist and setup-node's post-job
-        # cache save fails with "Path Validation Error", marking the run
-        # failed even though the release itself succeeded (seen 6 Dec 2026).
-
       - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - name: Update package.json version
-        env:
-          RELEASE_VERSION: ${{ needs.check-release.outputs.version }}
-        run: |
-          pnpm version "${RELEASE_VERSION}" --no-git-tag-version
 
       - name: Generate Changelog
         id: changelog
@@ -255,50 +239,12 @@ jobs:
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Update CHANGELOG.md
-        env:
-          RELEASE_VERSION: ${{ needs.check-release.outputs.version }}
-        run: |
-          # Create CHANGELOG if not exists
-          if [ ! -f CHANGELOG.md ]; then
-            {
-              echo "# Changelog"
-              echo ""
-              echo "All notable changes to this project will be documented in this file."
-              echo ""
-            } > CHANGELOG.md
-          fi
-
-          # Prepend new changelog entry after the header block
-          # Find the first "## [" section marker or end of header, insert before it
-          if grep -qn "^## \[" CHANGELOG.md; then
-            # Insert new entry before the first existing version section
-            FIRST_SECTION=$(grep -n "^## \[" CHANGELOG.md | head -1 | cut -d: -f1)
-            head -n $((FIRST_SECTION - 1)) CHANGELOG.md > CHANGELOG.new.md
-            cat /tmp/changelog_body.md >> CHANGELOG.new.md
-            echo "" >> CHANGELOG.new.md
-            tail -n +"${FIRST_SECTION}" CHANGELOG.md >> CHANGELOG.new.md
-          else
-            # No existing sections — append after entire file
-            cat CHANGELOG.md > CHANGELOG.new.md
-            echo "" >> CHANGELOG.new.md
-            cat /tmp/changelog_body.md >> CHANGELOG.new.md
-          fi
-          mv CHANGELOG.new.md CHANGELOG.md
-
-      - name: Commit changes
-        env:
-          RELEASE_VERSION: ${{ needs.check-release.outputs.version }}
-        run: |
-          git add package.json CHANGELOG.md
-          git commit -m "chore(release): v${RELEASE_VERSION} [skip ci]"
-
       - name: Create and push tag
         env:
           RELEASE_VERSION: ${{ needs.check-release.outputs.version }}
         run: |
           git tag -a "v${RELEASE_VERSION}" -m "Release v${RELEASE_VERSION}"
-          git push origin main --follow-tags
+          git push origin "v${RELEASE_VERSION}"
 
       - name: Create GitHub Release
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1

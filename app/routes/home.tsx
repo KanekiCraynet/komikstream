@@ -161,7 +161,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     loadPopular(),
   ]);
   // Sparse real tabs are completed from distinct real metrics (rating /
-  // views / chapter count), never by copying another tab's list.
+  // newest chapter / views / chapter count), never by copying another tab's list.
   const candidates = all.map((item) => {
     const meta = mergeMetadata(item.chapters, item.genres);
     return { ...item, rating: parseRating(meta.rating) ?? 0,
@@ -169,9 +169,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   });
   const byId = new Map(candidates.map((item) => [item.id, item]));
   const withMetrics = (items: typeof popular.weekly) =>
-    items.map((item) => byId.get(item.id) ?? { ...item, rating: 0, views: 0, chaptersCount: 0 });
+    items.map((item) => byId.get(item.id) ?? { ...item, rating: 0, views: 0, chaptersCount: 0, latestAt: 0 });
   const filledPopular = {
-    weekly: fillPopular(withMetrics(popular.weekly), candidates, "rating", POPULAR_LIMIT),
+    weekly: fillPopular(withMetrics(popular.weekly), candidates, "latestAt", POPULAR_LIMIT),
     monthly: fillPopular(withMetrics(popular.monthly), candidates, "views", POPULAR_LIMIT),
     allTime: fillPopular(withMetrics(popular.allTime), candidates, "chaptersCount", POPULAR_LIMIT),
   };

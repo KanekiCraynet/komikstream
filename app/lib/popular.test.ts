@@ -85,12 +85,12 @@ describe("rankKomikIds", () => {
 
 describe("fillPopular", () => {
   const candidates = [
-    { id: "a", rating: 9.5, views: 10, chaptersCount: 20 },
-    { id: "b", rating: 8, views: 999, chaptersCount: 30 },
-    { id: "c", rating: 7, views: 50, chaptersCount: 500 },
+    { id: "a", rating: 9.5, views: 10, chaptersCount: 20, latestAt: 300 },
+    { id: "b", rating: 8, views: 999, chaptersCount: 30, latestAt: 100 },
+    { id: "c", rating: 7, views: 50, chaptersCount: 500, latestAt: 200 },
   ];
   it("uses distinct metrics per tab and keeps real rows first", () => {
-    expect(fillPopular([], candidates, "rating").map((x) => x.id)).toEqual(["a", "b", "c"]);
+    expect(fillPopular([], candidates, "latestAt").map((x) => x.id)).toEqual(["a", "c", "b"]);
     expect(fillPopular([], candidates, "views").map((x) => x.id)).toEqual(["b", "c", "a"]);
     expect(fillPopular([candidates[2]], candidates, "chaptersCount").map((x) => x.id)).toEqual(["c", "b", "a"]);
   });

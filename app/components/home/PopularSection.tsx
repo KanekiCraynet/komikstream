@@ -8,7 +8,7 @@ import { chSlug, type PopularItem } from "./shared";
 
 /** Tab order in the sidebar; index = rankingPeriod state in the component. */
 const POPULAR_PERIODS = [
-  { key: "weekly", label: "Mingguan", empty: "Belum ada data.", note: "Bacaan 7 hari, dilengkapi rating tertinggi." },
+  { key: "weekly", label: "Mingguan", empty: "Belum ada data.", note: "Bacaan 7 hari, dilengkapi chapter terbaru." },
   { key: "monthly", label: "Bulanan", empty: "Belum ada data.", note: "Bacaan 30 hari, dilengkapi pembaca terbanyak." },
   { key: "allTime", label: "Sepanjang waktu", empty: "Belum ada data.", note: "Bookmark, dilengkapi chapter terbanyak." },
 ] as const;
