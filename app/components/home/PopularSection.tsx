@@ -4,7 +4,7 @@ import { formatRating } from "~/lib/chapter-label";
 import { extractGenres, mergeMetadata } from "~/lib/manga-types";
 import { getCover } from "~/lib/manga-card-helpers";
 import { SectionIcon, Stars } from "./Stars";
-import { chSlug, type PopularItem } from "./shared";
+import type { PopularItem } from "./shared";
 
 /** Tab order in the sidebar; index = rankingPeriod state in the component. */
 const POPULAR_PERIODS = [
@@ -61,7 +61,7 @@ export default function PopularSection({
           return (
             <li key={item.id}>
               <Link
-                to={chSlug(item) ? `/${chSlug(item)}` : `/manga/${item.slug}`}
+                to={`/manga/${item.slug}`}
                 className="ks-focus group relative flex cursor-pointer gap-3.5 border-b border-border/60 py-3 transition last:border-b-0 hover:bg-white/[0.02]"
               >
                 <div className="relative flex-shrink-0">

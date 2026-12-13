@@ -24,9 +24,15 @@ export function parseImages(raw: unknown): string[] {
   const pool = media.length >= Math.max(2, urls.length - 2) ? media : urls;
   const seen = new Set<string>();
   return pool.filter((u) => {
-    let name: string;
-    try { name = new URL(u).pathname.split("/").pop() ?? u; } catch { return false; }
-    if (/\.gif$/i.test(name) && pool.length > 1) return false;
+    let name: string; let host = ""; let path = "";
+    try { const parsed = new URL(u); host = parsed.hostname; path = parsed.pathname; name = path.split("/").pop() ?? u; } catch { return false; }
+    if (pool.length > 1) {
+      // Promo pages injected by sources: gambling/ad banners, incl.
+      // non-gif ones under /media/ and blogger-hosted banners.
+      if (/\.gif$/i.test(name)) return false;
+      if (host.endsWith("blogger.googleusercontent.com")) return false;
+      if (/(^|[-_/])(promo|banner|iklan|ads?|gambling|judi|slot|casino|deposit|bonus)([-_/.]|$)/i.test(path)) return false;
+    }
     if (seen.has(name)) return false;
     seen.add(name);
     return true;

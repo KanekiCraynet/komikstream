@@ -32,6 +32,19 @@ describe("parseImages", () => {
     ]);
   });
 
+  it("drops promo pages even when non-gif under /media/", () => {
+    expect(parseImages([
+      "https://a.lol/media/1/ch/promo-slot.jpg",
+      "https://a.lol/media/1/ch/page1.jpeg",
+      "https://blogger.googleusercontent.com/img/b/x/s1600/banner.jpg",
+      "https://a.lol/media/1/ch/page2.jpeg",
+      "https://a.lol/media/1/ch/iklan-deposit.webp",
+    ])).toEqual([
+      "https://a.lol/media/1/ch/page1.jpeg",
+      "https://a.lol/media/1/ch/page2.jpeg",
+    ]);
+  });
+
   it("supports {id,url}[] for komikindo images", () => {
     expect(
       parseImages([
