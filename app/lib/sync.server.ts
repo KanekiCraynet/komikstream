@@ -78,6 +78,11 @@ export const SOURCE_SLUG_ALIASES: Record<string, string> = {
   "return-of-the-mount-hua-sect": "return-of-the-flowery-mountain-sect", // bacakomik, ch. 191
   "the-return-of-the-disaster-class-hero": "733577-a-disaster-class-hero-has-returned", // komikindo, ch. 200
   "demonic-emperor": "magic-emperor", // komikindo, ch. 945
+  // Verified live 2026-12-13 via Sanka search + detail (bacakomik, chapters > 0):
+  "return-of-frozen-player": "722566-return-of-the-frozen-player", // ch. 237
+  "the-great-mage-return-after-4000-years": "315091-the-great-mage-returns-after-4000-years", // ch. 283
+  "ranker-s-return-remake": "rankers-return-remake", // ch. 273
+  "the-return-of-the-crazy-demon": "return-of-the-mad-demon", // ch. 224, otherTitle matches
 };
 
 /** Candidate source slugs for a DB slug: alias, slug itself, suffix-stripped

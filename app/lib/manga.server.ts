@@ -128,6 +128,10 @@ const CHAPTER_PREFIX_ALIASES: Record<string, string[]> = {
   "trash-of-the-count-s-family": ["trash-of-the-counts-family"],
   "reincarnation-of-suicidal-battle-god": ["reincarnation-of-the-suicidal-battle-god"],
   "villain-to-kill": ["726080-villain-to-kill"],
+  "return-of-frozen-player": ["722566-return-of-the-frozen-player", "return-of-the-frozen-player"],
+  "the-great-mage-return-after-4000-years": ["315091-the-great-mage-returns-after-4000-years", "the-great-mage-returns-after-4000-years"],
+  "ranker-s-return-remake": ["rankers-return-remake"],
+  "the-return-of-the-crazy-demon": ["return-of-the-mad-demon"],
 };
 export function chapterSlugCandidates(chapterId: string, mangaSlug?: string): string[] {
   const m = chapterId.match(/^(.*?)(-chapter-.*)$/i);

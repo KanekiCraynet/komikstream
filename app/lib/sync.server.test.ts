@@ -50,6 +50,11 @@ describe("slugCandidates", () => {
     expect(slugCandidates("demonic-emperor", "Demonic Emperor")[0]).toBe("magic-emperor");
     expect(slugCandidates("return-of-the-mount-hua-sect", "Return Of The Mount Hua Sect")[0])
       .toBe("return-of-the-flowery-mountain-sect");
+    expect(slugCandidates("return-of-frozen-player")[0]).toBe("722566-return-of-the-frozen-player");
+    expect(slugCandidates("the-great-mage-return-after-4000-years")[0])
+      .toBe("315091-the-great-mage-returns-after-4000-years");
+    expect(slugCandidates("ranker-s-return-remake")[0]).toBe("rankers-return-remake");
+    expect(slugCandidates("the-return-of-the-crazy-demon")[0]).toBe("return-of-the-mad-demon");
   });
 });
 
