@@ -2,7 +2,12 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "www.kuromanga.id" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.kuromanga.id"
+        }
+      ],
       "destination": "https://kuromanga.id/$1",
       "permanent": true
     }
@@ -41,11 +46,6 @@
   "regions": [
     "sin1"
   ],
-  "functions": {
-    "build/server/index.js": {
-      "maxDuration": 300
-    }
-  },
   "crons": [
     {
       "path": "/api/cron/sync",
