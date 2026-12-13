@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage, currentPageFromRects, snapLeft } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
@@ -113,7 +113,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   return (
     <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start snap-always ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
-      <img referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
+      <img draggable={false} referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
         // Never gate visibility on onLoad: long-strip pages stream
         // progressively long before the full download fires load.
@@ -227,7 +227,23 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       if (READER_WIDTHS.some((w) => w.key === saved)) setWidthState(saved as ReaderWidth);
     } catch { /* storage unavailable: keep default */ }
   }, []);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef(page);
+  useEffect(() => { pageRef.current = page; }, [page]);
+  // Relative anchor inside the current page, captured before a width
+  // change and restored after reflow (see effect below).
+  const widthAnchor = useRef<{ page: number; ratio: number; slideRatio: number } | null>(null);
   const setWidth = useCallback((value: ReaderWidth) => {
+    const root = scrollRef.current;
+    const el = root?.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`);
+    if (root && el) {
+      const rect = el.getBoundingClientRect();
+      widthAnchor.current = {
+        page: pageRef.current,
+        ratio: relativePageOffset(window.innerHeight / 2, rect.top, rect.height),
+        slideRatio: el.scrollHeight > el.clientHeight ? el.scrollTop / (el.scrollHeight - el.clientHeight) : 0,
+      };
+    }
     setWidthState(value);
     try { localStorage.setItem(READER_WIDTH_KEY, value); } catch { /* ignore */ }
   }, []);
@@ -237,30 +253,43 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     setModeState(value);
     try { localStorage.setItem(READER_MODE_KEY, value); } catch { /* ignore */ }
   }, []);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const resumed = useRef(false);
-  // Latest page for the IntersectionObserver callback (avoids a stale
-  // closure and redundant goTo calls for the already-current page).
-  const pageRef = useRef(page);
-  useEffect(() => { pageRef.current = page; }, [page]);
   void tier; // premium tier reserved; no ads configured, so no ad slots rendered
 
   // goTo() persists progress but never scrolls; scrolling lives only
   // here, so progress updates can never feed back into a scroll.
+  // Keyboard queue: rapid presses advance from the in-flight target
+  // instead of the last settled page, and the scroll observer is
+  // muted until the queued scroll settles so intermediate pages
+  // passing the centre line cannot cancel the queue.
+  const navTarget = useRef<number | null>(null);
+  const navLockUntil = useRef(0);
   const advance = useCallback((direction: 1 | -1) => {
-    const next = page + direction;
-    if (next < 0 || next >= images.length) return;
+    const next = queuedPageTarget(navTarget.current, pageRef.current, direction, images.length);
+    if (next === (navTarget.current ?? pageRef.current)) return;
+    navTarget.current = next;
+    navLockUntil.current = Date.now() + 700;
     goTo(next);
     const root = scrollRef.current;
     const el = root?.querySelector<HTMLElement>(`[data-idx="${next}"]`);
     if (root && el && mode === "horizontal") root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft), behavior: "smooth" });
     else el?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [images.length, mode, page, goTo]);
+  }, [images.length, mode, goTo]);
+  useEffect(() => {
+    if (navTarget.current === page) {
+      const timer = setTimeout(() => { navTarget.current = null; }, 750);
+      return () => clearTimeout(timer);
+    }
+  }, [page]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") advance(-1);
-      if (event.key === "ArrowRight") advance(1);
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName))) return;
+      event.preventDefault();
+      advance(event.key === "ArrowLeft" ? -1 : 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -325,6 +354,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     let raf = 0;
     const compute = () => {
       raf = 0;
+      if (Date.now() < navLockUntil.current) return;
       const els = root.querySelectorAll<HTMLElement>("[data-idx]");
       if (!els.length) return;
       let idx: number;
@@ -353,6 +383,66 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     };
   }, [mode, goTo, images.length]);
 
+  // Width change: restore the captured relative position inside the
+  // current page after reflow, in both modes.
+  const firstWidth = useRef(true);
+  useEffect(() => {
+    if (firstWidth.current) { firstWidth.current = false; return; }
+    const anchor = widthAnchor.current;
+    widthAnchor.current = null;
+    const root = scrollRef.current;
+    if (!anchor || !root) return;
+    const raf = requestAnimationFrame(() => {
+      const el = root.querySelector<HTMLElement>(`[data-idx="${anchor.page}"]`);
+      if (!el) return;
+      if (mode === "horizontal") {
+        root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft) });
+        el.scrollTop = anchor.slideRatio * Math.max(0, el.scrollHeight - el.clientHeight);
+      } else {
+        const rect = el.getBoundingClientRect();
+        window.scrollBy(0, rect.top + anchor.ratio * rect.height - window.innerHeight / 2);
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [width, mode]);
+
+  // Desktop mouse drag on the horizontal surface: touch keeps native
+  // swipe; mouse drags scroll freely (snap off) and snap to the
+  // nearest slide on release.
+  const [dragging, setDragging] = useState(false);
+  const dragState = useRef<{ pointerId: number; startX: number; startLeft: number; moved: boolean } | null>(null);
+  const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (mode !== "horizontal" || event.pointerType !== "mouse" || event.button !== 0) return;
+    const root = scrollRef.current;
+    if (!root) return;
+    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startLeft: root.scrollLeft, moved: false };
+    root.setPointerCapture(event.pointerId);
+  };
+  const onDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragState.current;
+    const root = scrollRef.current;
+    if (!drag || !root || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) < 4) return;
+    drag.moved = true;
+    setDragging(true);
+    root.scrollLeft = drag.startLeft - dx;
+  };
+  const onDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragState.current;
+    const root = scrollRef.current;
+    dragState.current = null;
+    setDragging(false);
+    if (!drag?.moved || !root) return;
+    const target = nearestSnapPage(root.scrollLeft, root.clientWidth, images.length);
+    navTarget.current = target;
+    navLockUntil.current = Date.now() + 700;
+    goTo(target);
+    const el = root.querySelector<HTMLElement>(`[data-idx="${target}"]`);
+    if (el) root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft), behavior: "smooth" });
+    void event;
+  };
+
   // Horizontal geometry is exact by construction, not dvh arithmetic:
   // main is fixed between the site header (h-16 + 1px border = 65px)
   // and the viewport bottom, padded for the fixed bottom bar
@@ -361,7 +451,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // gaps are 0 at every viewport. Root padding/footer below the
   // reader can no longer offset the surface. (The old
   // calc(100dvh - 12rem) ignored the three 1px chrome borders.)
-  const wrapper = mode === "vertical" ? "flex flex-col" : "ks-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain";
+  const wrapper = mode === "vertical" ? "flex flex-col" : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain ${dragging ? "cursor-grabbing snap-none select-none" : "cursor-grab snap-x snap-mandatory"}`;
 
   return (
     <main className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
@@ -371,9 +461,9 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           bottom bar. No duplicate controls. */}
       <div className={`${mode === "horizontal" ? "relative shrink-0" : "sticky top-[65px]"} z-40 h-16 border-b border-white/[0.08] bg-ink/95 backdrop-blur-xl`}>
         <div className="mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 sm:px-4" style={widthStyle}>
-          <Link to={detailHref ?? "/manga"} className="ks-focus flex min-h-12 min-w-0 items-center gap-1.5 rounded-xl px-1.5 transition hover:bg-white/10">
+          <Link to={detailHref ?? "/manga"} className="ks-focus flex min-h-12 w-full min-w-0 items-center gap-1.5 justify-self-stretch rounded-xl px-1.5 transition hover:bg-white/10">
             <span aria-hidden="true" className="shrink-0 text-faint">←</span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold text-white">{mangaTitle ?? "Katalog"}</span>
               <span className="block truncate text-xs font-semibold capitalize text-faint">{chapterLabelText ?? chapterLabel(chapterId)}</span>
             </span>
@@ -390,7 +480,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           </select>
         </div>
         {images.length > 0 && (
-          <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
+          <div style={widthStyle} className="absolute inset-x-0 bottom-0 mx-auto h-0.5 w-full max-w-3xl bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
             <div className="h-full bg-purple transition-[width] duration-300" style={{ width: `${((page + 1) / images.length) * 100}%` }} />
           </div>
         )}
@@ -398,15 +488,15 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
       {images.length ? (
         <div className={`relative mx-auto w-full max-w-3xl ${mode === "horizontal" ? "flex min-h-0 flex-1" : ""}`} style={widthStyle}>
-        <div ref={scrollRef} className={wrapper}>
+        <div ref={scrollRef} className={wrapper} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
           <>
-            <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={() => advance(-1)} className="ks-focus absolute left-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:opacity-35"><span aria-hidden="true">‹</span></button>
-            <button type="button" aria-label="Halaman berikutnya" disabled={page >= images.length - 1} onClick={() => advance(1)} className="ks-focus absolute right-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:opacity-35"><span aria-hidden="true">›</span></button>
+            <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={() => advance(-1)} className="ks-focus absolute left-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70"><span aria-hidden="true">‹</span></button>
+            <button type="button" aria-label="Halaman berikutnya" disabled={page >= images.length - 1} onClick={() => advance(1)} className="ks-focus absolute right-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70"><span aria-hidden="true">›</span></button>
           </>
         )}
         </div>

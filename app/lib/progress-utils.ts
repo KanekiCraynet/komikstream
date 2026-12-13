@@ -36,3 +36,29 @@ export function clampPage(
 export function snapLeft(slideOffsetLeft: number, containerOffsetLeft: number): number {
   return Math.max(0, slideOffsetLeft - containerOffsetLeft);
 }
+
+/** Rapid keyboard/button presses queue from the in-flight target,
+ *  not the last settled page, so no press is dropped while a smooth
+ *  scroll is still travelling. */
+export function queuedPageTarget(
+  inFlightTarget: number | null,
+  currentPage: number,
+  direction: 1 | -1,
+  totalImages: number,
+): number {
+  return clampPage((inFlightTarget ?? currentPage) + direction, totalImages);
+}
+
+/** Nearest slide after a desktop mouse-drag ends. */
+export function nearestSnapPage(scrollLeft: number, pageWidth: number, totalImages: number): number {
+  if (pageWidth <= 0) return 0;
+  return clampPage(Math.round(scrollLeft / pageWidth), totalImages);
+}
+
+/** Relative position inside the current page (0..1), preserved
+ *  across reader-width changes so resizing does not lose the panel
+ *  being read. */
+export function relativePageOffset(anchor: number, pageStart: number, pageSize: number): number {
+  if (pageSize <= 0) return 0;
+  return Math.min(1, Math.max(0, (anchor - pageStart) / pageSize));
+}
