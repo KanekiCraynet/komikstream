@@ -149,10 +149,10 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
             ))}
           </div>
           {total > LIMIT && (
-            <nav className="flex items-center gap-2 justify-center mt-4" aria-label="Pagination">
-        <PageButton to={page <= 2 ? "?" : `?page=${page - 1}`} disabled={page <= 1}>Sebelumnya</PageButton>
+            <nav className="flex items-center gap-2 justify-center mt-4" aria-label="Navigasi halaman bookmark">
+        <PageButton to={page <= 2 ? "?" : `?page=${page - 1}`} disabled={page <= 1} label={page > 1 ? `Halaman sebelumnya, halaman ${page - 1}` : "Halaman sebelumnya"}>Sebelumnya</PageButton>
         <span className="text-sm text-muted" aria-current="page">Halaman {page} dari {Math.max(1, Math.ceil(total / LIMIT))}</span>
-        <PageButton to={`?page=${page + 1}`} disabled={page * LIMIT >= total}>Berikutnya</PageButton>
+        <PageButton to={`?page=${page + 1}`} disabled={page * LIMIT >= total} label={page * LIMIT < total ? `Halaman berikutnya, halaman ${page + 1}` : "Halaman berikutnya"}>Berikutnya</PageButton>
       </nav>
           )}
         </>

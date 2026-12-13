@@ -9,6 +9,6 @@ export default function PageButton({ to, disabled, label, focusKey, children }: 
 }) {
   const cls = `ks-focus ks-page-btn ${disabled ? "pointer-events-none opacity-40" : ""}`;
   if (disabled)
-    return <span aria-disabled="true" aria-label={label} data-focus-key={focusKey} className={cls}>{children}</span>;
+    return <span role="link" aria-disabled="true" aria-label={label} data-focus-key={focusKey} className={cls}>{children}</span>;
   return <Link to={to} aria-label={label} data-focus-key={focusKey} className={cls}>{children}</Link>;
 }

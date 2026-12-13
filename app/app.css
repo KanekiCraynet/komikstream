@@ -49,6 +49,10 @@
   --text-5xl--line-height: 1;
 }
 
+html {
+  /* Anchor/scrollIntoView targets clear the sticky h-16 header. */
+  scroll-padding-top: 5rem;
+}
 html,
 body {
   @apply bg-ink font-sans text-base leading-6 tracking-[0.01em] text-white antialiased;

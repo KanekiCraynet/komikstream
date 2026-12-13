@@ -63,6 +63,18 @@ export async function action(args: Route.ActionArgs) {
  *  with title/detail/total (backfilled for variant/missing chapter
  *  rows), deduped by canonical chapter, or guest marker. */
 export async function loader(args: Route.LoaderArgs) {
+  // Guest canonical-title lookup: ?ids=chapterId,... resolves public
+  // catalog title/detail/total from DB (no user data involved).
+  const idsParam = new URL(args.request.url).searchParams.get("ids");
+  if (idsParam !== null) {
+    const ids = [...new Set(idsParam.split(",").map((id) => id.trim())
+      .filter((id) => id.length > 0 && id.length <= 200 && /^[\w.-]+$/.test(id)))].slice(0, 100);
+    const enriched = await enrichHistory(ids);
+    return data({ items: ids.map((id) => {
+      const e = enriched.get(id);
+      return { chapterId: id, title: e?.title, detailHref: e?.detailHref, totalPages: e?.totalPages };
+    }) }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const userId = await getCurrentUserId(args);
   if (!userId) return data({ authenticated: false, items: [] },
     { headers: { "Cache-Control": "private, no-store" } });

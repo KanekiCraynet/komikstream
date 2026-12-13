@@ -255,7 +255,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         ) : chq ? <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm font-bold text-white">Tidak ada chapter yang cocok dengan “{chq}”</p><p className="mt-2 text-sm text-muted">Coba nomor chapter lain, atau hapus pencarian untuk melihat semua chapter.</p><Link to={chsort === "old" ? "?chsort=old" : "?"} className="ks-focus ks-btn-primary mt-5">Hapus pencarian</Link></div>
         : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-muted">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
-          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3" aria-label="Pagination chapter">
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3" aria-label="Navigasi halaman daftar chapter">
             <PageButton to={`${pageHref(searchParams, "chpage", chpage - 1)}#chapter-section`} disabled={chpage <= 1} label="Halaman chapter sebelumnya"><span aria-hidden="true">←</span><span className="hidden min-[420px]:inline"> Sebelumnya</span></PageButton>
             {pageWindow(chpage, chpageCount).map((n, i) => n === "…"
               ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>

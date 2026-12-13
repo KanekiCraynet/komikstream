@@ -1,6 +1,6 @@
 import { chapterNumber, isCanonicalChapterId } from "./chapter-label";
 import { searchRank } from "./search-query";
-import { extractGenres, genreSlugify, hasGenre, mergeMetadata, metadataChapters, type GenreItem } from "./manga-types";
+import { extractGenres, genreSlugify, hasGenre, mergeMetadata, metadataChapters, ratingOf, type GenreItem } from "./manga-types";
 
 export type CatalogSort = "latest" | "rating" | "az" | "chapters";
 export const CATALOG_SORTS: { key: CatalogSort; label: string }[] = [
@@ -138,33 +138,40 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
     if (f.type && (meta.type ?? "").trim().toLowerCase() !== f.type) return false;
     return true;
   });
-  const rating = (r: T) => parseFloat((mergeMetadata(r.chapters, r.genres).rating ?? "").replace(",", ".")) || 0;
-  const time = (r: T) => (r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0);
-  // "Terbaru" = newest chapter release date, not row sync time: a bulk
-  // resync touches updatedAt for old series and buried real updates.
+  const rating = (r: T) => parseFloat((ratingOf(r.chapters, r.genres) ?? "").replace(",", ".")) || 0;
+  // Stable snapshot: one "now" per sort, latest keys quantized to a
+  // UTC day and capped at today. Relative source dates ("2 jam lalu")
+  // and sync-touched updatedAt otherwise drift between page requests,
+  // reshuffling rows across pages (duplicates/gaps). Future-dated
+  // chapters are scheduled, not newest.
+  const snapshot = Date.now();
+  const day = (t: number) => Math.min(Math.floor(t / 86_400_000), Math.floor(snapshot / 86_400_000));
   const latestCache = new Map<T, number>();
   const latestAt = (r: T) => {
     let v = latestCache.get(r);
     if (v === undefined) {
-      v = Math.max(0, ...metadataChapters(r.chapters, r.genres)
-        .map((c) => parseChapterDate(c.date ?? c.releaseTime)?.getTime() ?? 0)) || time(r);
+      const newest = Math.max(0, ...metadataChapters(r.chapters, r.genres)
+        .map((c) => parseChapterDate(c.date ?? c.releaseTime, snapshot)?.getTime() ?? 0));
+      const fallback = r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0;
+      v = day(newest || fallback);
       latestCache.set(r, v);
     }
     return v;
   };
-  // Deterministic tiebreak: equal rating/date/count rows must not swap
-  // across page requests (duplicates/gaps between pages).
+  // Deterministic tiebreak only (no volatile updatedAt secondary):
+  // equal rating/date/count rows must not swap across page requests.
   const tie = (a: T, b: T) =>
     a.title.localeCompare(b.title, "id") ||
-    (a.slug ?? a.id ?? "").localeCompare(b.slug ?? b.id ?? "");
+    (a.slug ?? "").localeCompare(b.slug ?? "") ||
+    (a.id ?? "").localeCompare(b.id ?? "");
   return kept.sort((a, b) => {
     const byRank = (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0);
     if (byRank) return byRank;
     switch (f.sort) {
-      case "rating": return rating(b) - rating(a) || time(b) - time(a) || tie(a, b);
+      case "rating": return rating(b) - rating(a) || tie(a, b);
       case "az": return tie(a, b);
-      case "chapters": return canonicalChapterCount(b) - canonicalChapterCount(a) || time(b) - time(a) || tie(a, b);
-      default: return latestAt(b) - latestAt(a) || time(b) - time(a) || tie(a, b);
+      case "chapters": return canonicalChapterCount(b) - canonicalChapterCount(a) || tie(a, b);
+      default: return latestAt(b) - latestAt(a) || tie(a, b);
     }
   });
 }

@@ -139,6 +139,23 @@ describe("catalog q search + chapter dedupe", () => {
       expect(filterSortCatalog([...rows].reverse(), { ...base, sort }).map((r) => r.title))
         .toEqual(["alpha", "Bravo", "Charlie"]);
   });
+  it("latest snapshot stable: sync touch + future date do not reshuffle", () => {
+    const base = parseCatalogFilters(new URLSearchParams());
+    const mk = (sync: string) => [
+      row("Beta", { chapters: [{ slug: "b-chapter-1", date: new Date(Date.now() + 30 * 86_400_000).toISOString() }], rating: "8.0" }, sync),
+      row("Alpha", { chapters: [{ slug: "a-chapter-1", date: "2 jam lalu" }], rating: "8.0" }, "2026-01-01T00:00:00Z"),
+      row("Gamma", { chapters: [{ slug: "g-chapter-1", date: "2020-01-01" }], rating: "8.0" }, sync),
+    ];
+    // Future capped to today = same day bucket as Alpha; title tiebreak.
+    // Re-syncing (updatedAt bump) must not change any sort order.
+    for (const sort of ["latest", "rating", "chapters"] as const) {
+      const before = filterSortCatalog(mk("2026-01-01T00:00:00Z"), { ...base, sort }).map((r) => r.title);
+      const after = filterSortCatalog(mk("2026-12-13T00:00:00Z"), { ...base, sort }).map((r) => r.title);
+      expect(after).toEqual(before);
+    }
+    expect(filterSortCatalog(mk("2026-12-13T00:00:00Z"), base).map((r) => r.title))
+      .toEqual(["Alpha", "Beta", "Gamma"]);
+  });
   it("latest sort by chapter date, not sync updatedAt; alt title q", () => {
     const rows = [
       row("Old Resynced", { chapters: [{ slug: "x-chapter-5", date: "2026-01-01" }], otherTitle: "Judul Lain" }, "2026-12-12T00:00:00Z"),

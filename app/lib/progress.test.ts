@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearGuestHistory, dedupeSeries, getChapterPage, getChapterRatio, listGuestHistory, removeGuestHistory, restoreGuestHistory, setChapterPage } from "./progress";
+import { clearGuestHistory, dedupeSeries, getChapterPage, getChapterRatio, listGuestHistory, mergeCanonicalHistory, removeGuestHistory, restoreGuestHistory, setChapterPage } from "./progress";
 
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", {
@@ -87,5 +87,20 @@ describe("guest history", () => {
     expect(listGuestHistory().map((e) => e.chapterId)).toEqual(["b-chapter-2"]);
     clearGuestHistory();
     expect(listGuestHistory()).toEqual([]);
+  });
+});
+
+describe("mergeCanonicalHistory", () => {
+  it("DB title wins when resolved; unresolved keeps local title", () => {
+    const entries = [
+      { chapterId: "643859-academys-genius-swordmaster-chapter-166", page: 3, updatedAt: "2026-12-13", title: "Academys Genius Swordmaster" },
+      { chapterId: "gone-chapter-1", page: 0, updatedAt: "2026-12-12", title: "Judul Lokal" },
+    ];
+    const merged = mergeCanonicalHistory(entries, [
+      { chapterId: "academys-genius-swordmaster-chapter-166", title: "Academy’s Genius Swordmaster", detailHref: "/manga/academys-genius-swordmaster", totalPages: 42 },
+      { chapterId: "gone-chapter-1", title: "Gone" },
+    ]);
+    expect(merged[0]).toMatchObject({ title: "Academy’s Genius Swordmaster", totalPages: 42, page: 3 });
+    expect(merged[1].title).toBe("Judul Lokal");
   });
 });

@@ -87,9 +87,9 @@ export default function LatestSection({
       )}
 
       {latestPageCount > 1 && (
-        <nav className="mt-6 flex items-center justify-center gap-1.5" aria-label="Pagination update terbaru">
+        <nav className="mt-6 flex items-center justify-center gap-1.5" aria-label="Navigasi halaman update terbaru">
           {latestPage === 1
-            ? <span aria-disabled="true" aria-label="Halaman sebelumnya" className="ks-page-btn px-0 pointer-events-none opacity-40">‹</span>
+            ? <span role="link" aria-disabled="true" aria-label="Halaman sebelumnya" className="ks-page-btn px-0 pointer-events-none opacity-40">‹</span>
             : <Link to={pageHref(searchParams, "latestPage", latestPage - 1)} aria-label="Halaman sebelumnya" className="ks-focus ks-page-btn px-0">‹</Link>}
           {[...new Set([1, latestPage - 1, latestPage, latestPage + 1, latestPageCount].filter((n) => n >= 1 && n <= latestPageCount))]
             .sort((a, b) => a - b)
@@ -100,7 +100,7 @@ export default function LatestSection({
                 className={`ks-focus ks-page-btn px-0 ${latestPage === pageNum ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{pageNum}</Link>,
             ])}
           {latestPage === latestPageCount
-            ? <span aria-disabled="true" aria-label="Halaman berikutnya" className="ks-page-btn px-0 pointer-events-none opacity-40">›</span>
+            ? <span role="link" aria-disabled="true" aria-label="Halaman berikutnya" className="ks-page-btn px-0 pointer-events-none opacity-40">›</span>
             : <Link to={pageHref(searchParams, "latestPage", latestPage + 1)} aria-label="Halaman berikutnya" className="ks-focus ks-page-btn px-0">›</Link>}
         </nav>
       )}

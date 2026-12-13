@@ -147,3 +147,23 @@ export function restoreGuestHistory(entries: GuestProgress[]) {
   for (const e of entries) if (!byId.has(canonicalChapterKey(e.chapterId))) byId.set(canonicalChapterKey(e.chapterId), e);
   save([...byId.values()].sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt))));
 }
+
+export interface CanonicalHistoryMeta {
+  chapterId: string; title?: string; detailHref?: string; totalPages?: number;
+}
+
+/** Overlay DB-canonical title/detail/total on guest entries. Only
+ *  rows the DB actually resolved (detailHref present) override the
+ *  locally recorded title; unresolved rows keep theirs instead of
+ *  degrading to a slug-derived guess. Page/updatedAt stay local. */
+export function mergeCanonicalHistory(
+  entries: GuestProgress[], canonical: CanonicalHistoryMeta[],
+): GuestProgress[] {
+  const byKey = new Map(canonical.map((c) => [canonicalChapterKey(c.chapterId), c]));
+  return entries.map((e) => {
+    const c = byKey.get(canonicalChapterKey(e.chapterId));
+    if (!c?.detailHref) return e;
+    return { ...e, title: c.title || e.title, detailHref: c.detailHref,
+      totalPages: c.totalPages ?? e.totalPages };
+  });
+}

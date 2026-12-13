@@ -5,8 +5,8 @@ import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { seoMeta } from "~/lib/seo";
-import { clearGuestHistory, listGuestHistory, removeGuestHistory, restoreGuestHistory, seriesSlugFromChapterId, titleFromChapterId, type GuestProgress } from "~/lib/progress";
-import { upsertHistory } from "~/lib/actions/history";
+import { clearGuestHistory, listGuestHistory, mergeCanonicalHistory, removeGuestHistory, restoreGuestHistory, seriesSlugFromChapterId, titleFromChapterId, type GuestProgress } from "~/lib/progress";
+import { fetchCanonicalHistory, upsertHistory } from "~/lib/actions/history";
 import { canonicalChapterKey, chapterLabel } from "~/lib/chapter-label";
 import { enrichHistory } from "~/lib/history.server";
 import { displayTitle } from "~/lib/title";
@@ -89,7 +89,16 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
   const [guestItems, setGuestItems] = useState<GuestProgress[] | null>(null);
   const [undo, setUndo] = useState<GuestProgress[] | null>(null);
   const [authUndo, setAuthUndo] = useState<{ contentId: string; lastPage: number } | null>(null);
-  useEffect(() => { if (guest) setGuestItems(listGuestHistory()); }, [guest]);
+  useEffect(() => {
+    if (!guest) return;
+    const local = listGuestHistory();
+    setGuestItems(local);
+    let cancelled = false;
+    fetchCanonicalHistory(local)
+      .then((canonical) => { if (!cancelled) setGuestItems(mergeCanonicalHistory(local, canonical)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [guest]);
   const undoBanner = undo?.length ? (
     <div role="status" className="mb-4 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-white/10 bg-surface px-4">
       <span className="text-sm text-muted">Riwayat dihapus.</span>
@@ -215,10 +224,10 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           </div>
         ))}
       </div>
-      <nav className="flex items-center gap-2 justify-center mt-4" aria-label="Pagination">
-        <PageButton to={page <= 2 ? "?" : `?page=${page - 1}`} disabled={page <= 1}>Sebelumnya</PageButton>
+      <nav className="flex items-center gap-2 justify-center mt-4" aria-label="Navigasi halaman riwayat">
+        <PageButton to={page <= 2 ? "?" : `?page=${page - 1}`} disabled={page <= 1} label={page > 1 ? `Halaman sebelumnya, halaman ${page - 1}` : "Halaman sebelumnya"}>Sebelumnya</PageButton>
         <span className="text-sm text-muted" aria-current="page">Halaman {page} dari {Math.max(1, Math.ceil(total / LIMIT))}</span>
-        <PageButton to={`?page=${page + 1}`} disabled={page * LIMIT >= total}>Berikutnya</PageButton>
+        <PageButton to={`?page=${page + 1}`} disabled={page * LIMIT >= total} label={page * LIMIT < total ? `Halaman berikutnya, halaman ${page + 1}` : "Halaman berikutnya"}>Berikutnya</PageButton>
       </nav>
     </div>
   );

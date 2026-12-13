@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { dedupeSeries, listGuestHistory, type GuestProgress } from "~/lib/progress";
-import { upsertHistory } from "~/lib/actions/history";
+import { dedupeSeries, listGuestHistory, mergeCanonicalHistory, type GuestProgress } from "~/lib/progress";
+import { fetchCanonicalHistory, upsertHistory } from "~/lib/actions/history";
 import { progressPercent } from "~/lib/progress-utils";
 import { canonicalChapterKey, chapterLabel } from "~/lib/chapter-label";
 import { displayTitle } from "~/lib/title";
@@ -37,10 +37,14 @@ export default function ContinueReading() {
   useEffect(() => {
     const guest = listGuestHistory();
     setItems(dedupeSeries(guest).slice(0, 6));
+    let cancelled = false;
+    fetchCanonicalHistory(guest).then((canonical) => {
+      if (!cancelled) setItems((prev) => dedupeSeries(
+        mergeCanonicalHistory(prev, canonical)).slice(0, 6));
+    }).catch(() => {});
     // Sync: logged-in readers get server history merged in, and guest
     // entries newer than the server copy are pushed up (guest -> login
     // no longer loses Continue). Failures stay guest-only.
-    let cancelled = false;
     fetch("/api/history").then((r) => (r.ok ? r.json() : null)).then((data) => {
       if (cancelled || !data?.authenticated || !Array.isArray(data.items)) return;
       const server = data.items as GuestProgress[];

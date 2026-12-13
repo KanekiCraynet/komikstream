@@ -133,7 +133,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
     <div ref={containerRef} className="ks-container py-4 sm:py-10" onClickCapture={onCatalogClick}>
       <section className="ks-panel">
       <div className="ks-section-head">
-        <h1 ref={headingRef} tabIndex={-1} className="ks-h2 flex items-center gap-3 outline-none">
+        <h1 ref={headingRef} tabIndex={-1} className="ks-h2 flex scroll-mt-20 items-center gap-3 outline-none">
           <span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg></span>
           {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
         </h1>
@@ -203,8 +203,8 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
           {genreLabel ? `Tidak ada manga yang cocok dengan filter ini.` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link></div>
       )}
       {totalPages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
-          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1} focusKey="catalog-prev">
+        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Navigasi halaman katalog">
+          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1} focusKey="catalog-prev" label={page > 1 ? `Halaman sebelumnya, halaman ${page - 1}` : "Halaman sebelumnya"}>
             ← Sebelumnya
           </PageButton>
           {pageWindow(page, totalPages).map((n, i) => n === "…"
@@ -212,7 +212,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
             : <Link key={n} to={pageHref(searchParams, "page", n)} aria-label={`Halaman ${n}`}
                 aria-current={page === n ? "page" : undefined}
                 className={`ks-focus ks-page-btn px-0 ${page === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
-          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages} focusKey="catalog-next">
+          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages} focusKey="catalog-next" label={page < totalPages ? `Halaman berikutnya, halaman ${page + 1}` : "Halaman berikutnya"}>
             Berikutnya →
           </PageButton>
         </nav>

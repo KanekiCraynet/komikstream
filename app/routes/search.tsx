@@ -126,14 +126,14 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {totalPages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
-          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1}>
+        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Navigasi halaman hasil pencarian">
+          <PageButton to={pageHref(searchParams, "page", page - 1)} disabled={page <= 1} label={page > 1 ? `Halaman sebelumnya, halaman ${page - 1}` : "Halaman sebelumnya"}>
             ← Sebelumnya
           </PageButton>
           <span className="text-sm text-muted" aria-current="page">
             Halaman {page} dari {totalPages}
           </span>
-          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages}>
+          <PageButton to={pageHref(searchParams, "page", page + 1)} disabled={page >= totalPages} label={page < totalPages ? `Halaman berikutnya, halaman ${page + 1}` : "Halaman berikutnya"}>
             Berikutnya →
           </PageButton>
         </nav>
