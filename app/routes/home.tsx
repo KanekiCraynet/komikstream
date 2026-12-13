@@ -184,7 +184,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   // row's sync time; undated series fall back to updatedAt.
   const byChapterDate = [...all].sort((a, b) =>
     (b.latestAt || new Date(b.updatedAt).getTime()) -
-    (a.latestAt || new Date(a.updatedAt).getTime()));
+    (a.latestAt || new Date(a.updatedAt).getTime()) ||
+    a.title.localeCompare(b.title, "id") || a.slug.localeCompare(b.slug));
   const latest = byChapterDate.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
     offsetForPage(latestPage, LATEST_PAGE_SIZE) + LATEST_PAGE_SIZE);
   return data({ manga, latest, latestPage, latestPageCount, total, genres, popular: filledPopular }, { headers: publicCacheHeaders(request) });

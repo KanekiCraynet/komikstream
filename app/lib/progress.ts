@@ -17,6 +17,36 @@ export interface GuestProgress {
   ratio?: number;
 }
 
+/** Series slug inside a chapterId, minus source numeric prefix. */
+export function seriesSlugFromChapterId(chapterId: string): string {
+  return chapterId.replace(/-chapter-.*$/i, "").replace(/^\d{4,}-/, "");
+}
+
+/** Human title from a slug ("643859-academys-genius-swordmaster-chapter-166"
+ *  -> "Academys Genius Swordmaster"). Backfill only; real titles win. */
+export function titleFromChapterId(chapterId: string): string {
+  return seriesSlugFromChapterId(chapterId).split(/[-_]+/).filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+const slugLike = (title: unknown, chapterId: string) =>
+  typeof title !== "string" || !title.trim() ||
+  title.trim().toLowerCase() === seriesSlugFromChapterId(chapterId) ||
+  title.trim().toLowerCase() === seriesSlugFromChapterId(chapterId).replace(/-/g, " ");
+
+/** Legacy entries recorded before display meta (or with the raw slug as
+ *  title) get title/detailHref/chapterLabel derived from chapterId. */
+function backfill(e: GuestProgress): GuestProgress {
+  const slug = seriesSlugFromChapterId(e.chapterId);
+  const num = e.chapterId.match(/-chapter-(\d+)(?:-(\d{1,2}))?$/i);
+  return {
+    ...e,
+    title: slugLike(e.title, e.chapterId) ? titleFromChapterId(e.chapterId) : e.title,
+    detailHref: e.detailHref ?? (slug ? `/manga/${slug}` : undefined),
+    chapterLabel: e.chapterLabel ?? (num ? `Chapter ${num[1]}${num[2] ? `,${num[2]}` : ""}` : undefined),
+  };
+}
+
 function load(): GuestProgress[] {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -36,7 +66,7 @@ function load(): GuestProgress[] {
       if (!prev || String(e.updatedAt) >= String(prev.updatedAt)) byId.set(e.chapterId, e);
       void i;
     });
-    return [...byId.values()];
+    return [...byId.values()].map(backfill);
   } catch {
     return [];
   }
@@ -90,8 +120,10 @@ export function setChapterPage(
 
 /** Guest reading history, newest first (for /history when signed out). */
 export function listGuestHistory(): GuestProgress[] {
+  const healed = load();
+  save(healed); // persist slug-title backfill, not just display it
   // Insertion index breaks same-millisecond ties (append = newest).
-  return load().map((e, i) => [e, i] as const)
+  return healed.map((e, i) => [e, i] as const)
     .sort((a, b) => b[0].updatedAt.localeCompare(a[0].updatedAt) || b[1] - a[1])
     .map(([e]) => e);
 }

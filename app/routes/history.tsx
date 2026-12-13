@@ -5,7 +5,7 @@ import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { seoMeta } from "~/lib/seo";
-import { clearGuestHistory, listGuestHistory, removeGuestHistory, restoreGuestHistory, type GuestProgress } from "~/lib/progress";
+import { clearGuestHistory, listGuestHistory, removeGuestHistory, restoreGuestHistory, seriesSlugFromChapterId, titleFromChapterId, type GuestProgress } from "~/lib/progress";
 import { upsertHistory } from "~/lib/actions/history";
 import { chapterLabel } from "~/lib/chapter-label";
 import { ReadingProgressBar, progressText } from "~/components/ContinueReading";
@@ -29,7 +29,7 @@ export async function loader(args: Route.LoaderArgs) {
   const [items, total] = await Promise.all([
     prisma.history.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * LIMIT,
       take: LIMIT,
     }),
@@ -46,12 +46,21 @@ export async function loader(args: Route.LoaderArgs) {
       })
     : [];
   const byChapter = new Map(chapters.map((c) => [c.chapterId, c]));
+  // Chapter row missing (unsynced/pruned): backfill from the series
+  // slug inside contentId instead of showing the raw slug as title.
+  const missingSlugs = [...new Set(items.filter((h) => !byChapter.has(h.contentId))
+    .map((h) => seriesSlugFromChapterId(h.contentId)).filter(Boolean))];
+  const komiks = missingSlugs.length
+    ? await prisma.komik.findMany({ where: { slug: { in: missingSlugs } }, select: { slug: true, title: true } })
+    : [];
+  const bySlug = new Map(komiks.map((k) => [k.slug, k]));
   const enriched = items.map((h) => {
     const chapter = byChapter.get(h.contentId);
+    const komik = chapter?.komik ?? bySlug.get(seriesSlugFromChapterId(h.contentId));
     return {
       ...h,
-      title: chapter?.komik.title ?? null,
-      detailHref: chapter ? `/manga/${chapter.komik.slug}` : null,
+      title: komik?.title ?? titleFromChapterId(h.contentId),
+      detailHref: komik ? `/manga/${komik.slug}` : null,
       totalPages: Array.isArray(chapter?.images) && chapter.images.length > 0 ? chapter.images.length : undefined,
     };
   });

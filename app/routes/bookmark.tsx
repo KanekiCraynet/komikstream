@@ -31,7 +31,7 @@ export async function loader(args: Route.LoaderArgs) {
   const [items, total] = await Promise.all([
     prisma.bookmark.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * LIMIT,
       take: LIMIT,
     }),

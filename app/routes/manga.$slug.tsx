@@ -54,7 +54,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const [chapters, latest, oldest] = await Promise.all([
     prisma.komikChapter.findMany({
       where: { komikId: manga.id },
-      orderBy: { createdAt: chsort === "old" ? "asc" : "desc" },
+      orderBy: [{ createdAt: chsort === "old" ? "asc" : "desc" }, { chapterId: chsort === "old" ? "asc" : "desc" }],
       skip: offsetForPage(chpage, CHAPTER_PAGE_SIZE),
       take: CHAPTER_PAGE_SIZE,
       select: { id: true, chapterId: true, createdAt: true },
@@ -72,7 +72,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       select: { chapterId: true },
     }),
   ]);
-  const numbered = [...numberedAll].sort((a, b) => chsort === "old" ? a.number - b.number : b.number - a.number);
+  const numbered = [...numberedAll].sort((a, b) => (chsort === "old" ? a.number - b.number : b.number - a.number) || a.slug.localeCompare(b.slug));
   const chq = (new URL(request.url).searchParams.get("chq") ?? "").trim().toLowerCase();
   const filtered = chq
     ? numbered.filter((c) => chapterMatchesQuery(c, chq))

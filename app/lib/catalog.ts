@@ -59,6 +59,8 @@ export function normalizeStatus(raw?: string): string {
 
 type ChapterRow = { chapterId: string };
 export type CatalogRow = {
+  id?: string;
+  slug?: string;
   title: string;
   genres: unknown;
   chapters: unknown;
@@ -150,14 +152,19 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
     }
     return v;
   };
+  // Deterministic tiebreak: equal rating/date/count rows must not swap
+  // across page requests (duplicates/gaps between pages).
+  const tie = (a: T, b: T) =>
+    a.title.localeCompare(b.title, "id") ||
+    (a.slug ?? a.id ?? "").localeCompare(b.slug ?? b.id ?? "");
   return kept.sort((a, b) => {
     const byRank = (ranks.get(a) ?? 0) - (ranks.get(b) ?? 0);
     if (byRank) return byRank;
     switch (f.sort) {
-      case "rating": return rating(b) - rating(a) || time(b) - time(a);
-      case "az": return a.title.localeCompare(b.title, "id");
-      case "chapters": return canonicalChapterCount(b) - canonicalChapterCount(a) || time(b) - time(a);
-      default: return latestAt(b) - latestAt(a) || time(b) - time(a);
+      case "rating": return rating(b) - rating(a) || time(b) - time(a) || tie(a, b);
+      case "az": return tie(a, b);
+      case "chapters": return canonicalChapterCount(b) - canonicalChapterCount(a) || time(b) - time(a) || tie(a, b);
+      default: return latestAt(b) - latestAt(a) || time(b) - time(a) || tie(a, b);
     }
   });
 }
@@ -172,6 +179,17 @@ export function chapterMatchesQuery(
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
   const numeric = q.replace(/^(?:chapter|ch\.?)\s*/, "");
+  // Partial decimal while typing: "10." / "10," = every 10.x,
+  // ".5" / ",5" = every x,5. Full decimals stay exact ("10,5" != 10,55).
+  if (/^\d+[.,]$/.test(numeric) || /^[.,]\d+$/.test(numeric)) {
+    const have = typeof chapter.number === "number" && Number.isFinite(chapter.number)
+      ? chapter.number : chapterNumber([chapter.title, chapter.slug]);
+    if (have === null) return false;
+    const [whole, frac = ""] = String(have).split(".");
+    return numeric.endsWith(".") || numeric.endsWith(",")
+      ? whole === numeric.slice(0, -1) && frac !== ""
+      : frac === numeric.slice(1);
+  }
   if (/^\d+(?:[.,]\d+)?$/.test(numeric)) {
     const want = parseFloat(numeric.replace(",", "."));
     const have = typeof chapter.number === "number" && Number.isFinite(chapter.number)

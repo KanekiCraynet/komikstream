@@ -56,6 +56,18 @@ describe("guest history", () => {
     restoreGuestHistory([removed]);
     expect(listGuestHistory().map((e) => e.chapterId)).toContain(removed.chapterId);
   });
+  it("backfills slug titles/detailHref/label and persists", () => {
+    store.set("komikstream_progress", JSON.stringify([
+      { chapterId: "643859-academys-genius-swordmaster-chapter-166", page: 2, updatedAt: "2026-01-01T00:00:00Z" },
+      { chapterId: "solo-leveling-chapter-10-5", page: 0, updatedAt: "2026-01-02T00:00:00Z", title: "solo leveling" },
+      { chapterId: "lookism-chapter-1", page: 0, updatedAt: "2026-01-03T00:00:00Z", title: "Lookism" },
+    ]));
+    const list = listGuestHistory();
+    expect(list[2]).toMatchObject({ title: "Academys Genius Swordmaster", detailHref: "/manga/academys-genius-swordmaster", chapterLabel: "Chapter 166" });
+    expect(list[1]).toMatchObject({ title: "Solo Leveling", chapterLabel: "Chapter 10,5" });
+    expect(list[0].title).toBe("Lookism");
+    expect(store.get("komikstream_progress")).toContain("Academys Genius Swordmaster");
+  });
   it("removes and clears", () => {
     setChapterPage("a-chapter-1", 0);
     setChapterPage("b-chapter-2", 0);

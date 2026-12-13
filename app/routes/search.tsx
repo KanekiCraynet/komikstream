@@ -50,7 +50,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       return { row, rank: searchRank({ title: row.title, otherTitle: meta.searchAlt ?? meta.otherTitle, author: meta.author, artist: meta.artist, genres }, q) };
     })
     .filter((entry) => entry.rank >= 0)
-    .sort((a, b) => a.rank - b.rank)
+    .sort((a, b) => a.rank - b.rank || a.row.title.localeCompare(b.row.title, "id") || a.row.slug.localeCompare(b.row.slug))
     .map((entry) => entry.row);
   const total = matches.length;
   const totalPages = pageCount(total, PAGE_SIZE);

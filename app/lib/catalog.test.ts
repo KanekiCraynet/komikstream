@@ -29,7 +29,7 @@ describe("catalog", () => {
       row("Ghost", { chapters: [], rating: "10", status: "Berjalan", type: "Manhwa" }),
     ];
     const base = parseCatalogFilters(new URLSearchParams());
-    expect(filterSortCatalog([...rows], base).map((r) => r.title)).toEqual(["Beta", "Alpha"]);
+    expect(filterSortCatalog([...rows], base).map((r) => r.title)).toEqual(["Alpha", "Beta"]); // equal dates: title tiebreak
     expect(filterSortCatalog([...rows], { ...base, sort: "az" }).map((r) => r.title))
       .toEqual(["Alpha", "Beta"]);
     expect(filterSortCatalog([...rows], { ...base, sort: "chapters" })[0].title).toBe("Alpha");
@@ -125,6 +125,19 @@ describe("catalog q search + chapter dedupe", () => {
     expect(chs.filter((c) => chapterMatchesQuery(c, "1")).map((c) => c.slug)).toEqual(["x-chapter-1"]);
     expect(chs.filter((c) => chapterMatchesQuery(c, "10,5")).map((c) => c.slug)).toEqual(["x-chapter-10-5"]);
     expect(chs.filter((c) => chapterMatchesQuery(c, "ch 10")).map((c) => c.slug)).toEqual(["x-chapter-10"]);
+    // Partial decimal while typing; full decimal stays exact.
+    const dec = [...chs, { slug: "x-chapter-10-55", title: "Chapter 10.55" }, { slug: "x-chapter-2-5", title: "Chapter 2.5" }];
+    expect(dec.filter((c) => chapterMatchesQuery(c, "10.")).map((c) => c.slug)).toEqual(["x-chapter-10-5", "x-chapter-10-55"]);
+    expect(dec.filter((c) => chapterMatchesQuery(c, ",5")).map((c) => c.slug)).toEqual(["x-chapter-10-5", "x-chapter-2-5"]);
+    expect(dec.filter((c) => chapterMatchesQuery(c, "10,5")).map((c) => c.slug)).toEqual(["x-chapter-10-5"]);
+  });
+  it("equal sort keys tiebreak deterministically for pagination", () => {
+    const rows = ["Charlie", "alpha", "Bravo"].map((t) =>
+      row(t, { chapters: [{ slug: "x-chapter-1", date: "2026-12-01" }], rating: "8.0" }));
+    const base = parseCatalogFilters(new URLSearchParams());
+    for (const sort of ["latest", "rating", "chapters", "az"] as const)
+      expect(filterSortCatalog([...rows].reverse(), { ...base, sort }).map((r) => r.title))
+        .toEqual(["alpha", "Bravo", "Charlie"]);
   });
   it("latest sort by chapter date, not sync updatedAt; alt title q", () => {
     const rows = [
