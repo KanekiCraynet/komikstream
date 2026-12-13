@@ -63,7 +63,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
 
   if (guest) {
     return (
-      <main className="ks-container max-w-3xl py-10">
+      <div className="ks-container max-w-3xl py-10">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="ks-h2">Riwayat baca{guestItems?.length ? ` (${guestItems.length})` : ""}</h1>
           {!!guestItems?.length && (
@@ -97,24 +97,24 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
             ))}
           </div>
         )}
-      </main>
+      </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <main className="ks-container max-w-3xl py-10">
+      <div className="ks-container max-w-3xl py-10">
         <h1 className="ks-h2 mb-5">Riwayat baca</h1>
         <div className="rounded-2xl border border-border bg-surface px-6 py-14 text-center">
           <p className="text-muted">Belum ada riwayat baca. Chapter yang kamu baca akan muncul di sini.</p>
           <Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="ks-container max-w-3xl py-10">
+    <div className="ks-container max-w-3xl py-10">
       <div className="flex items-center justify-between mb-4">
         <h1 className="ks-h2">Riwayat baca ({formatCountId(total)})</h1>
         <Form method="post">
@@ -164,6 +164,6 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           Berikutnya
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

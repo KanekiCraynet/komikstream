@@ -16,19 +16,19 @@ export default function SignUpPage({ loaderData }: Route.ComponentProps) {
   const root = useRouteLoaderData("root") as { clerkProvider?: boolean } | undefined;
   if (!loaderData.enabled || !root?.clerkProvider) {
     return (
-      <main className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
+      <div className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
         <p className="text-muted">Pendaftaran sedang tidak tersedia. Coba lagi nanti.</p>
-      </main>
+      </div>
     );
   }
   return (
-    <main className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
+    <div className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
       <div className="relative w-full max-w-[25rem]">
         <div className="absolute inset-0 animate-pulse rounded-2xl bg-elevated" aria-hidden="true" />
         <div className="relative flex min-h-[28rem] items-start justify-center">
           <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/account" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

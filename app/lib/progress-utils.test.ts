@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, keyboardScrollEdge, nearestSnapPage, pageLandEdge, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
+import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, keyboardScrollEdge, navProgressDecision, nearestSnapPage, pageLandEdge, queuedPageTarget, readerKeysOwnedByFocusedControl, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
 
 describe("snapLeft", () => {
   it("is exact when the container sits at the wrapper edge", () => {
@@ -142,5 +142,46 @@ describe("wheel overscroll symmetric cooldown", () => {
     const stale = wheelOverscrollStep(a.state, 50, 2000);
     expect(stale.turn).toBe(0);
     expect(stale.state.accumulated).toBe(50);
+  });
+});
+
+describe("reader keys vs focused controls", () => {
+  it("leaves arrows/space to every interactive control", () => {
+    for (const tag of ["A", "BUTTON", "SELECT", "INPUT", "TEXTAREA", "SUMMARY"]) {
+      expect(readerKeysOwnedByFocusedControl(tag, false, false)).toBe(true);
+    }
+    expect(readerKeysOwnedByFocusedControl("DIV", true, false)).toBe(true);
+    expect(readerKeysOwnedByFocusedControl("SPAN", false, true)).toBe(true);
+  });
+
+  it("fires from the reading surface and body only", () => {
+    expect(readerKeysOwnedByFocusedControl("BODY", false, false)).toBe(false);
+    expect(readerKeysOwnedByFocusedControl("DIV", false, false)).toBe(false);
+    expect(readerKeysOwnedByFocusedControl(undefined, false, false)).toBe(false);
+  });
+});
+
+describe("nav progress sync", () => {
+  const base = { target: 5, observed: 3, now: 1000, lockUntil: 1700, deadline: 3500, lastScrollAt: 950 };
+
+  it("syncs freely with no queued turn", () => {
+    expect(navProgressDecision({ ...base, target: null })).toBe("sync-observed");
+  });
+
+  it("accepts the target once the centre line reaches it", () => {
+    expect(navProgressDecision({ ...base, observed: 5 })).toBe("accept-target");
+  });
+
+  it("never reverts progress while the queued scroll travels", () => {
+    expect(navProgressDecision(base)).toBe("wait");
+    // Lock expired but smooth scroll still emitting events.
+    expect(navProgressDecision({ ...base, now: 2000, lastScrollAt: 1950 })).toBe("wait");
+  });
+
+  it("resyncs to reality after an interrupted scroll settles", () => {
+    // Scroll stopped short of the target.
+    expect(navProgressDecision({ ...base, now: 2000, lastScrollAt: 1700 })).toBe("sync-observed");
+    // Deadline passed even though events keep arriving.
+    expect(navProgressDecision({ ...base, now: 3600, lastScrollAt: 3550 })).toBe("sync-observed");
   });
 });

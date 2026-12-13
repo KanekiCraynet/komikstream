@@ -75,7 +75,7 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
   const shownTotal = total + localOnly.length;
 
   return (
-    <main className="ks-container max-w-3xl py-10">
+    <div className="ks-container max-w-3xl py-10">
       <div className="mb-5 flex items-center justify-between">
         <h1 className="ks-h2">Bookmark{shownTotal ? ` (${shownTotal})` : ""}</h1>
         {!!localOnly.length && (
@@ -159,6 +159,6 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

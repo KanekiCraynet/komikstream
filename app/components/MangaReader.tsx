@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage, currentPageFromRects, dragSnapPage, keyboardScrollDelta, keyboardScrollEdge, nearestSnapPage, pageLandEdge, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects, dragSnapPage, keyboardScrollDelta, keyboardScrollEdge, navProgressDecision, nearestSnapPage, pageLandEdge, queuedPageTarget, readerKeysOwnedByFocusedControl, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
@@ -142,29 +142,44 @@ interface Props {
 }
 
 function useStoredPage(chapterId: string, totalImages: number, initialPage: number | null, authenticated: boolean, meta?: { title?: string | null; chapterLabel?: string; detailHref?: string | null }) {
-  const [page, setPage] = useState(0);
+  // Server-known start (authenticated) paints correctly on first
+  // render; guest localStorage start applies in the effect below.
+  const [page, setPage] = useState(() => clampPage(initialPage, totalImages));
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Last page not yet synced to /api/history (authenticated path only;
   // guest progress is written to localStorage synchronously in goTo).
   const pendingSync = useRef<{ chapterId: string; page: number } | null>(null);
-
-  useEffect(() => {
-    const start = clampPage(initialPage ?? getChapterPage(chapterId), totalImages);
-    setPage(start);
-    // Record the visit itself: guests who open a chapter and never turn
-    // a page still get a /history entry (goTo only fires on page change).
-    if (!authenticated && totalImages > 0) setChapterPage(chapterId, start, meta);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapterId, initialPage, totalImages, authenticated]);
+  // ready=false until the stored start page for THIS chapter is
+  // applied: the scroll observer and the counter/bar must not sync
+  // from the pre-resume scroll position (page 0 / previous chapter)
+  // and overwrite stored progress. Derived from the applied key so
+  // a chapter change is not-ready on the very first render.
+  const appliedKey = `${chapterId}:${initialPage}:${totalImages}:${authenticated}`;
+  const [applied, setApplied] = useState<string | null>(null);
+  const ready = applied === appliedKey;
 
   // Best-effort immediate flush; failures are swallowed so a late
   // unmount/navigation never turns into an unhandled rejection.
   const flushPendingSync = useCallback(() => {
+    if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
     const pending = pendingSync.current;
     pendingSync.current = null;
     if (!pending) return;
     void upsertHistory(pending.chapterId, pending.page).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    // A debounced sync for the previous chapter must land before a
+    // page turn here overwrites the single pending slot.
+    flushPendingSync();
+    const start = clampPage(initialPage ?? getChapterPage(chapterId), totalImages);
+    setPage(start);
+    setApplied(appliedKey);
+    // Record the visit itself: guests who open a chapter and never turn
+    // a page still get a /history entry (goTo only fires on page change).
+    if (!authenticated && totalImages > 0) setChapterPage(chapterId, start, meta);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedKey, flushPendingSync]);
 
   const metaRef = useRef(meta);
   metaRef.current = meta;
@@ -197,7 +212,7 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
     };
   }, [flushPendingSync]);
 
-  return [page, goTo] as const;
+  return [page, goTo, ready] as const;
 }
 
 export default function MangaReader({ chapterId, chapterLabelText, images, tier, initialPage, authenticated, mangaTitle, detailHref, prevChapter, nextChapter }: Props) {
@@ -213,7 +228,9 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     () => ({ title: mangaTitle, chapterLabel: chapterLabelText ?? chapterLabel(chapterId), detailHref }),
     [mangaTitle, chapterLabelText, chapterId, detailHref],
   );
-  const [page, goTo] = useStoredPage(chapterId, images.length, initialPage, authenticated, progressMeta);
+  const [page, goTo, ready] = useStoredPage(chapterId, images.length, initialPage, authenticated, progressMeta);
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
   const [mode, setModeState] = useState<Mode>("vertical");
   // Restore the reader's preferred mode after hydration (SSR/first
   // paint stays vertical), and persist every explicit switch.
@@ -231,7 +248,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     } catch { /* storage unavailable: keep default */ }
   }, []);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef(page);
   useEffect(() => { pageRef.current = page; }, [page]);
   // Relative anchor inside the current page, captured before a width
@@ -267,28 +284,38 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // muted until the queued scroll settles so intermediate pages
   // passing the centre line cannot cancel the queue.
   const navTarget = useRef<number | null>(null);
+  const navLockUntil = useRef(0);
+  const navDeadline = useRef(0);
+  const lastScrollAt = useRef(0);
+  const landedPage = useRef(-1);
   // An open header menu / search dialog owns wheel, drag and keys:
   // the reader behind it must not turn or scroll.
   const overlayOpen = () => Boolean(document.querySelector('details[open], [role="dialog"]'));
   const draggingRef = useRef(false);
-  const navLockUntil = useRef(0);
+  // Chapter navigation reuses this component: every piece of
+  // per-chapter scroll/progress state resets, or the new chapter
+  // inherits the old resume flag, queued target and landing edge
+  // and its stored progress gets overwritten from the old position.
+  useEffect(() => {
+    resumed.current = false;
+    navTarget.current = null;
+    navLockUntil.current = 0;
+    navDeadline.current = 0;
+    landedPage.current = -1;
+    widthAnchor.current = null;
+  }, [chapterId]);
   const advance = useCallback((direction: 1 | -1) => {
     const next = queuedPageTarget(navTarget.current, pageRef.current, direction, images.length);
     if (next === (navTarget.current ?? pageRef.current)) return;
     navTarget.current = next;
     navLockUntil.current = Date.now() + 700;
+    navDeadline.current = Date.now() + 2500;
     goTo(next);
     const root = scrollRef.current;
     const el = root?.querySelector<HTMLElement>(`[data-idx="${next}"]`);
     if (root && el && mode === "horizontal") root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft), behavior: "smooth" });
     else el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [images.length, mode, goTo]);
-  useEffect(() => {
-    if (navTarget.current === page) {
-      const timer = setTimeout(() => { navTarget.current = null; }, 750);
-      return () => clearTimeout(timer);
-    }
-  }, [page]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -297,12 +324,16 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       // Keys belong to an open header menu / search dialog while it
       // is open (genre grid navigation), not to the reader behind it.
       if (overlayOpen()) return;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(target.tagName))) return;
+      // A focused control owns every reader key: the width select
+      // keeps all arrows for choosing, buttons/links/summaries keep
+      // Space and their tab place, menu/tab/slider roles keep their
+      // arrow pattern. Shortcuts fire only from the reading surface
+      // (body or the tabbable scroll container).
+      const interactiveAncestor = Boolean(target?.closest(
+        '[role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="slider"], [role="spinbutton"], [contenteditable]:not([contenteditable="false"])',
+      ));
+      if (readerKeysOwnedByFocusedControl(target?.tagName, Boolean(target?.isContentEditable), interactiveAncestor)) return;
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        // The width <select> keeps Up/Down for choosing a width, but
-        // Left/Right turn pages: blur it first so later arrows and
-        // Space cannot silently change the width instead.
-        if (target?.tagName === "SELECT") target.blur();
         event.preventDefault();
         advance(event.key === "ArrowLeft" ? -1 : 1);
         return;
@@ -314,14 +345,6 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       const edge = keyboardScrollEdge(event.key);
       const delta = keyboardScrollDelta(event.key, window.innerHeight, event.shiftKey);
       if (delta === null && !edge) return;
-      // The width <select> keeps Up/Down/Page keys for choosing.
-      if (target?.tagName === "SELECT") return;
-      // A focused menu toggle keeps ArrowUp/Down (genre grid opens
-      // into the menu); the reader must not also scroll behind it.
-      if (target?.closest("details")) return;
-      // Space activates a focused button/link/toggle natively; only
-      // claim it as page-scroll when nothing interactive has focus.
-      if (event.key === " " && target?.closest('button, a, summary, [role="button"]')) return;
       event.preventDefault();
       // Held-key repeats scroll instantly; a smooth animation per
       // repeat would queue up and lag behind the key.
@@ -341,21 +364,29 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     return () => window.removeEventListener("keydown", onKey);
   }, [advance, mode]);
 
+  // Deps exclude page on purpose: a page turn inside the settle
+  // window must not restart (or cancel) the resume re-anchor.
   useEffect(() => {
-    if (resumed.current || page <= 0 || !scrollRef.current) return;
+    if (!ready || resumed.current) return;
+    const startPage = pageRef.current;
+    if (startPage <= 0 || !scrollRef.current) { resumed.current = true; return; }
     const root = scrollRef.current;
-    const element = root.querySelector<HTMLElement>(`[data-idx="${page}"]`);
-    if (!element) return;
+    const element = root.querySelector<HTMLElement>(`[data-idx="${startPage}"]`);
+    if (!element) { resumed.current = true; return; }
     const jump = () => {
-      if (mode === "horizontal") root.scrollTo({ left: snapLeft(element.offsetLeft, root.offsetLeft) });
-      else element.scrollIntoView({ block: "start" });
+      if (mode === "horizontal") {
+        root.scrollTo({ left: snapLeft(element.offsetLeft, root.offsetLeft) });
+        element.scrollTop = 0;
+      } else element.scrollIntoView({ block: "start" });
     };
     jump();
     // Placeholder heights change as earlier pages load; re-anchor once
     // so resume does not drift to a different page (placeholder shift).
+    // The observer stays muted until this settles (see below), so it
+    // cannot overwrite the resumed page from the pre-jump position.
     const timer = setTimeout(() => { jump(); resumed.current = true; }, 600);
     return () => clearTimeout(timer);
-  }, [page, mode]);
+  }, [ready, mode, chapterId]);
   // Switching mode keeps the current page instead of recomputing from
   // the old scroll position.
   const firstMode = useRef(true);
@@ -370,15 +401,27 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
   // Horizontal is an app-like paged surface: lock page scroll so the
   // only scrollbars are the (hidden) slide/container ones, never dual.
+  // The site footer sits in flow behind the fixed reader surface, so
+  // it must leave the tab order and accessibility tree too: Tab used
+  // to walk its invisible links with no visible focus.
   useEffect(() => {
     if (mode !== "horizontal") return;
     const root = document.documentElement;
     const prevRoot = root.style.overflow;
     const prevBody = document.body.style.overflow;
+    const footer = document.querySelector<HTMLElement>("[data-site-footer]");
+    if (footer?.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+    if (footer) footer.inert = true;
     window.scrollTo(0, 0); // slide math assumes header+toolbar on screen
     root.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
-    return () => { root.style.overflow = prevRoot; document.body.style.overflow = prevBody; };
+    return () => {
+      root.style.overflow = prevRoot;
+      document.body.style.overflow = prevBody;
+      if (footer) footer.inert = false;
+    };
   }, [mode]);
 
   // Every page change lands the incoming slide at the edge the
@@ -392,7 +435,6 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // overscrolled the previous slide again, while forwards it was
   // absorbed scrolling the new slide. No page change (mode/width
   // switch) keeps the slide's scroll position.
-  const landedPage = useRef(page);
   useEffect(() => {
     const edge = pageLandEdge(landedPage.current, page);
     landedPage.current = page;
@@ -419,15 +461,17 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     if (!root || !images.length) return;
     let raf = 0;
     let lockTimer: ReturnType<typeof setTimeout> | null = null;
+    const recheck = (delay: number) => {
+      if (!lockTimer) lockTimer = setTimeout(() => { lockTimer = null; compute(); }, delay);
+    };
     const compute = () => {
       raf = 0;
-      // Muted while a queued/drag scroll travels, but always resync
-      // once the lock expires: if the scroll settled somewhere else
-      // (interrupted, snapped back), progress must follow the slide
-      // actually on screen, not the stale queued target.
-      const lockedFor = navLockUntil.current - Date.now();
-      if (draggingRef.current || lockedFor > 0) {
-        if (!lockTimer) lockTimer = setTimeout(() => { lockTimer = null; compute(); }, Math.max(60, lockedFor + 30));
+      // Never sync from the pre-resume position: until the stored
+      // start page is applied and the resume jump settles, the
+      // centre line still sits on page 0 / the previous chapter
+      // and would overwrite stored progress.
+      if (!readyRef.current || !resumed.current || draggingRef.current) {
+        recheck(120);
         return;
       }
       const els = root.querySelectorAll<HTMLElement>("[data-idx]");
@@ -444,16 +488,37 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         const rects = [...els].map((el) => { const left = snapLeft(el.offsetLeft, root.offsetLeft); return { top: left, bottom: left + el.offsetWidth }; });
         idx = currentPageFromRects(rects, centre);
       }
+      // A queued turn already published its target to the counter,
+      // bar and storage; do not revert it to the page still passing
+      // the centre line while the smooth scroll travels. Once the
+      // target is reached, or the scroll settles elsewhere, sync.
+      const decision = navProgressDecision({
+        target: navTarget.current,
+        observed: idx,
+        now: Date.now(),
+        lockUntil: navLockUntil.current,
+        deadline: navDeadline.current,
+        lastScrollAt: lastScrollAt.current,
+      });
+      if (decision === "wait") {
+        recheck(Math.max(60, Math.min(200, navLockUntil.current - Date.now() + 30)));
+        return;
+      }
+      navTarget.current = null;
       if (idx !== pageRef.current) goTo(idx);
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(compute); };
+    const onScroll = () => {
+      lastScrollAt.current = Date.now();
+      if (!raf) raf = requestAnimationFrame(compute);
+    };
+    const onResize = () => { if (!raf) raf = requestAnimationFrame(compute); };
     const target: Window | HTMLElement = mode === "vertical" ? window : root;
     target.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    onScroll();
+    window.addEventListener("resize", onResize);
+    onResize();
     return () => {
       target.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
       if (lockTimer) clearTimeout(lockTimer);
     };
@@ -545,6 +610,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const target = dragSnapPage(root.scrollLeft, root.clientWidth, images.length, -pointerVelocity, startPage);
     navTarget.current = target;
     navLockUntil.current = Date.now() + 700;
+    navDeadline.current = Date.now() + 2500;
     goTo(target);
     const el = root.querySelector<HTMLElement>(`[data-idx="${target}"]`);
     if (el) root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft), behavior: "smooth" });
@@ -571,7 +637,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   const wheelState = useRef<WheelOverscrollState>({ accumulated: 0, lastAt: 0, cooldownUntil: 0 });
   useEffect(() => {
     const root = scrollRef.current;
-    const surface = mainRef.current;
+    const surface = surfaceRef.current;
     if (mode !== "horizontal" || !root || !surface) return;
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -610,7 +676,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   }, [mode, advance]);
 
   // Horizontal geometry is exact by construction, not dvh arithmetic:
-  // main is fixed between the site header (h-16 + 1px border = 65px)
+  // the surface is fixed between the site header (h-16 + 1px border = 65px)
   // and the viewport bottom, padded for the fixed bottom bar
   // (h-16 + 1px border + safe-area); toolbar is h-16 shrink-0 and the
   // slide row flex-1 min-h-0, so toolbar->slide and slide->bottom-bar
@@ -620,7 +686,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   const wrapper = mode === "vertical" ? `flex select-none flex-col ${dragging ? "cursor-grabbing" : "cursor-grab"}` : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"}`;
 
   return (
-    <main ref={mainRef} className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
+    <div ref={surfaceRef} className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
       {/* Fixed single-row toolbar: grid never wraps, title truncates,
           controls keep their size at every viewport. Page turning is
           swipe/tap-zone/keyboard only; the counter lives only in the
@@ -648,7 +714,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
             {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
           </select>
         </div>
-        {images.length > 0 && (
+        {images.length > 0 && ready && (
           <div style={widthStyle} className="absolute inset-x-0 bottom-0 mx-auto h-0.5 w-full max-w-3xl bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
             <div className="h-full bg-purple transition-[width] duration-300" style={{ width: `${((page + 1) / images.length) * 100}%` }} />
           </div>
@@ -657,15 +723,17 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
       {images.length ? (
         <div className={`relative mx-auto w-full max-w-3xl ${mode === "horizontal" ? "flex min-h-0 flex-1" : ""}`} style={widthStyle}>
-        <div ref={scrollRef} tabIndex={mode === "horizontal" ? -1 : undefined} className={`${wrapper} outline-none`} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd} onClickCapture={onDragClickCapture}>
+        {/* Tabbable reading surface: reader arrow shortcuts live here
+            (and on body), never on a focused control. */}
+        <div ref={scrollRef} tabIndex={0} role="region" aria-label="Area baca chapter" className={`${wrapper} outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft`} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd} onClickCapture={onDragClickCapture}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
           <>
-            <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={(e) => { advance(-1); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus absolute left-2 top-1/2 ${width === "full" ? "" : width === "wide" ? "min-[1200px]:-left-16" : "lg:-left-16"} z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70`}><span aria-hidden="true">‹</span></button>
-            <button type="button" aria-label="Halaman berikutnya" disabled={page >= images.length - 1} onClick={(e) => { advance(1); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus absolute right-2 top-1/2 ${width === "full" ? "" : width === "wide" ? "min-[1200px]:-right-16" : "lg:-right-16"} z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/25 disabled:bg-black/70 disabled:text-white/60 disabled:opacity-100 disabled:hover:bg-black/70`}><span aria-hidden="true">›</span></button>
+            <button type="button" aria-label="Halaman sebelumnya" disabled={!ready || page === 0} onClick={(e) => { advance(-1); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus absolute left-2 top-1/2 ${width === "full" ? "" : width === "wide" ? "min-[1200px]:-left-16" : "lg:-left-16"} z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-black/45 disabled:text-white/35 disabled:backdrop-blur-none disabled:hover:bg-black/45`}><span aria-hidden="true">‹</span></button>
+            <button type="button" aria-label="Halaman berikutnya" disabled={!ready || page >= images.length - 1} onClick={(e) => { advance(1); if (e.detail > 0) e.currentTarget.blur(); }} className={`ks-focus absolute right-2 top-1/2 ${width === "full" ? "" : width === "wide" ? "min-[1200px]:-right-16" : "lg:-right-16"} z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-black/45 disabled:text-white/35 disabled:backdrop-blur-none disabled:hover:bg-black/45`}><span aria-hidden="true">›</span></button>
           </>
         )}
         </div>
@@ -678,7 +746,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
             {prevChapter ? (
               <Link to={`/${prevChapter}`} aria-label={`Chapter sebelumnya, ${chapterLabel(prevChapter)}`} className="ks-focus inline-flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-white/10 px-3 text-sm font-bold text-muted transition hover:bg-white/10 hover:text-white">‹ <span className="hidden min-[400px]:inline">Sebelumnya</span><span>{chapterLabelShort(prevChapter)}</span></Link>
             ) : <span aria-hidden="true" className="min-h-12 w-full" />}
-            <span aria-live="polite" className="w-[5.5rem] shrink-0 text-center text-xs font-bold tabular-nums text-muted">{images.length ? `${page + 1} / ${images.length}` : "0 / 0"}</span>
+            <span aria-live="polite" className="w-[5.5rem] shrink-0 text-center text-xs font-bold tabular-nums text-muted">{images.length ? (ready ? `${page + 1} / ${images.length}` : `– / ${images.length}`) : "0 / 0"}</span>
             {nextChapter ? (
               <Link to={`/${nextChapter}`} aria-label={`Chapter berikutnya, ${chapterLabel(nextChapter)}`} className="ks-focus inline-flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-purple bg-purple px-3 text-sm font-bold text-white transition hover:bg-purple-hover"><span className="hidden min-[400px]:inline">Berikutnya</span><span>{chapterLabelShort(nextChapter)}</span> ›</Link>
             ) : detailHref ? (
@@ -687,6 +755,6 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           </div>
         </nav>
       )}
-    </main>
+    </div>
   );
 }

@@ -137,6 +137,44 @@ export function keyboardScrollEdge(key: string): "top" | "bottom" | null {
   return null;
 }
 
+/** Reader shortcuts (arrows, Page keys, Home/End, Space) must never
+ *  hijack a focused control: a select keeps its arrows for choosing,
+ *  a button/link/summary keeps Space/Enter and its place in the tab
+ *  order, menu/tab/slider roles keep their arrow pattern. Shortcuts
+ *  only fire from the reading surface itself (body or the tabbable
+ *  scroll container, neither of which is interactive). */
+export function readerKeysOwnedByFocusedControl(
+  tagName: string | undefined,
+  isContentEditable: boolean,
+  interactiveAncestor: boolean,
+): boolean {
+  return isContentEditable || interactiveAncestor
+    || /^(A|BUTTON|SELECT|INPUT|TEXTAREA|SUMMARY)$/.test(tagName ?? "");
+}
+
+/** Progress sync while a queued page turn is still travelling: the
+ *  counter/bar/stored page already show the target, so the scroll
+ *  observer must not revert them to the page still passing the
+ *  centre line. Wait out the lock, then keep waiting while scroll
+ *  events are still arriving (smooth scroll in flight) up to a
+ *  deadline; after that the scroll was interrupted or settled
+ *  elsewhere and observed reality wins. */
+export type NavProgressDecision = "wait" | "accept-target" | "sync-observed";
+export function navProgressDecision(args: {
+  target: number | null;
+  observed: number;
+  now: number;
+  lockUntil: number;
+  deadline: number;
+  lastScrollAt: number;
+}): NavProgressDecision {
+  if (args.target === null) return "sync-observed";
+  if (args.observed === args.target) return "accept-target";
+  if (args.now < args.lockUntil) return "wait";
+  if (args.now < args.deadline && args.now - args.lastScrollAt < 180) return "wait";
+  return "sync-observed";
+}
+
 /** Wheel overscroll page-turn state. Trackpads emit a momentum tail
  *  of small deltas after the finger lifts; turning on the first
  *  delta at a slide edge lets that tail turn further pages (and

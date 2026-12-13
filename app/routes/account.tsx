@@ -106,7 +106,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
 
   if (!user) {
     return (
-      <main className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
+      <div className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
         <section className="ks-panel w-full max-w-md text-center">
           <h1 className="ks-h2">Akun</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Masuk untuk mengelola bookmark, riwayat, dan preferensi.</p>
@@ -115,12 +115,12 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
             <Link to="/sign-up" className="ks-focus ks-btn-ghost">Daftar</Link>
           </div>
         </section>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="max-w-xl mx-auto p-4 space-y-6">
+    <div className="max-w-xl mx-auto p-4 space-y-6">
       <h1 className="ks-h2">Akun</h1>
       <p className="text-sm text-muted">Email: {user.email}</p>
 
@@ -169,6 +169,6 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
           </button>
         </Form>
       </section>
-    </main>
+    </div>
   );
 }

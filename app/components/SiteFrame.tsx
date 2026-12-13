@@ -173,7 +173,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
         </div>
       )}
       <main className="flex-1" aria-busy={loading}>{children}</main>
-      <footer className="mt-14 sm:mt-24 border-t border-border bg-surface">
+      <footer data-site-footer className="mt-14 sm:mt-24 border-t border-border bg-surface">
         <div className="ks-container grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <p className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-muted">Manga</span></p>

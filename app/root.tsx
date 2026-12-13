@@ -99,7 +99,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const is404 = isRouteErrorResponse(error) && error.status === 404;
   return (
     <SiteFrame genres={[]}>
-    <main className="ks-container mx-auto flex min-h-[60vh] w-full flex-col items-center justify-center py-24 text-center">
+    <div className="ks-container mx-auto flex min-h-[60vh] w-full flex-col items-center justify-center py-24 text-center">
       <title>{is404 ? "404 — Halaman tidak ditemukan | KuroManga" : "Terjadi kesalahan | KuroManga"}</title>
       <p className="ks-eyebrow">KuroManga</p>
       <h1 className="mt-3 text-center text-5xl font-extrabold tracking-tight">{message}</h1>
@@ -114,7 +114,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           <code>{stack}</code>
         </pre>
       )}
-    </main>
+    </div>
     </SiteFrame>
   );
 }

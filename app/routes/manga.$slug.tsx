@@ -149,7 +149,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
     : [...extractGenres(manga.genres), ...extractGenres(manga.chapters)]
         .filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i);
   return (
-    <main>
+    <div>
       <section className="relative isolate overflow-hidden bg-ink">
         {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-20 blur-2xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/90 to-ink/60" />
@@ -253,7 +253,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         )}
        </div>
       </section>
-    </main>
+    </div>
   );
 }
 
