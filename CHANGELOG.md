@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.16] - 2026-12-13
+
+### Bug Fixes
+- fix(audit): typography scale, docs architecture (45f7f81)
+
+
 ## [0.46.15] - 2026-12-13
 
 ### Bug Fixes
