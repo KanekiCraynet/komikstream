@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.13] - 2026-12-13
+
+### Bug Fixes
+- fix(sanka): synopsis, timeout, stale image refresh (a9813c3)
+
+
 ## [0.46.12] - 2026-12-13
 
 ### Bug Fixes
