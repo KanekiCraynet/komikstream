@@ -26,3 +26,13 @@ export function clampPage(
   if (totalImages < 1) return 0;
   return Math.min(Math.max(stored ?? 0, 0), totalImages - 1);
 }
+
+/** Exact horizontal snap target: slide offsetLeft is relative to the
+ *  nearest positioned ancestor (the reader wrapper), not the scroll
+ *  container, so subtract the container's own offsetLeft. Using the
+ *  raw slide offset overshoots by the container's inset (centred
+ *  max-width wrapper, root padding) and snap-mandatory then fights
+ *  the programmatic scroll, leaving a visible gap/offset. */
+export function snapLeft(slideOffsetLeft: number, containerOffsetLeft: number): number {
+  return Math.max(0, slideOffsetLeft - containerOffsetLeft);
+}

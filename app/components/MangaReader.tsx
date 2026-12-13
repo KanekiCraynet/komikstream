@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage, currentPageFromRects } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects, snapLeft } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
@@ -103,7 +103,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
 
   if (failed) {
     return (
-      <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
+      <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start snap-always flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
         <p className="text-sm font-bold text-muted">Halaman {index + 1} gagal dimuat</p>
         <button type="button" className="ks-focus ks-btn-ghost min-h-12" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
@@ -111,7 +111,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   }
   const src = withRetry(readerAttemptSource(attempt, primary, alternate), nonce + attempt);
   return (
-    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
+    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start snap-always ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
@@ -253,7 +253,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     goTo(next);
     const root = scrollRef.current;
     const el = root?.querySelector<HTMLElement>(`[data-idx="${next}"]`);
-    if (root && el && mode === "horizontal") root.scrollTo({ left: el.offsetLeft, behavior: "smooth" });
+    if (root && el && mode === "horizontal") root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft), behavior: "smooth" });
     else el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [images.length, mode, page, goTo]);
 
@@ -272,7 +272,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const element = root.querySelector<HTMLElement>(`[data-idx="${page}"]`);
     if (!element) return;
     const jump = () => {
-      if (mode === "horizontal") root.scrollTo({ left: element.offsetLeft });
+      if (mode === "horizontal") root.scrollTo({ left: snapLeft(element.offsetLeft, root.offsetLeft) });
       else element.scrollIntoView({ block: "start" });
     };
     jump();
@@ -289,7 +289,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const root = scrollRef.current;
     const el = root?.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`);
     if (!root || !el) return;
-    if (mode === "horizontal") root.scrollTo({ left: el.offsetLeft });
+    if (mode === "horizontal") root.scrollTo({ left: snapLeft(el.offsetLeft, root.offsetLeft) });
     else el.scrollIntoView({ block: "start" });
   }, [mode]);
 
@@ -336,7 +336,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         idx = currentPageFromRects(rects, window.innerHeight / 2);
       } else {
         const centre = root.scrollLeft + root.clientWidth / 2;
-        const rects = [...els].map((el) => ({ top: el.offsetLeft, bottom: el.offsetLeft + el.offsetWidth }));
+        const rects = [...els].map((el) => { const left = snapLeft(el.offsetLeft, root.offsetLeft); return { top: left, bottom: left + el.offsetWidth }; });
         idx = currentPageFromRects(rects, centre);
       }
       if (idx !== pageRef.current) goTo(idx);
@@ -353,18 +353,23 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     };
   }, [mode, goTo, images.length]);
 
-  // Fixed chrome: site header 4rem + reader toolbar 4rem + bottom bar
-  // 4rem + safe-area. The slide gets exactly what remains.
-  const wrapper = mode === "vertical" ? "flex flex-col" : "ks-no-scrollbar flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain";
-  const wrapperStyle = mode === "horizontal" ? { height: "calc(100dvh - 12rem - env(safe-area-inset-bottom, 0px))" } : undefined;
+  // Horizontal geometry is exact by construction, not dvh arithmetic:
+  // main is fixed between the site header (h-16 + 1px border = 65px)
+  // and the viewport bottom, padded for the fixed bottom bar
+  // (h-16 + 1px border + safe-area); toolbar is h-16 shrink-0 and the
+  // slide row flex-1 min-h-0, so toolbar->slide and slide->bottom-bar
+  // gaps are 0 at every viewport. Root padding/footer below the
+  // reader can no longer offset the surface. (The old
+  // calc(100dvh - 12rem) ignored the three 1px chrome borders.)
+  const wrapper = mode === "vertical" ? "flex flex-col" : "ks-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain";
 
   return (
-    <main className={mode === "horizontal" ? "h-[calc(100dvh-4rem)] overflow-hidden bg-black" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
+    <main className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>
       {/* Fixed single-row toolbar: grid never wraps, title truncates,
           controls keep their size at every viewport. Page turning is
           swipe/tap-zone/keyboard only; the counter lives only in the
           bottom bar. No duplicate controls. */}
-      <div className="sticky top-16 z-40 h-16 border-b border-white/[0.08] bg-ink/95 backdrop-blur-xl">
+      <div className={`${mode === "horizontal" ? "relative shrink-0" : "sticky top-[65px]"} z-40 h-16 border-b border-white/[0.08] bg-ink/95 backdrop-blur-xl`}>
         <div className="mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 sm:px-4" style={widthStyle}>
           <Link to={detailHref ?? "/manga"} className="ks-focus flex min-h-12 min-w-0 items-center gap-1.5 rounded-xl px-1.5 transition hover:bg-white/10">
             <span aria-hidden="true" className="shrink-0 text-faint">←</span>
@@ -392,21 +397,21 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       </div>
 
       {images.length ? (
-        <div className="relative mx-auto max-w-3xl" style={widthStyle}>
-        <div ref={scrollRef} className={wrapper} style={wrapperStyle}>
+        <div className={`relative mx-auto w-full max-w-3xl ${mode === "horizontal" ? "flex min-h-0 flex-1" : ""}`} style={widthStyle}>
+        <div ref={scrollRef} className={wrapper}>
           {images.map((url, index) => (
             <ReaderPage key={index} url={url} index={index} chapterId={chapterId} horizontal={mode === "horizontal"} />
           ))}
         </div>
         {mode !== "vertical" && images.length > 1 && (
           <>
-            <button type="button" aria-label="Halaman sebelumnya" onClick={() => advance(-1)} className="absolute inset-y-0 left-0 z-10 w-12 cursor-w-resize" />
-            <button type="button" aria-label="Halaman berikutnya" onClick={() => advance(1)} className="absolute inset-y-0 right-0 z-10 w-12 cursor-e-resize" />
+            <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={() => advance(-1)} className="ks-focus absolute left-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:opacity-35"><span aria-hidden="true">‹</span></button>
+            <button type="button" aria-label="Halaman berikutnya" disabled={page >= images.length - 1} onClick={() => advance(1)} className="ks-focus absolute right-2 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/55 text-2xl leading-none text-white backdrop-blur transition hover:bg-black/75 disabled:cursor-not-allowed disabled:opacity-35"><span aria-hidden="true">›</span></button>
           </>
         )}
         </div>
       ) : (
-        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-faint">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
+        <div className="mx-auto max-w-xl overflow-y-auto px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-faint">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
       )}
       {(images.length > 0 || prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
