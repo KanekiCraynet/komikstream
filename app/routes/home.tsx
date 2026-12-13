@@ -18,7 +18,7 @@ import { formatCountId, parseViewCount } from "~/lib/format";
 import { parseRating } from "~/lib/chapter-label";
 import { assignChapterNumbers, chapterLabelShort, formatRating } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
-import { dedupeChapters, genresWithResults, hasCanonicalChapters, latestDayKey, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
+import { dedupeChapters, genresWithResults, hasCanonicalChapters, latestTimestampKey, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
 
 export const meta: Route.MetaFunction = () =>
   seoMeta({
@@ -186,9 +186,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   // Update terbaru sorts by the newest chapter's actual date, not the
   // row's sync time; undated series fall back to updatedAt.
   // Same latest key + tiebreak as catalog "Terbaru" so both lists agree.
+  const snapshot = Date.now();
   const byChapterDate = [...all].sort((a, b) =>
-    latestDayKey(b.latestAt || new Date(b.updatedAt).getTime()) -
-    latestDayKey(a.latestAt || new Date(a.updatedAt).getTime()) ||
+    latestTimestampKey(b.latestAt || new Date(b.updatedAt).getTime(), snapshot) -
+    latestTimestampKey(a.latestAt || new Date(a.updatedAt).getTime(), snapshot) ||
     a.title.localeCompare(b.title, "id") || a.slug.localeCompare(b.slug) || a.id.localeCompare(b.id));
   const latest = byChapterDate.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
     offsetForPage(latestPage, LATEST_PAGE_SIZE) + LATEST_PAGE_SIZE);

@@ -45,5 +45,5 @@ export function headers({ loaderHeaders }: { loaderHeaders: Headers }) {
 }
 
 export function loader({ request }: Route.LoaderArgs) {
-  return data(null, { headers: publicCacheHeaders(request) });
+  return data(null, { headers: publicCacheHeaders(request, 86400, 604800) });
 }

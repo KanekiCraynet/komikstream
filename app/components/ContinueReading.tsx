@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { dedupeSeries, listGuestHistory, mergeCanonicalHistory, type GuestProgress } from "~/lib/progress";
+import { dedupeSeries, isCompletedProgress, listGuestHistory, mergeCanonicalHistory, type GuestProgress } from "~/lib/progress";
 import { fetchCanonicalHistory, upsertHistory } from "~/lib/actions/history";
 import { progressPercent } from "~/lib/progress-utils";
 import { canonicalChapterKey, chapterLabel } from "~/lib/chapter-label";
@@ -41,7 +41,9 @@ export default function ContinueReading() {
     let all = guest;
     let canonical: Awaited<ReturnType<typeof fetchCanonicalHistory>> = [];
     let cancelled = false;
-    const render = () => { if (!cancelled) setItems(dedupeSeries(mergeCanonicalHistory(all, canonical)).slice(0, 6)); };
+    const render = () => { if (!cancelled) setItems(dedupeSeries(mergeCanonicalHistory(all, canonical))
+      // Finished the latest chapter: nothing to continue.
+      .filter((e) => !(e.isLatestChapter && isCompletedProgress(e))).slice(0, 6)); };
     render();
     fetchCanonicalHistory(guest).then((c) => { canonical = c; render(); }).catch(() => {});
     fetch("/api/history").then((r) => (r.ok ? r.json() : null)).then((data) => {

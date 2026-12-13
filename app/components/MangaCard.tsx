@@ -15,6 +15,8 @@ interface MangaCardProps {
   chapterCount?: number;
   status?: string;
   genres?: string[];
+  /** Active genre filter name/slug: shown first on the card. */
+  activeGenre?: string | null;
   compact?: boolean;
   eager?: boolean;
 }
@@ -30,6 +32,7 @@ export default function MangaCard({
   chapterCount,
   status,
   genres,
+  activeGenre,
   compact = false,
   eager = false,
 }: MangaCardProps) {
@@ -43,6 +46,10 @@ export default function MangaCard({
     ? chapterLabelShort(latestChapterLabel)
     : isCanonicalChapterId(latestChapter) ? chapterLabelShort(latestChapter) : undefined;
   rating = formatRating(rating);
+  const orderedGenres = genres?.length
+    ? [...genres].sort((a, b) => Number(b.toLowerCase().replace(/[^a-z0-9]+/g, "-") === (activeGenre ?? "").toLowerCase())
+        - Number(a.toLowerCase().replace(/[^a-z0-9]+/g, "-") === (activeGenre ?? "").toLowerCase()))
+    : genres;
 
   if (compact) {
     return (
@@ -101,7 +108,7 @@ export default function MangaCard({
       <p className="mt-1 flex h-5 items-center gap-1 truncate text-meta leading-5">
           {status ? <span className="truncate text-faint">{status}</span> : <span aria-hidden="true">{"\u00a0"}</span>}
         </p>
-      <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{genres?.length ? <><span className="sr-only">Genre: </span>{genres.slice(0, 3).join(" · ")}</> : "\u00a0"}</p>
+      <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{orderedGenres?.length ? <><span className="sr-only">Genre: </span>{orderedGenres.slice(0, 3).join(" · ")}</> : "\u00a0"}</p>
       <div className="h-3 shrink-0" aria-hidden="true" />
       <BookmarkButton slug={slug} title={title} cover={cover} chapterLabel={chapterLabel} />
     </article>

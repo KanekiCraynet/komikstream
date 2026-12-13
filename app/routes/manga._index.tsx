@@ -197,6 +197,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
               status={meta.status}
               chapterCount={item.metaChapterCount || item._count.komikChapters || undefined}
               genres={[...extractGenres(item.genres), ...extractGenres(item.chapters)].filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i).map((g) => g.name)}
+              activeGenre={genreSlug}
               eager={index < 5}
             />
           );

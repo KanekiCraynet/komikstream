@@ -79,15 +79,43 @@ export function cleanPersonName(raw?: unknown): string | undefined {
   // ("DUBU (Redice Studio, DISCIPLES (Redice Studio) [Add, Redice Studio").
   text = text.replace(/\[\s*add\b[^\]]*\]?/gi, " ").replace(/\[[^\]]*\]/g, " ")
     .replace(/\s+/g, " ").trim();
-  if ((text.match(/\(/g) ?? []).length !== (text.match(/\)/g) ?? []).length)
-    text = text.replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+  // Close missing parens instead of stripping them. A comma inside an
+  // unclosed paren followed by another "(" is the person separator
+  // with its ")" lost: "DUBU (Redice Studio, DISCIPLES (Redice Studio)"
+  // -> "DUBU (Redice Studio), DISCIPLES (Redice Studio)".
+  text = text.replace(/\(([^()]*),\s*(?=[^()]*\()/g, "($1), ");
+  {
+    let depth = 0; let balanced = "";
+    for (const ch of text) {
+      if (ch === "(") depth++;
+      else if (ch === ")") { if (!depth) continue; depth--; }
+      balanced += ch;
+    }
+    text = (balanced + ")".repeat(depth)).replace(/\s+/g, " ").trim();
+  }
   if (!text || /^(?:-|—)$/.test(text)) return undefined;
   const seen = new Set<string>();
-  const names = text.split(/\s*(?:,|;|\||\/|&|\band\b|\bdan\b)\s*/i)
+  // Split on separators outside parens only, so "(Redice Studio)"
+  // stays attached to its person.
+  const parts: string[] = []; let depth = 0; let cur = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    const sep = depth === 0 && (",;|/&".includes(ch)
+      || /^\s+(?:and|dan)\s+/i.test(text.slice(i)));
+    if (sep) {
+      parts.push(cur); cur = "";
+      const word = text.slice(i).match(/^\s+(?:and|dan)\s+/i);
+      if (word) i += word[0].length - 1;
+    } else cur += ch;
+  }
+  parts.push(cur);
+  const names = parts
     .map((n) => n
       .replace(/^(?:author|artist|illustrator|penulis|ilustrator|komikus)\s*[:\-–]\s*/i, "")
       .replace(/\s*\((?:studio|team|artist|illustrator)\)\s*$/i, "")
-      .replace(/^[\s\-–—:;,.()[\]]+|[\s\-–—:;,.()[\]]+$/g, "").trim())
+      .replace(/^[\s\-–—:;,.()[\]]+|[\s\-–—:;,.()[\]]+$/g, (m) => (m.includes(")") ? ")" : "")).trim())
     .filter((n) => {
       const key = n.toLowerCase();
       if (!n || n.length > 80 || !/[a-z\u00c0-\u024f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/i.test(n)) return false;
@@ -96,7 +124,9 @@ export function cleanPersonName(raw?: unknown): string | undefined {
       return true;
     })
     .slice(0, 4);
-  const joined = names.join(", ");
+  const parenText = new Set(names.flatMap((n) =>
+    [...n.matchAll(/\(([^()]+)\)/g)].map((m) => m[1].trim().toLowerCase())));
+  const joined = names.filter((n) => !parenText.has(n.toLowerCase())).join(", ");
   return joined && joined.length <= 160 ? joined : joined.slice(0, 160).trim() || undefined;
 }
 

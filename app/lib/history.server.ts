@@ -1,10 +1,11 @@
 import { prisma } from "./db.server";
-import { canonicalChapterKey } from "./chapter-label";
+import { canonicalChapterKey, chapterNumber } from "./chapter-label";
 import { seriesSlugFromChapterId, titleFromChapterId } from "./progress";
 import { displayTitle } from "./title";
 
 export interface EnrichedHistory {
   chapterId: string; title: string; detailHref?: string; totalPages?: number;
+  isLatestChapter?: boolean;
 }
 
 /** Resolve title/detail/total for history contentIds, backfilling rows
@@ -21,10 +22,15 @@ export async function enrichHistory(contentIds: string[]): Promise<Map<string, E
   const byExact = new Map(chapters.map((c) => [c.chapterId, c]));
   const missing = contentIds.filter((id) => !byExact.has(id));
   const slugs = [...new Set(missing.map(seriesSlugFromChapterId).filter(Boolean))];
+  // Optional-"the" slug variants resolve to the stored series slug.
+  const slugVariants = [...new Set(slugs.flatMap((s) => [s,
+    s.replace(/(^|-)the(?=-|$)/g, "$1").replace(/-{2,}/g, "-").replace(/^-|-$/g, ""),
+    s.replace(/-of-(?!the-)/, "-of-the-")]))];
   const komiks = slugs.length
-    ? await prisma.komik.findMany({ where: { slug: { in: slugs } }, select: { id: true, slug: true, title: true } })
+    ? await prisma.komik.findMany({ where: { slug: { in: slugVariants } }, select: { id: true, slug: true, title: true } })
     : [];
-  const bySlug = new Map(komiks.map((k) => [k.slug, k]));
+  const canonSlug = (s: string) => s.replace(/(^|-)the(?=-|$)/g, "$1").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
+  const bySlug = new Map(komiks.map((k) => [canonSlug(k.slug), k]));
   // Variant chapter rows for missing ids, matched by canonical key.
   const variantIds = new Map<string, string>();
   if (komiks.length) {
@@ -38,6 +44,18 @@ export async function enrichHistory(contentIds: string[]): Promise<Map<string, E
       if (hit) variantIds.set(id, hit);
     }
   }
+  const komikIds = [...new Set([...chapters.map((c) => c.komik?.slug), ...komiks.map((k) => k.slug)].filter(Boolean))] as string[];
+  const latestBySlug = new Map<string, number>();
+  if (komikIds.length) {
+    const all = await prisma.komikChapter.findMany({
+      where: { komik: { slug: { in: komikIds } } },
+      select: { chapterId: true, komik: { select: { slug: true } } },
+    });
+    for (const r of all) {
+      const n = chapterNumber(r.chapterId) ?? -1;
+      if (n > (latestBySlug.get(r.komik.slug) ?? -1)) latestBySlug.set(r.komik.slug, n);
+    }
+  }
   const variantRows = variantIds.size
     ? await prisma.komikChapter.findMany({
         where: { chapterId: { in: [...variantIds.values()] } },
@@ -47,13 +65,14 @@ export async function enrichHistory(contentIds: string[]): Promise<Map<string, E
   const imagesById = new Map(variantRows.map((r) => [r.chapterId, r.images]));
   for (const id of contentIds) {
     const exact = byExact.get(id);
-    const komik = exact?.komik ?? bySlug.get(seriesSlugFromChapterId(id));
+    const komik = exact?.komik ?? bySlug.get(canonSlug(seriesSlugFromChapterId(id)));
     const images = exact?.images ?? imagesById.get(variantIds.get(id) ?? "");
     out.set(id, {
       chapterId: variantIds.get(id) ?? id,
       title: displayTitle(komik?.title) || titleFromChapterId(id),
       detailHref: komik ? `/manga/${komik.slug}` : undefined,
       totalPages: Array.isArray(images) && images.length ? images.length : undefined,
+      isLatestChapter: komik ? (chapterNumber(variantIds.get(id) ?? id) ?? -1) >= (latestBySlug.get(komik.slug) ?? Infinity) : undefined,
     });
   }
   return out;

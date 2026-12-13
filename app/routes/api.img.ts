@@ -77,8 +77,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   return new Response(body, {
     headers: {
       "Content-Type": type,
-      "Cache-Control": "public, max-age=86400, s-maxage=604800, immutable",
-      ...cdnCacheHeaders("public, s-maxage=604800, immutable"),
+      "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800, stale-if-error=604800, immutable",
+      ...cdnCacheHeaders("public, s-maxage=2592000, stale-while-revalidate=604800, stale-if-error=604800, immutable"),
+      ...(len > 0 ? { "Content-Length": String(len) } : {}),
       "Content-Security-Policy": "default-src 'none'; sandbox",
       "X-Content-Type-Options": "nosniff",
     },

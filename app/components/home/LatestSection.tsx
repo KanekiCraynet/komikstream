@@ -4,7 +4,7 @@ import { extractGenres, mergeMetadata } from "~/lib/manga-types";
 import { getCover, initials } from "~/lib/manga-card-helpers";
 import { pageHref } from "~/lib/pagination";
 import { SectionIcon } from "./Stars";
-import { chSlug, type HomeCardItem } from "./shared";
+import type { HomeCardItem } from "./shared";
 
 export default function LatestSection({
   items,
@@ -28,11 +28,11 @@ export default function LatestSection({
       {items.length ? (
         <div className="grid grid-cols-1 gap-x-6 xl:grid-cols-2">
           {items.map((item) => {
-            const slug = item.topChapters[0]?.slug ?? chSlug(item);
+            // Cover/title go to detail; chapter rows go to chapters.
             return (
               <article key={item.id} className="flex gap-4 border-b border-border/60 py-4 last:border-b-0">
                 <Link
-                  to={slug ? `/${slug}` : `/manga/${item.slug}`}
+                  to={`/manga/${item.slug}`}
                   className="ks-focus group h-[120px] w-[90px] shrink-0 overflow-hidden rounded-lg border border-border"
                 >
                   {getCover(item.chapters) ? (
@@ -53,7 +53,7 @@ export default function LatestSection({
                   )}
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <Link to={slug ? `/${slug}` : `/manga/${item.slug}`} className="ks-focus rounded-sm">
+                  <Link to={`/manga/${item.slug}`} className="ks-focus rounded-sm">
                     <h3 className="mb-2.5 line-clamp-2 text-body font-bold leading-5 transition-colors hover:text-purple-soft">{item.title}</h3>
                   </Link>
                   {item.topChapters.length ? (

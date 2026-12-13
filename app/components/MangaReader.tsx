@@ -109,7 +109,7 @@ function ReaderPage({ url, index, chapterId, horizontal, active }: { url: string
 
   if (failed) {
     return (
-      <div data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} className={`flex aspect-[1/3] min-h-60 w-full shrink-0 snap-start snap-always scroll-mt-[129px] flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
+      <div data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} style={horizontal ? { touchAction: "pan-x pan-y" } : undefined} className={`flex ${horizontal ? "" : "aspect-[1/3]"} min-h-60 w-full shrink-0 snap-start snap-always scroll-mt-[129px] flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
         <p className="text-sm font-bold text-muted">Halaman {index + 1} gagal dimuat</p>
         <button type="button" tabIndex={hidden ? -1 : undefined} className="ks-btn-ghost min-h-12 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
@@ -120,13 +120,13 @@ function ReaderPage({ url, index, chapterId, horizontal, active }: { url: string
     // tabIndex -1: scrollable slides are sequential-focus stops in
     // some browsers, so Tab walked every page; -1 keeps the slide
     // programmatically focusable without joining the tab order.
-    <div ref={wrapRef} data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} className={`relative w-full shrink-0 snap-start snap-always scroll-mt-[129px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[1/3] bg-elevated"}`} aria-busy={!loaded}>
+    <div ref={wrapRef} data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} style={horizontal ? { touchAction: "pan-x pan-y" } : undefined} className={`relative w-full shrink-0 snap-start snap-always scroll-mt-[129px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[1/3] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img draggable={false} referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
         // Never gate visibility on onLoad: long-strip pages stream
         // progressively long before the full download fires load.
-        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={`relative block h-auto w-full ${horizontal ? "min-h-full object-contain object-top" : ""}`}
+        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className="relative block h-auto w-full max-w-full"
         loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "low"} decoding="async"
         onLoad={(e) => { if (e.currentTarget.naturalWidth > 0) setLoaded(true); else scheduleRetry(); }}
         onError={() => { if (!loaded) scheduleRetry(); }} />

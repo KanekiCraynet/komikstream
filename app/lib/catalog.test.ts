@@ -146,7 +146,7 @@ describe("catalog q search + chapter dedupe", () => {
       row("Alpha", { chapters: [{ slug: "a-chapter-1", date: "2 jam lalu" }], rating: "8.0" }, "2026-01-01T00:00:00Z"),
       row("Gamma", { chapters: [{ slug: "g-chapter-1", date: "2020-01-01" }], rating: "8.0" }, sync),
     ];
-    // Future capped to today = same day bucket as Alpha; title tiebreak.
+    // Future-dated = scheduled, sorts last; exact timestamps order rest.
     // Re-syncing (updatedAt bump) must not change any sort order.
     for (const sort of ["latest", "rating", "chapters"] as const) {
       const before = filterSortCatalog(mk("2026-01-01T00:00:00Z"), { ...base, sort }).map((r) => r.title);
@@ -154,7 +154,12 @@ describe("catalog q search + chapter dedupe", () => {
       expect(after).toEqual(before);
     }
     expect(filterSortCatalog(mk("2026-12-13T00:00:00Z"), base).map((r) => r.title))
-      .toEqual(["Alpha", "Beta", "Gamma"]);
+      .toEqual(["Alpha", "Gamma", "Beta"]);
+    const sameDay = [
+      row("Pagi", { chapters: [{ slug: "p-chapter-1", date: "2026-12-01T08:00:00Z" }] }),
+      row("Malam", { chapters: [{ slug: "m-chapter-1", date: "2026-12-01T20:00:00Z" }] }),
+    ];
+    expect(filterSortCatalog(sameDay, base).map((r) => r.title)).toEqual(["Malam", "Pagi"]);
   });
   it("latest sort by chapter date, not sync updatedAt; alt title q", () => {
     const rows = [

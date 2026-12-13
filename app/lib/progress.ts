@@ -1,4 +1,4 @@
-import { canonicalChapterKey } from "./chapter-label";
+import { canonicalChapterKey, chapterNumber } from "./chapter-label";
 import { displayTitle } from "./title";
 const STORE_KEY = "komikstream_progress";
 const MAX_ENTRIES_GUEST = 100;
@@ -17,6 +17,7 @@ export interface GuestProgress {
   /** Intra-page scroll ratio 0..1 (long-strip pages are taller than
    *  the viewport; page alone resumed at the page top). */
   ratio?: number;
+  isLatestChapter?: boolean;
 }
 
 /** Series slug inside a chapterId, minus source numeric prefix. */
@@ -94,18 +95,36 @@ export function getChapterRatio(chapterId: string): number {
  *  (academy-s- vs academys-) are one series, not two. */
 export const seriesKey = (v?: string | null) =>
   (v ?? "").toLowerCase().replace(/^\/manga\//, "").replace(/^\d{4,}[- ]/, "")
-    .replace(/[^a-z0-9]+/g, "");
+    // Optional "the" is a slug/title variant, not a different series.
+    .replace(/\bthe\b/g, " ").replace(/[^a-z0-9]+/g, "");
 
-/** One entry per series (newest chapter read), for Continue/history. */
-export function dedupeSeries<T extends { chapterId: string; detailHref?: string | null; title?: string | null }>(list: T[]): T[] {
-  const seen = new Set<string>();
-  return list.filter((e) => {
-    const key = seriesKey(e.title) || seriesKey(e.detailHref)
-      || seriesKey(seriesSlugFromChapterId(e.chapterId));
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+type ProgressLike = { chapterId: string; detailHref?: string | null; title?: string | null;
+  page?: number; ratio?: number; totalPages?: number; updatedAt?: string };
+const seriesOf = (e: ProgressLike) => seriesKey(e.title) || seriesKey(e.detailHref)
+  || seriesKey(seriesSlugFromChapterId(e.chapterId));
+/** Furthest progress wins over most-recent: re-reading chapter 1 must
+ *  not move Continue backwards from chapter 100. */
+export function furthestProgress<T extends ProgressLike>(a: T, b: T): T {
+  const rank = (e: T) => [chapterNumber(e.chapterId) ?? -1, e.page ?? 0, e.ratio ?? 0] as const;
+  const [ac, ap, ar] = rank(a); const [bc, bp, br] = rank(b);
+  if (ac !== bc) return ac > bc ? a : b;
+  if (ap !== bp) return ap > bp ? a : b;
+  if (ar !== br) return ar > br ? a : b;
+  return String(a.updatedAt ?? "") >= String(b.updatedAt ?? "") ? a : b;
+}
+/** Last page reached: progress percent reads 100 there. */
+export const isCompletedProgress = (e: ProgressLike) =>
+  !!e.totalPages && e.totalPages >= 1 && (e.page ?? 0) >= e.totalPages - 1;
+/** One entry per series (furthest progress), recency order kept. */
+export function dedupeSeries<T extends ProgressLike>(list: T[]): T[] {
+  const byKey = new Map<string, T>();
+  for (const e of list) {
+    const key = seriesOf(e);
+    const prev = byKey.get(key);
+    byKey.set(key, prev ? furthestProgress(prev, e) : e);
+  }
+  const chosen = new Set(byKey.values());
+  return list.filter((e) => chosen.has(e));
 }
 
 /** Newest history entry for a series, matching slug/title variants. */
@@ -113,9 +132,10 @@ export function findSeriesResume<T extends { chapterId: string; detailHref?: str
   list: T[], slug: string, title?: string | null,
 ): T | undefined {
   const want = new Set([seriesKey(slug), seriesKey(title)].filter(Boolean));
-  return list.find((e) => want.has(seriesKey(e.title))
+  return list.filter((e) => want.has(seriesKey(e.title))
     || want.has(seriesKey(e.detailHref))
-    || want.has(seriesKey(seriesSlugFromChapterId(e.chapterId))));
+    || want.has(seriesKey(seriesSlugFromChapterId(e.chapterId))))
+    .reduce<T | undefined>((best, e) => (best ? furthestProgress(best, e) : e), undefined);
 }
 
 export function setChapterPage(
@@ -166,6 +186,8 @@ export function restoreGuestHistory(entries: GuestProgress[]) {
 
 export interface CanonicalHistoryMeta {
   chapterId: string; title?: string; detailHref?: string; totalPages?: number;
+  /** Entry chapter is the series' latest chapter in DB. */
+  isLatestChapter?: boolean;
 }
 
 /** Overlay DB-canonical title/detail/total on guest entries. Only
@@ -180,6 +202,6 @@ export function mergeCanonicalHistory(
     const c = byKey.get(canonicalChapterKey(e.chapterId));
     if (!c?.detailHref) return e;
     return { ...e, title: c.title || e.title, detailHref: c.detailHref,
-      totalPages: c.totalPages ?? e.totalPages };
+      totalPages: c.totalPages ?? e.totalPages, isLatestChapter: c.isLatestChapter };
   });
 }

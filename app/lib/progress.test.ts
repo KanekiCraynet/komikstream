@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearGuestHistory, dedupeSeries, getChapterPage, getChapterRatio, listGuestHistory, mergeCanonicalHistory, removeGuestHistory, restoreGuestHistory, setChapterPage } from "./progress";
+import { clearGuestHistory, dedupeSeries, findSeriesResume, getChapterPage, getChapterRatio, isCompletedProgress, listGuestHistory, mergeCanonicalHistory, removeGuestHistory, restoreGuestHistory, setChapterPage } from "./progress";
 
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", {
@@ -102,6 +102,27 @@ describe("mergeCanonicalHistory", () => {
     ]);
     expect(merged[0]).toMatchObject({ title: "Academy’s Genius Swordmaster", totalPages: 42, page: 3 });
     expect(merged[1].title).toBe("Judul Lokal");
+  });
+});
+
+describe("of-the variants + furthest progress", () => {
+  it("dedupes return-of vs return-of-the history", () => {
+    store.set("komikstream_progress", JSON.stringify([
+      { chapterId: "return-of-frozen-player-chapter-10", page: 1, updatedAt: "2026-01-01T00:00:00Z" },
+      { chapterId: "return-of-the-frozen-player-chapter-10", page: 5, updatedAt: "2026-01-02T00:00:00Z" },
+    ]));
+    expect(listGuestHistory()).toHaveLength(1);
+    expect(getChapterPage("return-of-frozen-player-chapter-10")).toBe(5);
+  });
+  it("continue picks furthest chapter, not most recent re-read", () => {
+    const list = [
+      { chapterId: "a-chapter-1", page: 9, totalPages: 10, updatedAt: "2026-01-03", title: "A" },
+      { chapterId: "a-chapter-100", page: 2, totalPages: 20, updatedAt: "2026-01-01", title: "A" },
+    ];
+    expect(dedupeSeries(list)[0].chapterId).toBe("a-chapter-100");
+    expect(findSeriesResume(list, "a", "A")?.chapterId).toBe("a-chapter-100");
+    expect(isCompletedProgress(list[0])).toBe(true);
+    expect(isCompletedProgress(list[1])).toBe(false);
   });
 });
 

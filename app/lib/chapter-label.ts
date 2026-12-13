@@ -133,7 +133,9 @@ export function canonicalChapterKey(chapterId: string): string {
   const s = chapterId.trim().toLowerCase();
   const m = s.match(/^(.*?)-chapter-(\d+)(?:[-_.](\d{1,2}))?(?:[-_].*)?$/);
   if (!m) return s;
-  const series = m[1].replace(/^\d{4,}-/, "");
+  // Optional "the" varies by source ("return-of-frozen-player" vs
+  // "return-of-the-frozen-player"): one chapter, one history key.
+  const series = m[1].replace(/^\d{4,}-/, "").replace(/(^|-)the(?=-|$)/g, "$1").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
   const num = m[3] ? `${Number(m[2])}.${m[3].replace(/0+$/, "")}`.replace(/\.$/, "") : String(Number(m[2]));
   return `${series}-chapter-${num}`;
 }

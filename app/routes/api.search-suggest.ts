@@ -4,6 +4,7 @@ import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { hasCanonicalChapters } from "~/lib/catalog";
 import { extractGenres, mergeMetadata } from "~/lib/manga-types";
 import { methodNotAllowed } from "~/lib/method-not-allowed";
+import { cdnCacheHeaders } from "~/lib/cache-headers";
 
 const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
@@ -49,7 +50,7 @@ export async function loader({ request }: { request: Request }) {
     .map((entry) => entry.row));
   return Response.json(
     rows.map((r) => ({ slug: r.slug, title: r.title, cover: coverOf(r.chapters) ?? coverOf(r.genres) })),
-    { headers: { "Cache-Control": "public, max-age=60" } },
+    { headers: { "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400", ...cdnCacheHeaders("public, s-maxage=3600, stale-while-revalidate=86400") } },
   );
 }
 

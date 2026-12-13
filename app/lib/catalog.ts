@@ -133,10 +133,11 @@ export function genresWithResults(rows: CatalogRow[]): GenreItem[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Latest-sort key shared by catalog + home: newest chapter date
- *  quantized to a UTC day, capped today (future = scheduled). */
-export function latestDayKey(t: number, snapshot = Date.now()): number {
-  return Math.min(Math.floor(t / 86_400_000), Math.floor(snapshot / 86_400_000));
+/** Latest-sort key shared by catalog + home: exact chapter timestamp.
+ *  Future-dated chapters are scheduled, not newest: they sort last
+ *  instead of being capped into "today" ahead of real releases. */
+export function latestTimestampKey(t: number, snapshot = Date.now()): number {
+  return t > snapshot ? 0 : t;
 }
 
 export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFilters): T[] {
@@ -161,11 +162,9 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
     return true;
   });
   const rating = (r: T) => parseFloat((ratingOf(r.chapters, r.genres) ?? "").replace(",", ".")) || 0;
-  // Stable snapshot: one "now" per sort, latest keys quantized to a
-  // UTC day and capped at today. Relative source dates ("2 jam lalu")
-  // and sync-touched updatedAt otherwise drift between page requests,
-  // reshuffling rows across pages (duplicates/gaps). Future-dated
-  // chapters are scheduled, not newest.
+  // Exact chronological order by newest chapter timestamp (same-day
+  // releases order by time, not title). One snapshot per sort so
+  // relative dates ("2 jam lalu") resolve consistently within it.
   const snapshot = Date.now();
   const latestCache = new Map<T, number>();
   const latestAt = (r: T) => {
@@ -174,7 +173,7 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
       const newest = Math.max(0, ...metadataChapters(r.chapters, r.genres)
         .map((c) => parseChapterDate(c.date ?? c.releaseTime, snapshot)?.getTime() ?? 0));
       const fallback = r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0;
-      v = latestDayKey(newest || fallback, snapshot);
+      v = latestTimestampKey(newest || fallback, snapshot);
       latestCache.set(r, v);
     }
     return v;

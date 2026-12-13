@@ -119,6 +119,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
               status={meta.status}
               chapterCount={m.metaChapterCount || m._count.komikChapters || undefined}
               genres={[...extractGenres(m.genres), ...extractGenres(m.chapters)].filter((g, i, all) => all.findIndex((x) => x.slug === g.slug) === i).map((g) => g.name)}
+              activeGenre={q}
               eager={index < 6}
             />
           );

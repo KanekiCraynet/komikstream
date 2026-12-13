@@ -7,11 +7,11 @@ import { getCover, initials } from "~/lib/manga-card-helpers";
 import BookmarkButton from "~/components/BookmarkButton";
 import ShareButton from "~/components/ShareButton";
 import { extractGenres, genreSlugify, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";
-import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
+import { assignChapterNumbers, canonicalChapterKey, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
 import { canonicalPageUrl, offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import PageButton from "~/components/PageButton";
 import { chapterMatchesQuery, dedupeChapters, relativeChapterTime } from "~/lib/catalog";
-import { findSeriesResume, listGuestHistory } from "~/lib/progress";
+import { findSeriesResume, isCompletedProgress, listGuestHistory } from "~/lib/progress";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 import { formatCountId, formatViewsId } from "~/lib/format";
 import { displayTitle } from "~/lib/title";
@@ -145,8 +145,10 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
   const [resume, setResume] = useState<{ chapterId: string; label?: string } | null>(null);
   useEffect(() => {
     const hit = findSeriesResume(listGuestHistory(), manga.slug, manga.title);
-    if (hit) setResume({ chapterId: hit.chapterId, label: hit.chapterLabel });
-  }, [manga.slug]);
+    // Finished latest chapter is not a continue target.
+    if (hit && !(latestChapter && canonicalChapterKey(hit.chapterId) === canonicalChapterKey(latestChapter) && isCompletedProgress(hit)))
+      setResume({ chapterId: hit.chapterId, label: hit.chapterLabel });
+  }, [manga.slug, manga.title, latestChapter]);
   const metadata = mergeMetadata(manga.chapters, manga.genres);
   const metaChapters = metadataChapters(manga.chapters, manga.genres);
   const chapterTotal = totalChapters;
