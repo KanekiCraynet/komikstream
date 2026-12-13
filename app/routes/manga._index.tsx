@@ -1,7 +1,8 @@
 import { data, Link, useSearchParams } from "react-router";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import type { Route } from "./+types/manga._index";
-import MangaCard, { getCover, getLatestChapter } from "~/components/MangaCard";
+import MangaCard from "~/components/MangaCard";
+import { getCover, getLatestChapter } from "~/lib/manga-card-helpers";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
 import { listGenres } from "~/lib/genres.server";

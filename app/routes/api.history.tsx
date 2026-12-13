@@ -4,9 +4,12 @@ import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { rateLimitExceededResponse, userWriteRateLimiter } from "~/lib/rate-limit.server";
+import { methodNotAllowed, requireMethod } from "~/lib/method-not-allowed";
 
 export async function action(args: Route.ActionArgs) {
   const { request } = args;
+  const methodError = requireMethod(request, "POST");
+  if (methodError) return methodError;
   const originError = requireSameOrigin(request);
   if (originError) return originError;
   const userId = await getCurrentUserId(args);
@@ -43,4 +46,9 @@ export async function action(args: Route.ActionArgs) {
   });
 
   return { ok: true };
+}
+
+// GET/HEAD on a POST-only endpoint: 405 + Allow.
+export async function loader() {
+  return methodNotAllowed("POST");
 }

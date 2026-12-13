@@ -11,11 +11,11 @@ import {
   enterGracePeriod,
   expireSubscription,
 } from "~/lib/subscription.server";
+import { methodNotAllowed, requireMethod } from "~/lib/method-not-allowed";
 
 export async function action({ request }: Route.ActionArgs) {
-  if (request.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
-  }
+  const methodError = requireMethod(request, "POST");
+  if (methodError) return methodError;
 
   const raw = await request.text();
   if (raw.length > 100_000) return new Response("Payload too large", { status: 413 });
@@ -80,4 +80,9 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   return Response.json({ ok: true });
+}
+
+// GET/HEAD on a POST-only endpoint: 405 + Allow.
+export async function loader() {
+  return methodNotAllowed("POST");
 }

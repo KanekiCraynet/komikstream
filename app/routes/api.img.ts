@@ -2,6 +2,7 @@ import type { Route } from "./+types/api.img";
 import { cdnCacheHeaders } from "~/lib/cache-headers";
 import { cappedStream, MAX_IMAGE_BYTES } from "~/lib/img-proxy";
 import { createRateLimiter, getClientIp, rateLimitExceededResponse } from "~/lib/rate-limit.server";
+import { methodNotAllowed } from "~/lib/method-not-allowed";
 
 // Generous per-IP cap: a chapter is tens of images, but the proxy must
 // not be a free bandwidth relay for allowlisted hosts.
@@ -82,4 +83,9 @@ export async function loader({ request }: Route.LoaderArgs) {
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+// Wrong method (POST/PUT/…): 405 + Allow instead of React Router's default.
+export async function action() {
+  return methodNotAllowed("GET, HEAD");
 }

@@ -3,7 +3,7 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
-import { getCover, initials } from "~/components/MangaCard";
+import { getCover, initials } from "~/lib/manga-card-helpers";
 import BookmarkButton from "~/components/BookmarkButton";
 import ShareButton from "~/components/ShareButton";
 import { extractGenres, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";

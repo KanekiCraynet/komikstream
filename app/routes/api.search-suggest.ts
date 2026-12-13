@@ -2,6 +2,7 @@ import { prisma } from "~/lib/db.server";
 import { normalizeSearchQuery } from "~/lib/search-query";
 import { createRateLimiter, getClientIp } from "~/lib/rate-limit.server";
 import { hasCanonicalChapters } from "~/lib/catalog";
+import { methodNotAllowed } from "~/lib/method-not-allowed";
 
 const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
@@ -38,4 +39,9 @@ export async function loader({ request }: { request: Request }) {
     rows.map((r) => ({ slug: r.slug, title: r.title, cover: coverOf(r.chapters) })),
     { headers: { "Cache-Control": "public, max-age=60" } },
   );
+}
+
+// Wrong method (POST/PUT/…): 405 + Allow instead of React Router's default.
+export async function action() {
+  return methodNotAllowed("GET, HEAD");
 }

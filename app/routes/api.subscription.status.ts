@@ -2,6 +2,7 @@ import type { Route } from "./+types/api.subscription.status";
 import { requireCurrentUserId } from "~/lib/auth.server";
 import { paymentEnabled } from "~/lib/ipaymu.server";
 import { getSubscriptionStatus } from "~/lib/subscription.server";
+import { methodNotAllowed } from "~/lib/method-not-allowed";
 
 export async function loader(args: Route.LoaderArgs) {
   try {
@@ -20,4 +21,9 @@ export async function loader(args: Route.LoaderArgs) {
       { status: 503 },
     );
   }
+}
+
+// Wrong method (POST/PUT/…): 405 + Allow instead of React Router's default.
+export async function action() {
+  return methodNotAllowed("GET, HEAD");
 }

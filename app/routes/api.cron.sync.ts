@@ -4,6 +4,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "~/lib/db.server";
 import { syncCatalog, type SyncDb } from "~/lib/sync.server";
+import { methodNotAllowed } from "~/lib/method-not-allowed";
 
 export async function loader({ request }: { request: Request }) {
   const secret = process.env.CRON_SECRET;
@@ -26,4 +27,9 @@ export async function loader({ request }: { request: Request }) {
   return Response.json(rawSlug ? { slug: rawSlug, ...result } : result, {
     headers: { "Cache-Control": "private, no-store" },
   });
+}
+
+// Wrong method (POST/PUT/…): 405 + Allow instead of React Router's default.
+export async function action() {
+  return methodNotAllowed("GET, HEAD");
 }

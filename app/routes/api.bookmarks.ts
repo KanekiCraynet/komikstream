@@ -3,6 +3,7 @@ import { prisma } from "~/lib/db.server";
 import { getCurrentUserId } from "~/lib/auth.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { NO_STORE, rateLimitExceededResponse, userWriteRateLimiter } from "~/lib/rate-limit.server";
+import { requireMethod } from "~/lib/method-not-allowed";
 
 export async function loader(args: Route.LoaderArgs) {
   const userId = await getCurrentUserId(args);
@@ -27,6 +28,8 @@ export async function loader(args: Route.LoaderArgs) {
 }
 
 export async function action(args: Route.ActionArgs) {
+  const methodError = requireMethod(args.request, "POST", "GET, HEAD, POST");
+  if (methodError) return methodError;
   const originError = requireSameOrigin(args.request);
   if (originError) return originError;
   const userId = await getCurrentUserId(args);

@@ -62,6 +62,8 @@ DATABASE_URL="postgresql://postgres:changeme@localhost:55432/komikstream" pnpm r
 | `pnpm run start` | `react-router-serve ./build/server/index.js` |
 | `pnpm run test` | Vitest (CSRF, Sanka image parsing, iPaymu signature) |
 | `pnpm run typecheck` | `react-router typegen && tsc` |
+| `pnpm run lint` | Format check + `tsc --noEmit` (belum ada eslint/prettier; lihat `scripts/check-format.mjs`) |
+| `pnpm run format` | Perbaiki whitespace/EOF newline (`format:check` untuk cek saja) |
 | `pnpm run db:generate` | Prisma client generate → `app/generated/prisma` (gitignored) |
 | `pnpm run db:migrate` | Prisma migrate dev |
 | `pnpm run db:push` | Prisma db push |

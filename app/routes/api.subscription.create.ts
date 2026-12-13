@@ -6,11 +6,11 @@ import {
   rateLimitExceededResponse,
   subscriptionCreateRateLimiter,
 } from "~/lib/rate-limit.server";
+import { methodNotAllowed, requireMethod } from "~/lib/method-not-allowed";
 
 export async function action(args: Route.ActionArgs) {
-  if (args.request.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
-  }
+  const methodError = requireMethod(args.request, "POST");
+  if (methodError) return methodError;
   const originError = requireSameOrigin(args.request);
   if (originError) return originError;
   if (!paymentEnabled) {
@@ -42,4 +42,9 @@ export async function action(args: Route.ActionArgs) {
       { status },
     );
   }
+}
+
+// GET/HEAD on a POST-only endpoint: 405 + Allow.
+export async function loader() {
+  return methodNotAllowed("POST");
 }

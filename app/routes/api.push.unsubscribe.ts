@@ -3,11 +3,11 @@ import { getCurrentUserId } from "~/lib/auth.server";
 import { unsubscribeUser } from "~/lib/push.server";
 import { requireSameOrigin } from "~/lib/csrf.server";
 import { rateLimitExceededResponse, userWriteRateLimiter } from "~/lib/rate-limit.server";
+import { methodNotAllowed, requireMethod } from "~/lib/method-not-allowed";
 
 export async function action(args: Route.ActionArgs) {
-  if (args.request.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
-  }
+  const methodError = requireMethod(args.request, "POST");
+  if (methodError) return methodError;
   const originError = requireSameOrigin(args.request);
   if (originError) return originError;
   const body = (await args.request.json().catch(() => null)) as {
@@ -25,4 +25,9 @@ export async function action(args: Route.ActionArgs) {
   if (!rl.allowed) return rateLimitExceededResponse(rl);
   await unsubscribeUser(userId, body.endpoint);
   return Response.json({ ok: true });
+}
+
+// GET/HEAD on a POST-only endpoint: 405 + Allow.
+export async function loader() {
+  return methodNotAllowed("POST");
 }

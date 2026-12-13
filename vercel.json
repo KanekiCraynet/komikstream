@@ -17,7 +17,11 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://clerk.kuromanga.id https://accounts.kuromanga.id"
+          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://clerk.kuromanga.id https://accounts.kuromanga.id; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev; media-src 'self' data: blob: https:; worker-src 'self' blob:; manifest-src 'self'"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev; connect-src 'self' https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev https://clerk-telemetry.com https://challenges.cloudflare.com; frame-src https://clerk.kuromanga.id https://accounts.kuromanga.id https://*.clerk.accounts.dev https://challenges.cloudflare.com; media-src 'self' data: blob: https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self' https://clerk.kuromanga.id https://accounts.kuromanga.id"
         },
         {
           "key": "Strict-Transport-Security",

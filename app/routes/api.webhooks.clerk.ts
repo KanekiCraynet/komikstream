@@ -2,11 +2,11 @@ import { Webhook } from "svix";
 import type { Route } from "./+types/api.webhooks.clerk";
 import { prisma } from "~/lib/db.server";
 import { clerkEnabled } from "~/lib/auth.server";
+import { methodNotAllowed, requireMethod } from "~/lib/method-not-allowed";
 
 export async function action({ request }: Route.ActionArgs) {
-  if (request.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
-  }
+  const methodError = requireMethod(request, "POST");
+  if (methodError) return methodError;
   if (!clerkEnabled) return Response.json({ ok: true });
 
   const secret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
@@ -38,4 +38,9 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   return Response.json({ ok: true });
+}
+
+// GET/HEAD on a POST-only endpoint: 405 + Allow.
+export async function loader() {
+  return methodNotAllowed("POST");
 }
