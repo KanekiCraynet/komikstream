@@ -20,6 +20,33 @@
   --color-gold: #f59e0b;
   --color-muted: #c4c4d4;
   --color-faint: #aaaabd;
+  /* Type scale — the only text sizes allowed (audit 13 Des 2026).
+     micro/meta/body fill gaps in the Tailwind scale; the rest pin
+     Tailwind defaults so the scale is explicit and changeable here. */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.75rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1;
 }
 
 html,
@@ -66,36 +93,36 @@ a, button, summary, input {
     @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple/15 text-purple-soft;
   }
   .ks-pill-action {
-    @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-purple px-4 text-[13px] font-semibold text-white transition hover:bg-purple-hover;
+    @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-purple px-4 text-meta font-semibold text-white transition hover:bg-purple-hover;
   }
   .ks-focus {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-purple-soft focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
   }
   /* Type scale */
   .ks-eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-purple-soft;
+    @apply text-micro font-bold uppercase tracking-[0.18em] text-purple-soft;
   }
   .ks-h1 {
-    @apply font-display text-[2rem] font-extrabold leading-[1.12] tracking-tight sm:text-5xl;
+    @apply font-display text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl;
   }
   .ks-h2 {
-    @apply font-display text-[1.375rem] font-extrabold leading-tight tracking-tight sm:text-[1.75rem];
+    @apply font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl;
   }
   .ks-meta {
-    @apply text-[13px] leading-5 text-muted;
+    @apply text-meta text-muted;
   }
   /* Interactive: every target at least 44px tall */
   .ks-chip {
-    @apply inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-[13px] font-medium text-white/75 transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
+    @apply inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-meta font-medium text-muted transition hover:border-purple/60 hover:bg-purple/15 hover:text-white;
   }
   .ks-btn-primary {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-purple px-6 text-sm font-bold text-white transition hover:bg-purple-hover active:scale-[0.98];
   }
   .ks-btn-ghost {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-elevated px-5 text-sm font-semibold text-white/85 backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-elevated px-5 text-sm font-semibold text-muted backdrop-blur transition hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98];
   }
   .ks-page-btn {
-    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-white/80 transition hover:border-purple/50 hover:bg-purple/15 hover:text-white;
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-muted transition hover:border-purple/50 hover:bg-purple/15 hover:text-white;
   }
   .ks-skeleton {
     @apply animate-pulse rounded-xl bg-white/[0.06];

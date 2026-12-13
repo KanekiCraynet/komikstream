@@ -1,14 +1,15 @@
-# Arsitektur — KomikStream (React Router 7)
+# Arsitektur — KuroManga (React Router 7)
 
-Dokumen ini menjelaskan struktur, arsitektur runtime, dan setiap modul kode di
-branch `migration/react-router-v7`. Ini adalah **sumber kebenaran teknis** untuk
-kode yang berjalan sekarang. Dokumen requirement lama (SRS/PRD/BRD/FRS/TECH_SPEC)
-memakai nama produk "KuroManga" dan menggambarkan desain era Next.js 15 — pakai
-sebagai referensi *intent*, bukan sebagai deskripsi kode aktual.
+Dokumen ini menjelaskan struktur, arsitektur runtime, dan setiap modul kode.
+Ini adalah **sumber kebenaran teknis** untuk kode yang berjalan sekarang.
+Dokumen requirement lama (SRS/PRD/BRD/FRS/TECH_SPEC) menggambarkan desain era
+Next.js 15 — pakai sebagai referensi *intent*, bukan sebagai deskripsi kode
+aktual. Spesifikasi UI lama (`UI_UX_ASURASCANS.md`, `UI_UX_TORAKA.md`) adalah
+referensi historis; implementasi aktual: aksen ungu di atas permukaan ink
+netral, Plus Jakarta Sans (display) + Inter (body), token di `app/app.css`.
 
-- Nama produk di UI: **KomikStream** (lihat semua `meta()` route).
-- Nama repo/paket: `komikstream-rr7`.
-- Nama di docs requirement lama: `KuroManga`.
+- Nama produk di UI: **KuroManga** (https://kuromanga.id, lihat `app/lib/seo.ts`).
+- Nama repo/paket: `komikstream` / `komikstream-rr7` (nama historis repo).
 
 ---
 
@@ -27,13 +28,17 @@ credential tidak diset, fitur mati dengan sopan (bukan crash).
 | Bundler     | Vite 8                                            |
 | Bahasa      | TypeScript 5.9 (strict, `verbatimModuleSyntax`)  |
 | ORM         | Prisma 7 + `@prisma/adapter-pg` (driver adapter) |
-| Database    | PostgreSQL                                        |
+| Database    | PostgreSQL (Supabase, pooler session :5432 untuk migrasi) |
 | Auth        | Clerk (`@clerk/react-router` 3.5)                |
 | Pembayaran  | iPaymu (redirect payment + webhook)              |
 | Push        | Web Push (VAPID) via `web-push`                  |
 | Styling     | Tailwind CSS 4 (`@tailwindcss/vite`)             |
-| Deploy      | Netlify (`@netlify/vite-plugin-react-router`)    |
+| Deploy      | Vercel (project `komikstream-734q`, region sin1) di belakang Cloudflare (proxy + cache rule HTML guest) |
 | Test        | Vitest                                            |
+
+> `isbot` di `dependencies` bukan dependency mati: build React Router
+> membutuhkannya dan menambahkannya kembali ke `package.json` bila dihapus
+> (terbukti 13 Des 2026). Jangan dihapus.
 | Runtime     | Node 22 (lihat `.node-version`)                  |
 
 ---
@@ -67,8 +72,8 @@ komikstream-rr7/
 ├── docs/                     # Dokumentasi ini
 ├── .github/                  # CI/CD, issue/PR templates
 ├── react-router.config.ts    # Konfigurasi RR7 (ssr: true)
-├── vite.config.ts            # Plugin Vite (tailwind, rr7, tsconfigPaths, netlify)
-├── netlify.toml              # Build & publish Netlify
+├── vite.config.ts            # Plugin Vite (tailwind, rr7, tsconfigPaths)
+├── vercel.json               # Redirect www→apex, cron sync harian, header cache
 ├── tsconfig.json             # Alias ~/* → app/*; exclude src/, build
 └── package.json
 ```
@@ -135,9 +140,9 @@ tidak pernah keluar rentang gambar chapter.
 |------|-------|
 | `app/root.tsx` | Document shell, conditional `ClerkProvider`, global error boundary, root genre loader, navbar desktop/mobile, SearchOverlay, bookmark icon, dan account avatar. Navbar aktif: Home (`/`), Browse (`/manga`), Genre dropdown dinamis. |
 | `app/routes.ts` | Manifest config-based route. URL ditentukan manifest, bukan nama file. |
-| `app/app.css` | Tailwind 4 entry dan token dark-purple KomikStream. |
+| `app/app.css` | Tailwind 4 entry, token warna + skala tipografi KuroManga. |
 | `react-router.config.ts` | `ssr: true` — semua route dirender server-side. |
-| `vite.config.ts` | Plugin: Tailwind, RR7, tsconfig-paths, Netlify. |
+| `vite.config.ts` | Plugin: Tailwind, RR7, tsconfig-paths. |
 | `tsconfig.json` | Alias `~/*` → `app/*`. Exclude `src/`, `build/`. Strict. |
 
 ### 4.2 Library server (`app/lib/*.server.ts`)
@@ -259,8 +264,14 @@ import ESM tanpa ekstensi yang tak bisa di-resolve node polos di luar Vite).
 
 ## 8. Deploy
 
-Netlify via `@netlify/vite-plugin-react-router`. `netlify.toml`: build
-`pnpm run build`, publish `build/client`. Push branch → preview deploy.
+Vercel project `komikstream-734q` (Hobby, region sin1), terhubung ke GitHub:
+push `main` → production deploy ke kuromanga.id + www (308 ke apex).
+Cloudflare di depan: proxy, SSL, cache rule HTML guest (bypass cookie
+`__session`). Migrasi DB: workflow GitHub "DB Migrate (production)" memakai
+session pooler Supabase :5432; build Vercel saat ini masih ikut menjalankan
+`prisma migrate deploy`. CI (`.github/workflows/ci.yml`) memuat job
+deployment-gate yang menunggu status deployment Vercel untuk SHA yang di-push
+dan health-check `/api/health` — deploy ERROR membuat CI merah.
 
 ---
 
@@ -293,8 +304,8 @@ Terverifikasi pada source:
    `tier`/`authenticated`/`initialPage` kini nyata. Guest path tetap default.
    Catatan: jalur login belum di-E2E (butuh Clerk keys nyata — lihat Sisa #5).
 3. **Sanka upstream** — seed/fallback reader bergantung pada remote API; **timeout 5 detik + guard `json()` sudah ada (Des 2026)**; cache dan sync terjadwal belum ada.
-4. **Branding ganda** — UI "KomikStream", docs lama "KuroManga", paket
-   `komikstream-rr7`. Ini dokumentasi historis, bukan blocker runtime.
+4. ~~**Branding ganda**~~ **FIXED (13 Des 2026)** — UI dan docs kini
+   KuroManga di Vercel; nama repo/paket `komikstream` tinggal historis.
 5. **`src/` di disk** hanya artefak generate lama; aman dihapus.
 6. **Security/dependency** — sebelum production, rerun `pnpm audit --prod`; audit 2026-07-27 pernah menemukan advisory di React Router dan transitive Prisma dependencies. Jangan mengandalkan angka lama setelah lockfile berubah.
 7. **Migrasi historis destruktif** — `prisma/migrations/2_sprint_4_add_ipaymu_subscription/migration.sql` menghapus tabel/kolom lama. Jangan rewrite migration yang pernah applied; deployment DB membutuhkan forward-only migration dan backup.

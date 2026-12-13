@@ -104,7 +104,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   if (failed) {
     return (
       <div data-idx={index} className={`flex min-h-60 w-full shrink-0 snap-start flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center ${horizontal ? "h-[calc(100dvh-11rem)]" : ""}`}>
-        <p className="text-sm font-bold text-white/70">Halaman {index + 1} gagal dimuat</p>
+        <p className="text-sm font-bold text-muted">Halaman {index + 1} gagal dimuat</p>
         <button type="button" className="ks-focus ks-btn-ghost min-h-11" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
     );
@@ -112,7 +112,7 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   const src = withRetry(readerAttemptSource(attempt, primary, alternate), nonce + attempt);
   return (
     <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
-      {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-white/35">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
+      {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
         // Never gate visibility on onLoad: long-strip pages stream
@@ -319,23 +319,23 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     <main className="min-h-[calc(100vh-4rem)] bg-black pb-24">
       <div className="sticky top-16 z-40 border-b border-white/[0.08] bg-ink/95 px-3 py-2.5 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2" style={widthStyle}>
-          <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-bold text-white/65 transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
-          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white/90 sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
-          <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-white/65">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
+          <Link to={detailHref ?? "/manga"} className="ks-focus inline-flex min-h-11 items-center rounded-full px-3 text-meta font-bold text-faint transition hover:bg-white/10 hover:text-white">← {mangaTitle ?? "Katalog"}</Link>
+          <span className="max-w-[10rem] truncate text-sm font-bold capitalize text-white sm:max-w-xs">{chapterLabelText ?? chapterLabel(chapterId)}</span>
+          <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold tabular-nums text-faint">{images.length ? `${page + 1} / ${images.length}` : "Tidak ada halaman"}</span>
           <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1" aria-label="Reading mode">
             {([["vertical","Vertikal"],["horizontal","Horizontal"]] as const).map(([value,label]) => (
-              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>
+              <button key={value} type="button" aria-label={`Mode baca ${label}`} aria-pressed={mode===value} onClick={() => setMode(value)} className={`ks-focus min-h-11 rounded-full px-3 text-xs font-bold transition ${mode === value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-1.5 text-xs font-bold text-white/75">Lebar
+          <label className="flex items-center gap-1.5 text-xs font-bold text-muted">Lebar
             <select aria-label="Lebar reader" value={width} onChange={(e) => setWidth(e.target.value as ReaderWidth)} className="ks-focus min-h-11 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-bold text-white">
               {READER_WIDTHS.map((w) => <option key={w.key} value={w.key} className="bg-ink">{w.label}</option>)}
             </select>
           </label>
-          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-lg text-white/80 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/[0.03] disabled:text-white/25">‹</button>
-          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-white/25">›</button>
+          <button type="button" onClick={() => advance(-1)} aria-label="Halaman sebelumnya" disabled={page === 0} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-lg text-muted transition hover:bg-white/10 disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/[0.03] disabled:text-faint disabled:opacity-60">‹</button>
+          <button type="button" onClick={() => advance(1)} aria-label="Halaman berikutnya" disabled={!images.length || page === images.length - 1} className="ks-focus flex h-11 w-11 items-center justify-center rounded-full bg-purple text-lg text-white transition hover:bg-purple-hover disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:text-faint disabled:opacity-60">›</button>
         </div>
         {images.length > 0 && (
           <div style={widthStyle} className="mx-auto mt-2.5 h-1 max-w-3xl overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={page + 1} aria-valuemin={1} aria-valuemax={images.length} aria-label="Kemajuan membaca">
@@ -359,19 +359,19 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         )}
         </div>
       ) : (
-        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-white/65">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
+        <div className="mx-auto max-w-xl px-4 py-24 text-center"><p className="ks-eyebrow">Ups</p><p className="mt-3 text-2xl font-extrabold tracking-tight">Chapter belum bisa dimuat</p><p className="mt-2 text-sm leading-6 text-faint">Gambar chapter ini belum tersimpan dan sumbernya sedang tidak terjangkau. Coba muat ulang, atau pilih chapter lain dari halaman manga.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><a href={`/${chapterId}?retry=1`} className="ks-focus ks-btn-primary">Coba lagi</a>{detailHref && <Link to={detailHref} className="ks-focus ks-btn-ghost">Kembali ke detail</Link>}<Link to="/manga" className="ks-focus ks-btn-ghost">Katalog</Link></div></div>
       )}
       {(prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
           <div style={widthStyle} className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6">
             {prevChapter ? (
-              <Link to={`/${prevChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-start rounded-full px-3 text-sm font-bold text-white/75 transition hover:bg-white/10 hover:text-white">‹ <span className="hidden sm:inline">Chapter</span> sebelumnya</Link>
+              <Link to={`/${prevChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-start rounded-full px-3 text-sm font-bold text-muted transition hover:bg-white/10 hover:text-white">‹ <span className="hidden sm:inline">Chapter</span> sebelumnya</Link>
             ) : <span />}
-            <span className="text-xs font-bold tabular-nums text-white/75">{images.length ? `${page + 1} / ${images.length}` : ""}</span>
+            <span className="text-xs font-bold tabular-nums text-muted">{images.length ? `${page + 1} / ${images.length}` : ""}</span>
             {nextChapter ? (
               <Link to={`/${nextChapter}`} className="ks-focus inline-flex min-h-11 items-center gap-1 justify-self-end rounded-full bg-purple px-4 text-sm font-bold text-white transition hover:bg-purple-hover">Chapter berikutnya ›</Link>
             ) : detailHref ? (
-              <Link to={detailHref} className="ks-focus inline-flex min-h-11 items-center justify-self-end rounded-full px-3 text-sm font-bold text-white/75 transition hover:bg-white/10 hover:text-white">Kembali ke detail</Link>
+              <Link to={detailHref} className="ks-focus inline-flex min-h-11 items-center justify-self-end rounded-full px-3 text-sm font-bold text-muted transition hover:bg-white/10 hover:text-white">Kembali ke detail</Link>
             ) : <span />}
           </div>
         </nav>

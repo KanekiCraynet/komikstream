@@ -83,7 +83,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           <div className="space-y-2">
             {guestItems.map((h) => (
               <div key={h.chapterId} className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
-                <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-11 min-w-0 flex-col justify-center rounded font-medium text-white/85 transition hover:text-purple-soft">
+                <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-11 min-w-0 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
                   <span className="truncate">{h.title ?? h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
                   <span className="text-xs font-normal text-faint">{h.chapterLabel ?? chapterLabel(h.chapterId)} · halaman {h.page + 1} · {new Date(h.updatedAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </Link>
@@ -131,7 +131,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
           >
             <Link
               to={`/komik/${h.contentId}`}
-              className="ks-focus flex min-h-11 min-w-0 items-center truncate rounded font-medium text-white/85 transition hover:text-purple-soft"
+              className="ks-focus flex min-h-11 min-w-0 items-center truncate rounded font-medium text-muted transition hover:text-purple-soft"
             >
               {h.contentId} — page {h.lastPage}
             </Link>

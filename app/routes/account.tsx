@@ -108,7 +108,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
     return (
       <main className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-10">
         <section className="ks-panel w-full max-w-md text-center">
-          <h1 className="text-2xl font-extrabold tracking-tight">Akun</h1>
+          <h1 className="ks-h2">Akun</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Masuk untuk mengelola bookmark, riwayat, dan preferensi.</p>
           <div className="mt-6 flex justify-center gap-3">
             <Link to="/sign-in" className="ks-focus ks-btn-primary">Masuk</Link>
@@ -121,7 +121,7 @@ export default function AccountPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="max-w-xl mx-auto p-4 space-y-6">
-      <h1 className="text-xl font-bold">Akun</h1>
+      <h1 className="ks-h2">Akun</h1>
       <p className="text-sm text-muted">Email: {user.email}</p>
 
       <section>

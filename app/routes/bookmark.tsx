@@ -98,7 +98,7 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
           <div className="space-y-2">
             {localOnly.map((b) => (
               <div key={b.slug} className="flex min-h-14 items-center justify-between rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
-                <Link to={`/manga/${b.slug}`} className="ks-focus flex min-h-11 min-w-0 items-center gap-3 rounded font-medium text-white/85 transition hover:text-purple-soft">
+                <Link to={`/manga/${b.slug}`} className="ks-focus flex min-h-11 min-w-0 items-center gap-3 rounded font-medium text-muted transition hover:text-purple-soft">
                   {b.cover
                     ? <img referrerPolicy="no-referrer" src={b.cover} alt="" width={36} height={48} className="h-12 w-9 shrink-0 rounded bg-white/[0.07] object-cover" loading="lazy" />
                     : <span className="h-12 w-9 shrink-0 rounded bg-white/[0.07]" aria-hidden="true" />}
@@ -123,7 +123,7 @@ export default function BookmarkPage({ loaderData }: Route.ComponentProps) {
               >
                 <Link
                   to={`/komik/${b.contentId}`}
-                  className="ks-focus flex min-h-11 min-w-0 items-center truncate rounded font-medium capitalize text-white/85 transition hover:text-purple-soft"
+                  className="ks-focus flex min-h-11 min-w-0 items-center truncate rounded font-medium capitalize text-muted transition hover:text-purple-soft"
                 >
                   {b.contentId.replace(/-/g, " ")}
                 </Link>

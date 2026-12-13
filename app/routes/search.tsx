@@ -59,7 +59,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           defaultValue={q}
           placeholder="Cari manga…"
           maxLength={100}
-          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-base text-white placeholder:text-white/35"
+          className="ks-focus min-h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-surface px-5 text-base text-white placeholder:text-faint"
         />
         <button
           type="submit"
@@ -71,7 +71,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
 
       {(tooShort || !q || results.length === 0) && (
         <div className="ks-surface rounded-3xl px-6 py-16 text-center">
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-muted">
             {tooShort ? "Pencarian minimal 2 karakter." : q ? `Tidak ada hasil untuk “${q}”. Coba kata kunci lain.` : "Ketik judul manga, manhwa, atau manhua untuk mulai mencari."}
           </p>
           <Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link>
@@ -116,7 +116,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           >
             ← Sebelumnya
           </Link>
-          <span className="text-sm text-white/70" aria-current="page">
+          <span className="text-sm text-muted" aria-current="page">
             Halaman {page} dari {totalPages}
           </span>
           <Link

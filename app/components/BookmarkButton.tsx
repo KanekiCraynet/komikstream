@@ -31,12 +31,12 @@ export default function BookmarkButton({ slug, title, cover, chapterLabel, varia
   }, [slug]);
 
   const base = variant === "card"
-    ? "ks-focus mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border text-[13px] font-semibold transition"
+    ? "ks-focus mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border text-meta font-semibold transition"
     : "ks-focus ks-btn-ghost";
   const state = bookmarked
     ? "border-purple bg-purple text-white hover:bg-purple-hover"
     : variant === "card"
-      ? "border-border bg-elevated text-white/85 hover:border-purple hover:bg-purple hover:text-white"
+      ? "border-border bg-elevated text-muted hover:border-purple hover:bg-purple hover:text-white"
       : "";
 
   return (

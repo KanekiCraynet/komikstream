@@ -66,7 +66,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
     <div className="ks-container py-8 sm:py-10">
       <section className="ks-panel">
       <div className="ks-section-head">
-        <h1 className="ks-section-title">
+        <h1 className="ks-h2 flex items-center gap-3">
           <span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" /></svg></span>
           {genreLabel ? `Genre: ${genreLabel}` : "Jelajahi manga"}
         </h1>
@@ -81,7 +81,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         method="get" className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter katalog">
         {genreSlug && <input type="hidden" name="genre" value={genreSlug} />}
         <input name="q" defaultValue={filters.q} placeholder="Cari di katalog…" maxLength={100}
-          className="ks-focus min-h-11 min-w-0 flex-1 basis-48 rounded-full border border-white/10 bg-surface px-4 text-sm text-white placeholder:text-white/35" />
+          className="ks-focus min-h-11 min-w-0 flex-1 basis-48 rounded-full border border-white/10 bg-surface px-4 text-sm text-white placeholder:text-faint" />
         <select name="sort" defaultValue={filters.sort} aria-label="Urutkan"
           className="ks-focus min-h-11 rounded-full border border-white/10 bg-surface px-3 text-sm font-semibold text-white">
           {CATALOG_SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
@@ -124,7 +124,7 @@ export default function MangaIndex({ loaderData }: Route.ComponentProps) {
         })}
       </div>
       {items.length === 0 && (
-        <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-white/80">Tidak ada hasil</p><p className="mt-2 text-sm text-white/65">
+        <div className="rounded-xl border border-border bg-elevated px-6 py-20 text-center"><p className="text-lg font-bold text-muted">Tidak ada hasil</p><p className="mt-2 text-sm text-faint">
           {genreLabel ? `Tidak ada manga yang cocok dengan filter ini.` : "Belum ada manga."}</p><Link to="/manga" className="ks-focus ks-btn-primary mt-6">Jelajahi katalog</Link></div>
       )}
       {totalPages > 1 && (

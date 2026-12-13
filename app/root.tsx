@@ -112,7 +112,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
               <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[80vh] w-56 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
                 <MobileNavLink to="/">Beranda</MobileNavLink>
                 <MobileNavLink to="/manga">Katalog</MobileNavLink>
-                <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-white/60">Genre</div>
+                <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-faint">Genre</div>
                 {genres.map((genre) => (
                   <MobileNavLink key={genre.slug} to={`/manga?genre=${genre.slug}`}>{genre.name}</MobileNavLink>
                 ))}
@@ -121,14 +121,14 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
 
             <Link to="/" className="ks-focus flex shrink-0 items-center gap-2.5 rounded-xl" aria-label="Beranda KuroManga">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple font-display text-lg font-extrabold text-white" aria-hidden="true">K</span>
-              <span className="font-display text-[17px] font-extrabold tracking-tight">Kuro<span className="text-purple-soft">Manga</span></span>
+              <span className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-purple-soft">Manga</span></span>
             </Link>
 
             <nav className="hidden h-full items-center text-sm md:flex" aria-label="Navigasi utama">
               <NavLink to="/">Beranda</NavLink>
               <NavLink to="/manga">Katalog</NavLink>
               <details className="group relative h-full" open={genreOpen} onToggle={(e) => setGenreOpen(e.currentTarget.open)}>
-                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-white/85 transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre" aria-expanded={genreOpen}>
+                <summary className="ks-focus flex h-full cursor-pointer list-none items-center gap-1 px-3 text-sm font-semibold text-muted transition hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Daftar genre" aria-expanded={genreOpen}>
                   Genre
                   <svg className="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" /></svg>
                 </summary>
@@ -138,7 +138,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
                       key={genre.slug}
                       to={`/manga?genre=${genre.slug}`}
                       onClick={() => setGenreOpen(false)}
-                      className="ks-focus rounded-lg px-3 py-2 text-sm text-white/80 transition hover:bg-purple/20 hover:text-white"
+                      className="ks-focus rounded-lg px-3 py-2 text-sm text-muted transition hover:bg-purple/20 hover:text-white"
                     >
                       {genre.name}
                     </Link>
@@ -150,10 +150,10 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
 
           <div className="ml-auto flex items-center gap-1.5">
             <SearchOverlay />
-            <Link to="/bookmark" aria-label="Bookmark" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white">
+            <Link to="/bookmark" aria-label="Bookmark" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-muted transition hover:bg-white/10 hover:text-white">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0z" /></svg>
             </Link>
-            <Link to="/account" aria-label="Akun" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white">
+            <Link to="/account" aria-label="Akun" className="ks-focus flex h-11 w-11 items-center justify-center rounded-lg text-muted transition hover:bg-white/10 hover:text-white">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></svg>
             </Link>
           </div>
@@ -168,12 +168,12 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
       <footer className="mt-24 border-t border-border bg-surface">
         <div className="ks-container grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <p className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-white/75">Manga</span></p>
+            <p className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-muted">Manga</span></p>
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted">Baca manga, manhwa, dan manhua favoritmu dengan nyaman, kapan saja, tanpa ribet.</p>
           </div>
           <nav aria-label="Jelajahi">
             <p className="ks-eyebrow">Jelajahi</p>
-            <ul className="mt-2 text-sm text-white/60">
+            <ul className="mt-2 text-sm text-faint">
               <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/">Beranda</Link></li>
               <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/manga">Katalog</Link></li>
               <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/bookmark">Bookmark</Link></li>
@@ -182,7 +182,7 @@ function SiteFrame({ genres, children }: { genres: GenreItem[]; children: React.
           </nav>
           <nav aria-label="Informasi">
             <p className="ks-eyebrow">Informasi</p>
-            <ul className="mt-2 text-sm text-white/60">
+            <ul className="mt-2 text-sm text-faint">
               <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/contact">Kontak</Link></li>
               <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/dmca">DMCA</Link></li>
               <li><Link className="ks-focus flex min-h-11 items-center rounded transition hover:text-white" to="/privacy">Privasi</Link></li>
@@ -223,7 +223,7 @@ function BottomNav() {
           const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
           return (
             <Link key={to} to={to} aria-current={active ? "page" : undefined}
-              className={`ks-focus flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${active ? "text-purple-soft" : "text-white/75 active:text-white"}`}>
+              className={`ks-focus flex flex-col items-center justify-center gap-1 text-micro font-semibold transition ${active ? "text-purple-soft" : "text-muted active:text-white"}`}>
               <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
               {label}
             </Link>
@@ -272,11 +272,11 @@ function SearchOverlay() {
         type="button"
         aria-label="Buka pencarian"
         onClick={() => setOpen(true)}
-        className="ks-focus flex h-11 w-11 items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 text-left text-sm text-white/60 transition hover:border-soft hover:text-white sm:w-56"
+        className="ks-focus flex h-11 w-11 items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 text-left text-sm text-faint transition hover:border-soft hover:text-white sm:w-56"
       >
         <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
         <span className="hidden sm:inline">Cari manga…</span>
-        <kbd className="ml-auto hidden rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-white/60 sm:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden rounded border border-white/15 px-1.5 py-0.5 text-micro text-faint sm:inline">Ctrl K</kbd>
       </button>
 
       {open && (
@@ -299,19 +299,19 @@ function SearchOverlay() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari manga…"
-              className="ks-focus min-h-11 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-white/35"
+              className="ks-focus min-h-11 min-w-0 flex-1 rounded-xl bg-ink px-4 text-base text-white placeholder:text-faint"
             />
             <button type="submit" aria-label="Cari" className="ks-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple text-white transition hover:bg-purple-hover">
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
             </button>
-            <button type="button" aria-label="Tutup pencarian" onClick={() => setOpen(false)} className="ks-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl text-white/60 hover:bg-white/10 hover:text-white">
+            <button type="button" aria-label="Tutup pencarian" onClick={() => setOpen(false)} className="ks-focus flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl text-faint hover:bg-white/10 hover:text-white">
               <span aria-hidden="true">×</span>
             </button>
           </form>
           {searched && suggestions.length === 0 && (
             <div className="px-4 py-8 text-center">
-              <p className="text-sm text-white/75">Tidak ada hasil untuk “{query.trim()}”.</p>
-              <p className="mt-1 text-xs text-white/35">Coba kata kunci lain, atau jelajahi katalog.</p>
+              <p className="text-sm text-muted">Tidak ada hasil untuk “{query.trim()}”.</p>
+              <p className="mt-1 text-xs text-faint">Coba kata kunci lain, atau jelajahi katalog.</p>
               <Link to="/manga" onClick={() => setOpen(false)} className="ks-focus ks-btn-primary mt-4">Jelajahi katalog</Link>
             </div>
           )}
@@ -321,7 +321,7 @@ function SearchOverlay() {
                 <li key={s.slug}>
                   <Link to={`/manga/${s.slug}`} onClick={() => setOpen(false)} className="ks-focus flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06]">
                     {s.cover ? <img referrerPolicy="no-referrer" src={s.cover} alt="" width={32} height={44} className="h-11 w-8 shrink-0 rounded bg-white/[0.08] object-cover" /> : <span className="h-11 w-8 shrink-0 rounded bg-white/[0.08]" aria-hidden="true" />}
-                    <span className="truncate text-sm font-semibold text-white/90">{s.title}</span>
+                    <span className="truncate text-sm font-semibold text-white">{s.title}</span>
                   </Link>
                 </li>
               ))}
@@ -335,11 +335,11 @@ function SearchOverlay() {
 }
 
 function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <Link to={to} className="ks-focus relative flex h-full items-center px-3 text-sm font-semibold text-white/85 transition hover:text-white after:absolute after:inset-x-3 after:bottom-3 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-purple after:transition-transform hover:after:scale-x-100">{children}</Link>;
+  return <Link to={to} className="ks-focus relative flex h-full items-center px-3 text-sm font-semibold text-muted transition hover:text-white after:absolute after:inset-x-3 after:bottom-3 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-purple after:transition-transform hover:after:scale-x-100">{children}</Link>;
 }
 
 function MobileNavLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <Link to={to} className="ks-focus flex min-h-11 items-center rounded-lg px-3 text-sm text-white/80 transition hover:bg-purple/20 hover:text-white">{children}</Link>;
+  return <Link to={to} className="ks-focus flex min-h-11 items-center rounded-lg px-3 text-sm text-muted transition hover:bg-purple/20 hover:text-white">{children}</Link>;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
@@ -364,8 +364,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="ks-container mx-auto flex min-h-[60vh] w-full flex-col items-center justify-center py-24 text-center">
       <title>{is404 ? "404 — Halaman tidak ditemukan | KuroManga" : "Terjadi kesalahan | KuroManga"}</title>
       <p className="ks-eyebrow">KuroManga</p>
-      <h1 className="mt-3 text-center text-6xl font-extrabold tracking-tight">{message}</h1>
-      <p className="mt-3 max-w-md text-sm leading-6 text-white/70">{details}</p>
+      <h1 className="mt-3 text-center text-5xl font-extrabold tracking-tight">{message}</h1>
+      <p className="mt-3 max-w-md text-sm leading-6 text-muted">{details}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/" className="ks-focus ks-btn-primary">Kembali ke beranda</Link>
         <Link to="/manga" className="ks-focus ks-btn-ghost">Jelajahi katalog</Link>

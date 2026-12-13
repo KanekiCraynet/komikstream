@@ -273,14 +273,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               draggable={false}
                             />
                           ) : (
-                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white/60">KuroManga</span></div>
+                            <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>
                           )}
                         </div>
                         <div className="mt-2">
-                          <span className="block truncate text-sm font-semibold leading-5 text-white/95 transition-colors group-hover:text-purple-soft">
+                          <span className="block truncate text-sm font-semibold leading-5 text-white transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
-                          <span className="mt-0.5 block h-5 truncate text-[13px] leading-5 text-muted">{slug ? (item.topChapters[0]?.label ?? labelChapter(slug)) : "\u00a0"}</span>
+                          <span className="mt-0.5 block h-5 truncate text-meta leading-5 text-muted">{slug ? (item.topChapters[0]?.label ?? labelChapter(slug)) : "\u00a0"}</span>
                           <div className="mt-0.5 flex h-4 items-center text-xs font-bold text-muted">
                             {m.rating ? <div className="flex items-center gap-0.5"><Stars rating={m.rating} /><span className="ml-1 text-xs text-muted">{m.rating}</span></div> : <span aria-hidden="true">{"\u00a0"}</span>}
                           </div>
@@ -327,22 +327,22 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         </Link>
                         <div className="flex min-w-0 flex-1 flex-col">
                           <Link to={slug ? `/${slug}` : `/manga/${item.slug}`} className="ks-focus rounded-sm">
-                            <h3 className="mb-2.5 line-clamp-2 text-[15px] font-bold leading-5 transition-colors hover:text-purple-soft">{item.title}</h3>
+                            <h3 className="mb-2.5 line-clamp-2 text-body font-bold leading-5 transition-colors hover:text-purple-soft">{item.title}</h3>
                           </Link>
                           {item.topChapters.length ? (
                             <div className="flex flex-col sm:pl-2">
                               {item.topChapters.map((chapter) => (
                                 <Link key={chapter.slug} to={`/${chapter.slug}`} className="ks-focus group/ch -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 transition hover:bg-white/[0.04]">
                                   <span className="flex min-w-0 items-center gap-2">
-                                    <span className="truncate text-sm font-medium text-white/75 transition-colors group-hover/ch:text-purple-soft">{chapter.label}</span>
-                                    {chapter.isNew && <span className="shrink-0 rounded-full bg-purple px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Baru</span>}
+                                    <span className="truncate text-sm font-medium text-muted transition-colors group-hover/ch:text-purple-soft">{chapter.label}</span>
+                                    {chapter.isNew && <span className="shrink-0 rounded-full bg-purple px-2 py-0.5 text-micro font-extrabold uppercase tracking-wide text-white">Baru</span>}
                                   </span>
-                                  {chapter.date && <time className="shrink-0 text-[11px] tabular-nums text-white/60">{chapter.date}</time>}
+                                  {chapter.date && <time className="shrink-0 text-micro tabular-nums text-faint">{chapter.date}</time>}
                                 </Link>
                               ))}
                             </div>
                           ) : (
-                            <p className="text-xs leading-5 text-white/75">
+                            <p className="text-xs leading-5 text-muted">
                               {[extractGenres(item.genres).slice(0, 3).map((g) => g.name).join(", "),
                                 mergeMetadata(item.chapters, item.genres).status,
                                 formatRating(mergeMetadata(item.chapters, item.genres).rating) ? `★ ${formatRating(mergeMetadata(item.chapters, item.genres).rating)}` : undefined,
@@ -356,7 +356,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   })}
                 </div>
               ) : (
-                <div className="ks-surface rounded-2xl px-6 py-16 text-center"><p className="text-sm text-white/70">Belum ada update terbaru.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>
+                <div className="ks-surface rounded-2xl px-6 py-16 text-center"><p className="text-sm text-muted">Belum ada update terbaru.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>
               )}
 
               {latestPageCount > 1 && (
@@ -394,7 +394,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     aria-selected={rankingPeriod === index}
                     aria-label={period}
                     onClick={() => setRankingPeriod(index)}
-                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-white/75 hover:text-white"}`}
+                    className={`ks-focus flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-2 text-xs font-semibold transition ${rankingPeriod === index ? "bg-purple text-white" : "text-muted hover:text-white"}`}
                   >
                     {period === "Sepanjang waktu" ? "Semua" : period}
                   </button>
@@ -425,14 +425,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               <div className="h-[74px] w-14 bg-elevated" />
                             )}
                           </div>
-                          <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-white/60 border border-white/10"}`}>{index + 1}</span>
+                          <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-faint border border-white/10"}`}>{index + 1}</span>
                         </div>
                         <div className="min-w-0 flex-1 overflow-hidden">
-                          <span className="line-clamp-2 block text-sm font-bold leading-5 text-white/90 transition-colors group-hover:text-purple-soft">
+                          <span className="line-clamp-2 block text-sm font-bold leading-5 text-white transition-colors group-hover:text-purple-soft">
                             {item.title}
                           </span>
                           <p className="mt-1 line-clamp-1 h-4 text-xs leading-4 text-faint">
-                            {popGenres.length > 0 && <><span>Genre: </span><span className="font-semibold text-white/80">{popGenres.slice(0, 3).join(", ")}</span></>}
+                            {popGenres.length > 0 && <><span>Genre: </span><span className="font-semibold text-muted">{popGenres.slice(0, 3).join(", ")}</span></>}
                           </p>
                           <div className="mt-1 flex h-4 items-center">
                             {formatRating(meta.rating) && <><div className="flex items-center gap-0.5"><Stars rating={formatRating(meta.rating)} /></div><span className="ml-1.5 text-xs font-bold text-gold">{formatRating(meta.rating)}</span></>}
@@ -444,13 +444,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 })}
               </ol>
             ) : (
-              <div className="py-6 text-center"><p className="text-xs text-white/60">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-4">Jelajahi katalog</Link></div>
+              <div className="py-6 text-center"><p className="text-xs text-faint">{POPULAR_PERIODS[rankingPeriod]?.empty ?? "Belum ada data."}</p><Link to="/manga" className="ks-focus ks-btn-ghost mt-4">Jelajahi katalog</Link></div>
             )}
 
             </section>
             <section className="ks-panel" aria-label="Jelajahi katalog">
               <p className="font-display text-lg font-extrabold tracking-tight">{total} judul siap dibaca</p>
-              <p className="mt-1 text-sm leading-6 text-white/70">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
+              <p className="mt-1 text-sm leading-6 text-muted">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
               <div className="mt-4 flex flex-wrap gap-2"><Link to="/manga" className="ks-focus ks-btn-primary">Katalog</Link><Link to="/search" className="ks-focus ks-btn-ghost">Cari judul</Link></div>
             </section>
             {genres.length > 0 && (
@@ -469,7 +469,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <div className="ks-panel text-center sm:flex sm:items-center sm:justify-between sm:text-left">
             <div>
               <p className="font-display text-xl font-extrabold tracking-tight">Ada {total} judul untuk dijelajahi</p>
-              <p className="mt-1 text-sm text-white/70">Dari rilis terbaru sampai seri legendaris.</p>
+              <p className="mt-1 text-sm text-muted">Dari rilis terbaru sampai seri legendaris.</p>
             </div>
             <Link to="/manga" className="ks-focus ks-btn-primary mt-4 shrink-0 sm:mt-0">
               Jelajahi semua

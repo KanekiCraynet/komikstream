@@ -146,32 +146,32 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
       <section className="relative isolate overflow-hidden bg-ink">
         {cover && <img referrerPolicy="no-referrer" src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover object-[center_20%] opacity-20 blur-2xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/90 to-ink/60" />
-        <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-[13px] text-faint"><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-white/75">{manga.title}</span></nav>
+        <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-meta text-faint"><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-11 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-muted">{manga.title}</span></nav>
         <div className="ks-container grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-6 pb-8 pt-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
           <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-3 backdrop-blur">
             <div className="overflow-hidden rounded-lg">
-              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">KuroManga</span></div>}
+              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>}
             </div>
-            <dl className="mt-3 space-y-2 text-[13px]">
+            <dl className="mt-3 space-y-2 text-meta">
               {ratingOf(manga.chapters, manga.genres) && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {ratingOf(manga.chapters, manga.genres)}</dd></div>}
-              {chapterTotal > 0 && <div className="flex justify-between gap-2"><dt className="text-faint">Chapter</dt><dd className="font-semibold text-white/90">{chapterTotal}</dd></div>}
-              {metadata.status && <div className="flex justify-between gap-2"><dt className="text-faint">Status</dt><dd className="font-semibold text-white/90">{metadata.status}</dd></div>}
-              {metadata.type && <div className="flex justify-between gap-2"><dt className="text-faint">Tipe</dt><dd className="font-semibold text-white/90">{metadata.type}</dd></div>}
-              {metadata.author && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Penulis</dt><dd className="truncate text-right font-semibold text-white/90">{metadata.author}</dd></div>}
-              {metadata.artist && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Ilustrator</dt><dd className="truncate text-right font-semibold text-white/90">{metadata.artist}</dd></div>}
-              {metadata.release && <div className="flex justify-between gap-2"><dt className="text-faint">Rilis</dt><dd className="font-semibold text-white/90">{metadata.release}</dd></div>}
+              {chapterTotal > 0 && <div className="flex justify-between gap-2"><dt className="text-faint">Chapter</dt><dd className="font-semibold text-white">{chapterTotal}</dd></div>}
+              {metadata.status && <div className="flex justify-between gap-2"><dt className="text-faint">Status</dt><dd className="font-semibold text-white">{metadata.status}</dd></div>}
+              {metadata.type && <div className="flex justify-between gap-2"><dt className="text-faint">Tipe</dt><dd className="font-semibold text-white">{metadata.type}</dd></div>}
+              {metadata.author && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Penulis</dt><dd className="truncate text-right font-semibold text-white">{metadata.author}</dd></div>}
+              {metadata.artist && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Ilustrator</dt><dd className="truncate text-right font-semibold text-white">{metadata.artist}</dd></div>}
+              {metadata.release && <div className="flex justify-between gap-2"><dt className="text-faint">Rilis</dt><dd className="font-semibold text-white">{metadata.release}</dd></div>}
             </dl>
           </div>
           <div className="min-w-0 self-start">
             {(metadata.type || metadata.status) && <p className="ks-eyebrow">{[metadata.type, metadata.status].filter(Boolean).join(" · ")}</p>}
-            <h1 className="mt-2 font-display text-[1.625rem] font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
-            {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-white/65" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
-            {metadata.reader && <p className="mt-4 text-sm text-white/75">{metadata.reader} pembaca</p>}
+            <h1 className="mt-2 font-display text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
+            {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-faint" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
+            {metadata.reader && <p className="mt-4 text-sm text-muted">{metadata.reader} pembaca</p>}
             <div className="mt-5">
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
-            {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-[15px] leading-7 text-white/70">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
-            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/75">
-              {metadata.series && <div><dt className="inline text-white/35">Seri: </dt><dd className="inline font-medium text-white/80">{metadata.series}</dd></div>}
+            {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-body leading-7 text-muted">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted">
+              {metadata.series && <div><dt className="inline text-faint">Seri: </dt><dd className="inline font-medium text-muted">{metadata.series}</dd></div>}
             </dl>
             <div className="mt-7 flex flex-wrap gap-3">
               {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus ks-btn-ghost">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
@@ -191,7 +191,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>
           {chsort === "old" && <input type="hidden" name="chsort" value="old" />}
-          <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder={`Cari chapter…${latestSlug ? ` (mis. ${latestSlug.match(/chapter-(\d+(?:\.\d+)?)/i)?.[1] ?? ""})` : ""}`} aria-label="Cari chapter" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35" />
+          <input type="search" name="chq" value={chapterQuery} onChange={(e) => setChapterQuery(e.target.value)} placeholder={`Cari chapter…${latestSlug ? ` (mis. ${latestSlug.match(/chapter-(\d+(?:\.\d+)?)/i)?.[1] ?? ""})` : ""}`} aria-label="Cari chapter" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-faint" />
           <button type="submit" className="ks-focus shrink-0 text-sm font-semibold text-purple-soft hover:text-white">Cari</button>
         </form>
         <div className="mb-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 w-fit" role="group" aria-label="Urutkan chapter">
@@ -199,7 +199,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             const next = new URLSearchParams(searchParams);
             if (value === "old") next.set("chsort","old"); else next.delete("chsort");
             next.delete("chpage");
-            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
+            return <Link key={value} to={`?${next.toString()}`} aria-current={chsort===value ? "true" : undefined} className={`ks-focus inline-flex min-h-11 items-center rounded-full px-4 text-xs font-bold transition ${chsort===value ? "bg-purple text-white" : "text-muted hover:bg-white/10 hover:text-white"}`}>{label}</Link>;
           })}
         </div>
         {metaPage.length ? (
@@ -207,11 +207,11 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             {metaPage.map((chapter, index) => (
               <li key={chapter.slug} className={index > 0 ? "border-t border-border/60" : ""}>
                 <Link className="ks-focus group flex h-16 items-center gap-3 px-4 transition hover:bg-purple/[0.08] sm:gap-4 sm:px-5" to={`/${chapter.slug}`}>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-faint transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white/90 group-hover:text-purple-soft">{chapterLabel([chapter.title, chapter.slug], chapter.number ?? "Chapter terbaru")}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{relativeChapterTime(chapter.date ?? chapter.releaseTime).label}</small>}</span>
-                  <span className="shrink-0 text-sm text-white/30" aria-hidden="true">→</span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-bold capitalize text-white group-hover:text-purple-soft">{chapterLabel([chapter.title, chapter.slug], chapter.number ?? "Chapter terbaru")}</strong>{(chapter.date ?? chapter.releaseTime) && <small className="mt-0.5 block text-xs text-faint">{relativeChapterTime(chapter.date ?? chapter.releaseTime).label}</small>}</span>
+                  <span className="shrink-0 text-sm text-faint" aria-hidden="true">→</span>
                 </Link>
               </li>
             ))}
@@ -221,18 +221,18 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             {dbPage.map((chapter, index) => { const apiChapter = apiChapters.get(chapter.chapterId); return (
               <li key={chapter.id} className={index > 0 ? "border-t border-border/60" : ""}>
                 <Link className="ks-focus group flex h-16 items-center gap-3 px-4 transition hover:bg-purple/[0.08] sm:gap-4 sm:px-5" to={`/${chapter.chapterId}`}>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-faint transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <strong className="block truncate text-sm font-bold capitalize text-white/90 transition group-hover:text-purple-soft">{chapterLabel([apiChapter?.title, chapter.chapterId], apiChapter?.number ?? "Chapter terbaru")}</strong>
+                    <strong className="block truncate text-sm font-bold capitalize text-white transition group-hover:text-purple-soft">{chapterLabel([apiChapter?.title, chapter.chapterId], apiChapter?.number ?? "Chapter terbaru")}</strong>
                     <small className="mt-0.5 block text-xs text-faint">{apiChapter?.date ? relativeChapterTime(apiChapter.date).label : new Date(chapter.createdAt).toLocaleDateString("id", { day: "numeric", month: "short", year: "numeric" })}</small>
                   </span>
-                  <span className="shrink-0 text-sm text-white/30 transition group-hover:translate-x-0.5 group-hover:text-purple-soft" aria-hidden="true">→</span>
+                  <span className="shrink-0 text-sm text-faint transition group-hover:translate-x-0.5 group-hover:text-purple-soft" aria-hidden="true">→</span>
                 </Link>
               </li> ); })}
           </ol>
-        ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-white/70">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
+        ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-muted">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
           <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination chapter">
             <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}>← Sebelumnya</Link>

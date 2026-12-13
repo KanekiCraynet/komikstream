@@ -76,10 +76,10 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
           <div className="min-w-0 flex-1 pb-1">
             <p className="ks-eyebrow">Unggulan minggu ini</p>
-            <h1 className="mt-2.5 line-clamp-3 font-display text-[1.75rem] font-extrabold leading-[1.12] tracking-tight min-[400px]:text-[2rem] sm:line-clamp-2 sm:min-h-[2.24em] sm:text-5xl lg:text-6xl">
+            <h1 className="mt-2.5 line-clamp-3 font-display text-3xl font-extrabold leading-[1.12] tracking-tight min-[400px]:text-4xl sm:line-clamp-2 sm:min-h-[2.24em] sm:text-5xl">
               {active.title}
             </h1>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/70">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
               {active.rating && (
                 <span className="inline-flex items-center gap-1.5 font-bold text-gold">
                   <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.4l-5.81 3-1.11-6.47L.38 9.35l6.5-.95z" /></svg>
@@ -89,13 +89,13 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {active.chapterLabel && <span>{active.chapterLabel} terbaru</span>}
 {active.status && <span>{active.status}</span>}
             </div>
-            <p className="mt-3 line-clamp-3 max-w-3xl text-sm leading-6 text-white/65 sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
+            <p className="mt-3 line-clamp-3 max-w-3xl text-sm leading-6 text-faint sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
               {active.synopsis || "Sinopsis belum tersedia untuk judul ini."}
             </p>
             {!!active.genres?.length && (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {active.genres.slice(0, 6).map((g) => (
-                  <span key={g} className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-xs font-semibold text-white/75">{g}</span>
+                  <span key={g} className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-xs font-semibold text-muted">{g}</span>
                 ))}
               </div>
             )}
@@ -135,7 +135,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {slide.cover ? (
                 <img referrerPolicy="no-referrer" src={slide.cover} alt="" className="h-full w-full bg-white/[0.07] object-cover" loading="eager" />
               ) : (
-                <span className="flex h-full items-center justify-center bg-elevated px-1 text-center text-[9px] font-bold leading-tight">
+                <span className="flex h-full items-center justify-center bg-elevated px-1 text-center text-micro font-bold leading-tight">
                   {slide.title}
                 </span>
               )}
