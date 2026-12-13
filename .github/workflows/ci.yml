@@ -140,3 +140,47 @@ jobs:
         with:
           fail-on-severity: critical
           comment-summary-in-pr: always
+
+  # ==================== DEPLOYMENT GATE (push main) ====================
+  # CI hijau pernah menutupi 2 deployment Vercel ERROR (audit 2026-12-13):
+  # live tetap versi lama yang sehat, jadi health-check saja tidak cukup.
+  # Gate ini menunggu commit status "Vercel" untuk SHA yang sama persis.
+  deployment-gate:
+    name: Deployment Gate (Vercel)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [build]
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Wait for Vercel deployment status for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 40); do
+            state=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/status" \
+              --jq '[.statuses[] | select(.context == "Vercel")][0].state // "missing"')
+            echo "attempt ${attempt}/40: Vercel status = ${state}"
+            case "$state" in
+              success) echo "Deployment READY untuk ${GITHUB_SHA}"; exit 0 ;;
+              failure|error)
+                echo "::error::Deployment Vercel ${state} untuk ${GITHUB_SHA}. CI hijau tidak berarti live terupdate; cek build log Vercel."
+                exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Status Vercel tidak muncul dalam 10 menit untuk ${GITHUB_SHA} (deployment tidak jalan / build di-skip)."
+          exit 1
+
+      - name: Health check live site
+        uses: ./.github/actions/health-check
+        with:
+          url: "https://kuromanga.id/api/health"
+          max-retries: "5"
+          retry-delay: "10"
+          initial-delay: "5"

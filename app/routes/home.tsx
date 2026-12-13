@@ -11,7 +11,7 @@ import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { offsetForPage, pageCount, pageHref, parsePage } from "~/lib/pagination";
 import { rankKomikIds, windowStart } from "~/lib/popular";
-import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
+import { assignChapterNumbers, chapterLabel, chapterLabelShort, formatRating, isCanonicalChapterId, imgProxy } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
 import { hasCanonicalChapters, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
 
@@ -263,7 +263,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         to={slug ? `/${slug}` : `/manga/${item.slug}`}
                         className="ks-focus group block cursor-pointer"
                       >
-                        <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-white/[0.07] animate-pulse transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
+                        <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-white/[0.07] transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
                           {getCover(item.chapters) ? (
                             <img referrerPolicy="no-referrer"
                               src={getCover(item.chapters)!}
@@ -315,8 +315,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                               className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.05]"
                               loading="lazy"
                               onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = "/images/default-cover.webp";
+                                const i = e.currentTarget;
+                                const cover = getCover(item.chapters);
+                                if (!i.dataset.proxied && cover) { i.dataset.proxied = "1"; i.src = imgProxy(cover); }
+                                else { i.onerror = null; i.src = "/images/default-cover.svg"; }
                               }}
                             />
                           ) : (
