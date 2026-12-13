@@ -1,0 +1,51 @@
+name: DB Backup (encrypted artifact)
+# Daily logical backup of the production Supabase DB.
+# Repo is public, so the dump is GPG-encrypted to .github/backup-public-key.asc
+# before upload; the private key lives outside the repo (operator custody).
+# Restore: download artifact, gpg --decrypt, pg_restore into target DB.
+on:
+  schedule:
+    - cron: "30 18 * * *" # 01:30 WIB daily
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Dump and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::DATABASE_URL secret missing"; exit 1; fi
+          base="${DIRECT_URL:-$DATABASE_URL}"
+          direct="$(printf '%s' "$base" | sed -e 's/:6543\//:5432\//' -e 's/:6543?/:5432?/' -e 's/:6543$/:5432/' -e 's/[?&]pgbouncer=[^&]*//')"
+          case "$direct" in
+            *'?'*) ;;
+            *'&'*) direct="${direct/&/?}" ;;
+          esac
+          direct="${direct%\?}"
+          direct="${direct%&}"
+          stamp="$(date -u +%Y%m%d-%H%M%S)"
+          docker run --rm -e PGCONNECT_TIMEOUT=20 postgres:17 \
+            pg_dump --format=custom --no-owner --no-privileges "$direct" \
+            > "kuromanga-$stamp.dump"
+          test -s "kuromanga-$stamp.dump"
+          gpg --batch --import .github/backup-public-key.asc
+          gpg --batch --yes --trust-model always \
+            --recipient backup@kuromanga.id \
+            --encrypt --output "kuromanga-$stamp.dump.gpg" "kuromanga-$stamp.dump"
+          rm -f "kuromanga-$stamp.dump"
+          ls -lh kuromanga-*.dump.gpg
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kuromanga-db-backup-${{ github.run_id }}
+          path: kuromanga-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
