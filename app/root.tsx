@@ -12,7 +12,6 @@ import { Analytics } from "@vercel/analytics/react";
 
 import type { Route } from "./+types/root";
 import { clerkEnabled, clerkMiddleware, rootAuthLoader } from "~/lib/auth.server";
-import { CLERK_PROXY_PATH, clerkProxyMiddleware } from "~/lib/clerk-proxy.server";
 import { clerkLocalization } from "~/lib/clerk-localization";
 import { listGenres } from "~/lib/genres.server";
 import SiteFrame from "~/components/SiteFrame";
@@ -21,17 +20,11 @@ import "./app.css";
 // ponytail: cast — @clerk/react-router bundles its own react-router type copy,
 // structurally identical to 7.18.1 but nominally different. Remove when Clerk
 // peer-deps on react-router >= 7.18.
-// Proxy first: /__clerk/* must reach Clerk's Frontend API with
-// Clerk-Proxy-Url/Secret-Key headers (see clerk-proxy.server.ts); the old
-// vercel.json rewrite 400'd host_invalid. proxyUrl makes the handshake and
-// ClerkProvider derive the same /__clerk path.
+// Clerk Frontend API goes direct via the clerk.kuromanga.id CNAME (derived
+// from the publishable key). No /__clerk proxy: it 400'd host_invalid
+// (proxy URL unregistered in Clerk Dashboard) and burned Vercel origin.
 export const middleware: Route.MiddlewareFunction[] = clerkEnabled
-  ? [
-      clerkProxyMiddleware() as unknown as Route.MiddlewareFunction,
-      clerkMiddleware({
-        proxyUrl: CLERK_PROXY_PATH,
-      }) as unknown as Route.MiddlewareFunction,
-    ]
+  ? [clerkMiddleware() as unknown as Route.MiddlewareFunction]
   : [];
 
 export async function loader(args: Route.LoaderArgs) {
