@@ -8,6 +8,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { ClerkProvider } from "@clerk/react-router";
+import { Analytics } from "@vercel/analytics/react";
 
 import type { Route } from "./+types/root";
 import { clerkEnabled, clerkMiddleware, rootAuthLoader } from "~/lib/auth.server";
@@ -57,6 +58,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <Analytics />
         <ScrollRestoration />
         <Scripts />
       </body>
