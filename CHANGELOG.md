@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 
+## [0.46.11] - 2026-12-13
+
+### Bug Fixes
+- fix(qa): genre pill, illustrator clean, history page, reader retry (f706d17)
+
+
 ## [0.46.10] - 2026-12-13
 
 ### Bug Fixes
