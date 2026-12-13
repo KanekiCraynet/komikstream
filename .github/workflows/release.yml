@@ -243,8 +243,8 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.check-release.outputs.version }}
         run: |
-          git tag -a "v${RELEASE_VERSION}" -m "Release v${RELEASE_VERSION}"
-          git push origin "v${RELEASE_VERSION}"
+          git tag -a "v${RELEASE_VERSION}" -m "Release v${RELEASE_VERSION}" 2>/dev/null || true
+          git push origin "v${RELEASE_VERSION}" || true
 
       - name: Create GitHub Release
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
