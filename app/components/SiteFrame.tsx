@@ -76,7 +76,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
               <summary className="ks-focus flex h-12 w-12 cursor-pointer list-none items-center justify-center rounded-lg text-white transition hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Buka menu navigasi">
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" /></svg>
               </summary>
-              <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[calc(100dvh-5rem)] w-[min(16rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
+              <nav onClick={() => setMenuOpen(false)} className="absolute left-0 top-full mt-1 max-h-[calc(100dvh-5rem)] w-[min(16rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]" aria-label="Navigasi seluler">
                 <MobileNavLink to="/">Beranda</MobileNavLink>
                 <MobileNavLink to="/manga">Katalog</MobileNavLink>
                 <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wider text-faint">Genre</div>
@@ -99,7 +99,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
                   Genre
                   <svg className="h-3.5 w-3.5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" /></svg>
                 </summary>
-                <div role="menu" aria-label="Genre" className="absolute right-0 top-full z-50 mt-1 grid max-h-[70vh] w-64 grid-cols-2 gap-0.5 overflow-y-auto rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]">
+                <div role="menu" aria-label="Genre" className="absolute right-0 top-full z-50 mt-1 grid max-h-[70vh] w-64 grid-cols-2 gap-0.5 overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-elevated p-2 shadow-[0_24px_60px_rgb(0_0_0/0.5)]">
                   {genres.map((genre) => (
                     <Link
                       data-genre-item

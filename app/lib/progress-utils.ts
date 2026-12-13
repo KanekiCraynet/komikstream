@@ -97,3 +97,60 @@ export function relativePageOffset(anchor: number, pageStart: number, pageSize: 
   if (pageSize <= 0) return 0;
   return Math.min(1, Math.max(0, (anchor - pageStart) / pageSize));
 }
+
+/** Vertical scroll distance for a reader keyboard key, or null when
+ *  the key is not a vertical-scroll key. Arrows step ~40% of the
+ *  viewport (a long-strip panel is taller than the screen, so a
+ *  native 40px arrow crawl is useless); Page/Space step ~90% with
+ *  overlap so the reader keeps their place. Shift+Space reverses,
+ *  matching native page scrolling. */
+export function keyboardScrollDelta(key: string, viewportHeight: number, shiftKey = false): number | null {
+  const step = Math.max(80, Math.round(viewportHeight * 0.4));
+  const page = Math.max(160, Math.round(viewportHeight * 0.9));
+  switch (key) {
+    case "ArrowDown": return step;
+    case "ArrowUp": return -step;
+    case "PageDown": return page;
+    case "PageUp": return -page;
+    case " ": return shiftKey ? -page : page;
+    default: return null;
+  }
+}
+
+/** Wheel overscroll page-turn state. Trackpads emit a momentum tail
+ *  of small deltas after the finger lifts; turning on the first
+ *  delta at a slide edge lets that tail turn further pages (and
+ *  backwards was worse: the previous slide landed at its top edge,
+ *  so the tail immediately overscrolled again, while forwards the
+ *  tail was absorbed scrolling the new slide). Symmetric fix:
+ *  accumulate overscroll until a threshold, then turn once and
+ *  swallow every overscroll delta for the same cooldown in both
+ *  directions. A direction flip or a pause restarts accumulation,
+ *  so deliberate slow scrolling to the edge never banks a turn. */
+export interface WheelOverscrollState {
+  accumulated: number;
+  lastAt: number;
+  cooldownUntil: number;
+}
+export const WHEEL_OVERSCROLL_THRESHOLD = 60;
+export const WHEEL_OVERSCROLL_COOLDOWN_MS = 700;
+export const WHEEL_OVERSCROLL_IDLE_MS = 250;
+export function wheelOverscrollStep(
+  state: WheelOverscrollState,
+  delta: number,
+  now: number,
+): { turn: 1 | -1 | 0; state: WheelOverscrollState } {
+  if (now < state.cooldownUntil) {
+    return { turn: 0, state: { accumulated: 0, lastAt: now, cooldownUntil: state.cooldownUntil } };
+  }
+  const stale = now - state.lastAt > WHEEL_OVERSCROLL_IDLE_MS;
+  const flipped = state.accumulated !== 0 && Math.sign(delta) !== Math.sign(state.accumulated);
+  const accumulated = stale || flipped ? delta : state.accumulated + delta;
+  if (Math.abs(accumulated) >= WHEEL_OVERSCROLL_THRESHOLD) {
+    return {
+      turn: accumulated > 0 ? 1 : -1,
+      state: { accumulated: 0, lastAt: now, cooldownUntil: now + WHEEL_OVERSCROLL_COOLDOWN_MS },
+    };
+  }
+  return { turn: 0, state: { accumulated, lastAt: now, cooldownUntil: state.cooldownUntil } };
+}

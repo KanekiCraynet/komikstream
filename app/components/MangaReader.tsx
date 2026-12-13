@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { setChapterPage, getChapterPage } from "~/lib/progress";
-import { clampPage, currentPageFromRects, dragSnapPage, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "~/lib/progress-utils";
+import { clampPage, currentPageFromRects, dragSnapPage, keyboardScrollDelta, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "~/lib/progress-utils";
 import { readerAttemptSource, readerAttemptsExhausted, readerRetryDelay } from "~/lib/reader-retry";
 import { chapterLabel, chapterLabelShort, imgProxy, readerSrc } from "~/lib/chapter-label";
 import { upsertHistory } from "~/lib/actions/history";
@@ -263,12 +263,21 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // muted until the queued scroll settles so intermediate pages
   // passing the centre line cannot cancel the queue.
   const navTarget = useRef<number | null>(null);
+  // Where the incoming horizontal slide lands: forward turns start
+  // at its top, backward turns at its bottom, so reading (and a
+  // wheel momentum tail) continues from the edge you came from in
+  // both directions instead of only forwards.
+  const pendingLand = useRef<"top" | "bottom">("top");
+  // An open header menu / search dialog owns wheel, drag and keys:
+  // the reader behind it must not turn or scroll.
+  const overlayOpen = () => Boolean(document.querySelector('details[open], [role="dialog"]'));
   const draggingRef = useRef(false);
   const navLockUntil = useRef(0);
   const advance = useCallback((direction: 1 | -1) => {
     const next = queuedPageTarget(navTarget.current, pageRef.current, direction, images.length);
     if (next === (navTarget.current ?? pageRef.current)) return;
     navTarget.current = next;
+    pendingLand.current = direction < 0 ? "bottom" : "top";
     navLockUntil.current = Date.now() + 700;
     goTo(next);
     const root = scrollRef.current;
@@ -285,23 +294,49 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
-      // Arrows belong to an open header menu while focus is inside
-      // it (genre grid navigation), not to the reader behind it.
-      if (target?.closest("details[open]")) return;
+      // Keys belong to an open header menu / search dialog while it
+      // is open (genre grid navigation), not to the reader behind it.
+      if (overlayOpen()) return;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(target.tagName))) return;
-      // The width <select> keeps Up/Down for choosing a width, but
-      // Left/Right turn pages: blur it first so later arrows and
-      // Space cannot silently change the width instead.
-      if (target?.tagName === "SELECT") target.blur();
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        // The width <select> keeps Up/Down for choosing a width, but
+        // Left/Right turn pages: blur it first so later arrows and
+        // Space cannot silently change the width instead.
+        if (target?.tagName === "SELECT") target.blur();
+        event.preventDefault();
+        advance(event.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+      // Vertical scroll keys: ArrowUp/Down, PageUp/Down, Space.
+      // Native scrolling cannot do this in horizontal mode (body
+      // scroll is locked and the slide is not focused), and its
+      // arrow step is far too small for long-strip panels.
+      const delta = keyboardScrollDelta(event.key, window.innerHeight, event.shiftKey);
+      if (delta === null) return;
+      // The width <select> keeps Up/Down/Page keys for choosing.
+      if (target?.tagName === "SELECT") return;
+      // A focused menu toggle keeps ArrowUp/Down (genre grid opens
+      // into the menu); the reader must not also scroll behind it.
+      if (target?.closest("details")) return;
+      // Space activates a focused button/link/toggle natively; only
+      // claim it as page-scroll when nothing interactive has focus.
+      if (event.key === " " && target?.closest('button, a, summary, [role="button"]')) return;
       event.preventDefault();
-      advance(event.key === "ArrowLeft" ? -1 : 1);
+      // Held-key repeats scroll instantly; a smooth animation per
+      // repeat would queue up and lag behind the key.
+      const behavior = event.repeat ? "auto" as const : "smooth" as const;
+      if (mode === "horizontal") {
+        const slide = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`);
+        slide?.scrollBy({ top: delta, behavior });
+      } else {
+        window.scrollBy({ top: delta, behavior });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [advance]);
+  }, [advance, mode]);
 
   useEffect(() => {
     if (resumed.current || page <= 0 || !scrollRef.current) return;
@@ -343,12 +378,24 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     return () => { root.style.overflow = prevRoot; document.body.style.overflow = prevBody; };
   }, [mode]);
 
-  // Every page change starts the incoming slide at its top, however
-  // the change happened (tap zone, swipe settle, keyboard, resume).
+  // Every page change lands the incoming slide at the edge the
+  // reader came from (forward: top, backward: bottom), however the
+  // change happened (tap zone, swipe settle, keyboard, wheel).
+  // Backward landing at the top made wheel overscroll asymmetric:
+  // the momentum tail instantly overscrolled the previous slide
+  // again, while forwards it was absorbed scrolling the new slide.
   useEffect(() => {
     if (mode !== "horizontal") return;
     const el = scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${page}"]`);
-    if (el) el.scrollTop = 0;
+    if (!el) return;
+    const land = () => { el.scrollTop = pendingLand.current === "bottom" ? el.scrollHeight : 0; };
+    land();
+    if (pendingLand.current !== "bottom") return;
+    // The image may still be loading and growing the slide; keep
+    // the bottom anchored briefly so the landing does not drift.
+    const raf = requestAnimationFrame(land);
+    const timer = setTimeout(land, 600);
+    return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
   }, [page, mode]);
 
   // History page follows free scrolling in both modes. Vertical:
@@ -424,29 +471,34 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     return () => cancelAnimationFrame(raf);
   }, [width, mode]);
 
-  // Desktop mouse drag on the horizontal surface: touch keeps native
-  // swipe; mouse drags scroll freely (snap off) and snap to the
-  // nearest slide on release.
+  // Desktop mouse drag: touch keeps native swipe/scroll. Horizontal
+  // drags scroll freely (snap off) and snap to the nearest slide on
+  // release, with the vertical component scrolling the long-strip
+  // slide; vertical-mode drags scroll the window like grabbing the
+  // strip. An open genre menu / dialog blocks drag entirely.
   const [dragging, setDragging] = useState(false);
   const suppressClick = useRef(false);
-  const dragState = useRef<{ pointerId: number; startX: number; startLeft: number; moved: boolean; samples: { x: number; t: number }[] } | null>(null);
+  const dragState = useRef<{ pointerId: number; startX: number; startY: number; startLeft: number; startWindowY: number; slide: HTMLElement | null; startSlideTop: number; moved: boolean; samples: { x: number; t: number }[] } | null>(null);
   const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (mode !== "horizontal" || event.pointerType !== "mouse" || event.button !== 0) return;
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    if (overlayOpen()) return;
     const root = scrollRef.current;
     if (!root) return;
+    const slide = mode === "horizontal" ? root.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`) : null;
     // No capture yet: a plain click (retry button, text) must stay
     // a click until the drag threshold below is crossed.
-    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startLeft: root.scrollLeft, moved: false, samples: [{ x: event.clientX, t: event.timeStamp }] };
+    dragState.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startLeft: root.scrollLeft, startWindowY: window.scrollY, slide, startSlideTop: slide?.scrollTop ?? 0, moved: false, samples: [{ x: event.clientX, t: event.timeStamp }] };
   };
   const onDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragState.current;
     const root = scrollRef.current;
     if (!drag || !root || event.pointerId !== drag.pointerId) return;
     const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
     // 8px threshold: below it this is still a click/selection, not
     // a drag; crossing it captures the pointer and kills any text
     // selection the press started.
-    if (!drag.moved && Math.abs(dx) < 8) return;
+    if (!drag.moved && Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
     if (!drag.moved) {
       drag.moved = true;
       draggingRef.current = true;
@@ -457,7 +509,12 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     event.preventDefault();
     drag.samples.push({ x: event.clientX, t: event.timeStamp });
     drag.samples = drag.samples.filter((sample) => event.timeStamp - sample.t <= 120);
-    root.scrollLeft = drag.startLeft - dx;
+    if (mode === "horizontal") {
+      root.scrollLeft = drag.startLeft - dx;
+      if (drag.slide) drag.slide.scrollTop = drag.startSlideTop - dy;
+    } else {
+      window.scrollTo(0, drag.startWindowY - dy);
+    }
   };
   const onDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragState.current;
@@ -467,6 +524,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     setDragging(false);
     if (!drag?.moved || !root) return;
     suppressClick.current = true; // the release click is not a tap
+    if (mode !== "horizontal") return; // vertical drag rests where released
     // Flick velocity from the last ~120ms of pointer travel;
     // scroll velocity is its negation (drag left = next page).
     const first = drag.samples[0];
@@ -474,6 +532,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const pointerVelocity = last && first && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
     const startPage = nearestSnapPage(drag.startLeft, root.clientWidth, images.length);
     const target = dragSnapPage(root.scrollLeft, root.clientWidth, images.length, -pointerVelocity, startPage);
+    if (target !== startPage) pendingLand.current = target < startPage ? "bottom" : "top";
     navTarget.current = target;
     navLockUntil.current = Date.now() + 700;
     goTo(target);
@@ -493,12 +552,15 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // Shift+wheel is explicit horizontal intent and turns directly.
   // Ctrl/Meta+wheel is pinch-zoom and Alt+wheel is the browser's:
   // never hijack either. Non-passive so page turns can preventDefault.
-  const wheelLockUntil = useRef(0);
+  const wheelState = useRef<WheelOverscrollState>({ accumulated: 0, lastAt: 0, cooldownUntil: 0 });
   useEffect(() => {
     const root = scrollRef.current;
     if (mode !== "horizontal" || !root) return;
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // Genre menu / search dialog open: wheel belongs to it, the
+      // reader behind it neither scrolls nor turns.
+      if (overlayOpen()) { event.preventDefault(); return; }
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? root.clientHeight : 1;
       const delta = (event.shiftKey ? event.deltaY || event.deltaX : event.deltaY) * scale;
       if (Math.abs(delta) < 4) return;
@@ -508,13 +570,18 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           const canScroll = delta > 0
             ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - 1
             : slide.scrollTop > 0;
-          if (canScroll) return; // native slide scroll
+          if (canScroll) {
+            // Native slide scroll: banked overscroll from an earlier
+            // edge touch must not carry into the next edge.
+            wheelState.current = { ...wheelState.current, accumulated: 0 };
+            return;
+          }
         }
       }
       event.preventDefault();
-      if (Date.now() < wheelLockUntil.current) return;
-      wheelLockUntil.current = Date.now() + 400;
-      advance(delta > 0 ? 1 : -1);
+      const { turn, state } = wheelOverscrollStep(wheelState.current, delta, Date.now());
+      wheelState.current = state;
+      if (turn) advance(turn);
     };
     root.addEventListener("wheel", onWheel, { passive: false });
     return () => root.removeEventListener("wheel", onWheel);
@@ -528,7 +595,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // gaps are 0 at every viewport. Root padding/footer below the
   // reader can no longer offset the surface. (The old
   // calc(100dvh - 12rem) ignored the three 1px chrome borders.)
-  const wrapper = mode === "vertical" ? "flex flex-col" : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"}`;
+  const wrapper = mode === "vertical" ? `flex select-none flex-col ${dragging ? "cursor-grabbing" : "cursor-grab"}` : `ks-no-scrollbar flex h-full w-full overflow-x-auto overflow-y-hidden overscroll-contain select-none ${dragging ? "cursor-grabbing snap-none" : "cursor-grab snap-x snap-mandatory"}`;
 
   return (
     <main className={mode === "horizontal" ? "fixed inset-x-0 bottom-0 top-[65px] z-30 flex flex-col overflow-hidden bg-black pb-[calc(65px+env(safe-area-inset-bottom,0px))]" : "min-h-[calc(100dvh-4rem)] overflow-x-clip bg-black pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}>

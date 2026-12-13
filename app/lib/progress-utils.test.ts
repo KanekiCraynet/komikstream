@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragSnapPage, genreMenuIndex, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft } from "./progress-utils";
+import { dragSnapPage, genreMenuIndex, keyboardScrollDelta, nearestSnapPage, queuedPageTarget, relativePageOffset, snapLeft, wheelOverscrollStep, type WheelOverscrollState } from "./progress-utils";
 
 describe("snapLeft", () => {
   it("is exact when the container sits at the wrapper edge", () => {
@@ -64,5 +64,64 @@ describe("reader navigation polish", () => {
     expect(relativePageOffset(50, 100, 200)).toBe(0);
     expect(relativePageOffset(500, 100, 200)).toBe(1);
     expect(relativePageOffset(150, 100, 0)).toBe(0);
+  });
+});
+
+describe("keyboard vertical scroll", () => {
+  it("steps arrows and pages by viewport fraction", () => {
+    expect(keyboardScrollDelta("ArrowDown", 1000)).toBe(400);
+    expect(keyboardScrollDelta("ArrowUp", 1000)).toBe(-400);
+    expect(keyboardScrollDelta("PageDown", 1000)).toBe(900);
+    expect(keyboardScrollDelta("PageUp", 1000)).toBe(-900);
+    expect(keyboardScrollDelta(" ", 1000)).toBe(900);
+    expect(keyboardScrollDelta(" ", 1000, true)).toBe(-900);
+  });
+
+  it("ignores non-scroll keys and floors tiny viewports", () => {
+    expect(keyboardScrollDelta("ArrowLeft", 1000)).toBeNull();
+    expect(keyboardScrollDelta("a", 1000)).toBeNull();
+    expect(keyboardScrollDelta("ArrowDown", 100)).toBe(80);
+  });
+});
+
+describe("wheel overscroll symmetric cooldown", () => {
+  const fresh: WheelOverscrollState = { accumulated: 0, lastAt: 0, cooldownUntil: 0 };
+
+  it("accumulates small trackpad deltas before turning", () => {
+    const a = wheelOverscrollStep(fresh, 25, 1000);
+    expect(a.turn).toBe(0);
+    const b = wheelOverscrollStep(a.state, 25, 1050);
+    expect(b.turn).toBe(0);
+    const c = wheelOverscrollStep(b.state, 25, 1100);
+    expect(c.turn).toBe(1);
+  });
+
+  it("turns on one mouse-wheel notch in either direction", () => {
+    expect(wheelOverscrollStep(fresh, 100, 1000).turn).toBe(1);
+    expect(wheelOverscrollStep(fresh, -100, 1000).turn).toBe(-1);
+  });
+
+  it("swallows the momentum tail for the same cooldown both ways", () => {
+    for (const dir of [1, -1] as const) {
+      const turned = wheelOverscrollStep(fresh, 100 * dir, 1000);
+      expect(turned.turn).toBe(dir);
+      // Tail deltas inside the cooldown never turn again.
+      const tail = wheelOverscrollStep(turned.state, 100 * dir, 1300);
+      expect(tail.turn).toBe(0);
+      const tail2 = wheelOverscrollStep(tail.state, 100 * dir, 1699);
+      expect(tail2.turn).toBe(0);
+      // After the cooldown a fresh deliberate overscroll turns.
+      expect(wheelOverscrollStep(tail2.state, 100 * dir, 1700).turn).toBe(dir);
+    }
+  });
+
+  it("restarts accumulation on direction flip or idle pause", () => {
+    const a = wheelOverscrollStep(fresh, 50, 1000);
+    const flipped = wheelOverscrollStep(a.state, -50, 1050);
+    expect(flipped.turn).toBe(0);
+    expect(flipped.state.accumulated).toBe(-50);
+    const stale = wheelOverscrollStep(a.state, 50, 2000);
+    expect(stale.turn).toBe(0);
+    expect(stale.state.accumulated).toBe(50);
   });
 });
