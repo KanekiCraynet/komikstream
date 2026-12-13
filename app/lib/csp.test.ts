@@ -33,7 +33,9 @@ describe("vercel.json CSP", () => {
 // Rewrites run after the filesystem, so existing /assets files still serve
 // statically; only stale/missing hashes hit the static 404 instead of the
 // SSR function (which logged "No route matches URL" per probe). Clerk
-// /__clerk/* and the analytics script likewise bypass the function.
+// /__clerk/* must NOT be rewritten here: a rewrite forwards the app Host
+// and Clerk 400s host_invalid — the root middleware proxies it instead
+// (clerk-proxy.server.ts).
 describe("vercel.json rewrites", () => {
   const rewrites = Object.fromEntries(
     (vercel.rewrites ?? []).map((r: { source: string; destination: string }) => [
@@ -42,8 +44,8 @@ describe("vercel.json rewrites", () => {
     ]),
   );
 
-  it("proxies Clerk frontend API path to the Clerk domain", () => {
-    expect(rewrites["/__clerk/:path*"]).toBe("https://clerk.kuromanga.id/:path*");
+  it("does not rewrite Clerk frontend API path (middleware proxies it)", () => {
+    expect(rewrites["/__clerk/:path*"]).toBeUndefined();
   });
 
   it("serves the analytics script from Vercel's CDN, not the function", () => {

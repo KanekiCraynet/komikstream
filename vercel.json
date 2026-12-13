@@ -34,10 +34,6 @@
   ],
   "rewrites": [
     {
-      "source": "/__clerk/:path*",
-      "destination": "https://clerk.kuromanga.id/:path*"
-    },
-    {
       "source": "/_vercel/insights/script.js",
       "destination": "https://cdn.vercel-insights.com/v1/script.js"
     },
