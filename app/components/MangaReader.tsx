@@ -111,13 +111,13 @@ function ReaderPage({ url, index, chapterId, horizontal }: { url: string; index:
   }
   const src = withRetry(readerAttemptSource(attempt, primary, alternate), nonce + attempt);
   return (
-    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
+    <div ref={wrapRef} data-idx={index} className={`relative w-full shrink-0 snap-start ${horizontal ? "flex h-[calc(100dvh-11rem)] items-start justify-center overflow-hidden" : ""} ${loaded ? "" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
         // Never gate visibility on onLoad: long-strip pages stream
         // progressively long before the full download fires load.
-        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className="relative block h-auto w-full"
+        alt={`Halaman ${index + 1} ${chapterLabel(chapterId)}`} className={horizontal ? "relative block h-full w-auto max-w-full object-contain" : "relative block h-auto w-full"}
         loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "low"} decoding="async"
         onLoad={(e) => { if (e.currentTarget.naturalWidth > 0) setLoaded(true); else scheduleRetry(); }}
         onError={() => { if (!loaded) scheduleRetry(); }} />
@@ -251,8 +251,10 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
     const next = page + direction;
     if (next < 0 || next >= images.length) return;
     goTo(next);
-    scrollRef.current?.querySelector<HTMLElement>(`[data-idx="${next}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" });
+    const root = scrollRef.current;
+    const el = root?.querySelector<HTMLElement>(`[data-idx="${next}"]`);
+    if (root && el && mode === "horizontal") root.scrollTo({ left: el.offsetLeft, behavior: "smooth" });
+    else el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [images.length, mode, page, goTo]);
 
   useEffect(() => {
@@ -265,14 +267,31 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   }, [advance]);
 
   useEffect(() => {
-    if (!resumed.current && page > 0 && scrollRef.current) {
-      const element = scrollRef.current.querySelector<HTMLElement>(`[data-idx="${page}"]`);
-      if (element) {
-        element.scrollIntoView({ block: "start" });
-        resumed.current = true;
-      }
-    }
-  }, [page]);
+    if (resumed.current || page <= 0 || !scrollRef.current) return;
+    const root = scrollRef.current;
+    const element = root.querySelector<HTMLElement>(`[data-idx="${page}"]`);
+    if (!element) return;
+    const jump = () => {
+      if (mode === "horizontal") root.scrollTo({ left: element.offsetLeft });
+      else element.scrollIntoView({ block: "start" });
+    };
+    jump();
+    // Placeholder heights change as earlier pages load; re-anchor once
+    // so resume does not drift to a different page (placeholder shift).
+    const timer = setTimeout(() => { jump(); resumed.current = true; }, 600);
+    return () => clearTimeout(timer);
+  }, [page, mode]);
+  // Switching mode keeps the current page instead of recomputing from
+  // the old scroll position.
+  const firstMode = useRef(true);
+  useEffect(() => {
+    if (firstMode.current) { firstMode.current = false; return; }
+    const root = scrollRef.current;
+    const el = root?.querySelector<HTMLElement>(`[data-idx="${pageRef.current}"]`);
+    if (!root || !el) return;
+    if (mode === "horizontal") root.scrollTo({ left: el.offsetLeft });
+    else el.scrollIntoView({ block: "start" });
+  }, [mode]);
 
   // History page follows free scrolling in both modes. Vertical:
   // page containing the viewport centre line (long-strip pages are

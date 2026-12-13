@@ -215,7 +215,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
           {/* ── RIGHT: POPULAR SIDEBAR ── */}
           <aside className="flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-20">
-            <PopularSection popular={popular} fallback={manga.slice(0, 10)} />
+            <PopularSection popular={popular} />
             <section className="ks-panel" aria-label="Jelajahi katalog">
               <p className="font-display text-lg font-extrabold tracking-tight">{total} judul siap dibaca</p>
               <p className="mt-1 text-sm leading-6 text-muted">Filter genre, cari judul favorit, dan lanjutkan chapter terbaru.</p>
@@ -232,18 +232,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </aside>
         </div>
 
-        {/* ── CATALOG CTA ── */}
-        <section className="mt-8">
-          <div className="ks-panel text-center sm:flex sm:items-center sm:justify-between sm:text-left">
-            <div>
-              <p className="font-display text-xl font-extrabold tracking-tight">Ada {total} judul untuk dijelajahi</p>
-              <p className="mt-1 text-sm text-muted">Dari rilis terbaru sampai seri legendaris.</p>
-            </div>
-            <Link to="/manga" className="ks-focus ks-btn-primary mt-4 shrink-0 sm:mt-0">
-              Jelajahi semua
-            </Link>
-          </div>
-        </section>
       </div>
     </div>
   );

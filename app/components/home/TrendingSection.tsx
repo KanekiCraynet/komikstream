@@ -20,7 +20,7 @@ export default function TrendingSection({ items }: { items: HomeCardItem[] }) {
           const m = mergeMetadata(item.chapters, item.genres);
           const slug = item.topChapters[0]?.slug ?? chSlug(item);
           return (
-            <div key={item.id} className="w-[144px] flex-shrink-0 lg:w-[calc(20%_-_0.6rem_-_1px)]">
+            <div key={item.id} className="w-[38vw] max-w-[160px] flex-shrink-0 sm:w-[160px] lg:w-[calc((100%-3rem)/5)] lg:max-w-none">
               <Link
                 to={slug ? `/${slug}` : `/manga/${item.slug}`}
                 className="ks-focus group block cursor-pointer"
@@ -39,7 +39,7 @@ export default function TrendingSection({ items }: { items: HomeCardItem[] }) {
                   )}
                 </div>
                 <div className="mt-2">
-                  <span className="block truncate text-sm font-semibold leading-5 text-white transition-colors group-hover:text-purple-soft">
+                  <span className="line-clamp-2 block min-h-10 text-sm font-semibold leading-5 text-white transition-colors group-hover:text-purple-soft">
                     {item.title}
                   </span>
                   <span className="mt-0.5 block h-5 truncate text-meta leading-5 text-muted">{slug ? (item.topChapters[0]?.label ?? labelChapter(slug)) : "\u00a0"}</span>

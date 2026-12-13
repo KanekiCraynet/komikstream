@@ -76,7 +76,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
           <div className="min-w-0 flex-1 pb-1">
             <p className="ks-eyebrow">Unggulan minggu ini</p>
-            <h1 className="mt-2 line-clamp-3 font-display text-2xl font-extrabold leading-[1.12] tracking-tight min-[400px]:text-3xl sm:line-clamp-2 sm:min-h-[2.24em] sm:text-5xl">
+            <h1 className="mt-2 line-clamp-3 min-h-[2.24em] font-display text-2xl font-extrabold leading-[1.12] tracking-tight min-[400px]:text-3xl sm:line-clamp-2 sm:min-h-[2.24em] sm:text-5xl">
               {active.title}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta sm:mt-4 sm:text-sm text-muted">
@@ -89,11 +89,11 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {active.chapterLabel && <span>{active.chapterLabel} terbaru</span>}
 {active.status && <span>{active.status}</span>}
             </div>
-            <p className="mt-2.5 line-clamp-2 max-w-3xl text-sm leading-6 sm:line-clamp-3 text-faint sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
+            <p className="mt-2.5 line-clamp-2 min-h-12 max-w-3xl text-sm leading-6 sm:line-clamp-3 text-faint sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
               {active.synopsis || "Sinopsis belum tersedia untuk judul ini."}
             </p>
             {!!active.genres?.length && (
-              <div className="mt-4 flex flex-wrap gap-1.5">
+              <div className="mt-4 flex min-h-7 flex-wrap gap-1.5">
                 {active.genres.slice(0, 4).map((g) => (
                   <span key={g} className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-xs font-semibold text-muted">{g}</span>
                 ))}
@@ -103,16 +103,13 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {active.chapterCount ? (
                 <Link to={active.href} className="ks-focus ks-btn-primary">
                   <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
-                  Mulai baca
+                  Baca chapter terbaru
                 </Link>
               ) : (
                 <Link to={active.detailHref} className="ks-focus ks-btn-primary">
                   Lihat detail
                 </Link>
               )}
-              <Link to="/manga" className="ks-focus ks-btn-ghost hidden sm:inline-flex">
-                Jelajahi katalog
-              </Link>
             </div>
           </div>
         </div>

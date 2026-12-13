@@ -32,6 +32,10 @@ describe("chapter numbering", () => {
     expect(formatRating("8.75")).toBe("8,8");
     expect(formatRating("8,8")).toBe("8,8");
     expect(formatRating("-")).toBeUndefined();
+    expect(formatRating("85")).toBe("8,5");
+    expect(formatRating("100")).toBe("10,0");
+    expect(formatRating("101")).toBeUndefined();
+    expect(formatRating("0")).toBeUndefined();
   });
 });
 

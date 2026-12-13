@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { publicCacheHeaders } from "~/lib/cache-headers";
 import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
@@ -10,6 +10,7 @@ import { extractGenres, mergeMetadata, metadataChapters, ratingOf } from "~/lib/
 import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/chapter-label";
 import { offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import { relativeChapterTime } from "~/lib/catalog";
+import { listGuestHistory } from "~/lib/progress";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 
 const CHAPTER_PAGE_SIZE = 30;
@@ -128,6 +129,11 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
   const [showSynopsis, setShowSynopsis] = useState(false);
   const [chapterQuery, setChapterQuery] = useState(chq);
+  const [resume, setResume] = useState<{ chapterId: string; label?: string } | null>(null);
+  useEffect(() => {
+    const hit = listGuestHistory().find((e) => e.detailHref === `/manga/${manga.slug}`);
+    if (hit) setResume({ chapterId: hit.chapterId, label: hit.chapterLabel });
+  }, [manga.slug]);
   const metadata = mergeMetadata(manga.chapters, manga.genres);
   const metaChapters = metadataChapters(manga.chapters, manga.genres);
   const chapterTotal = totalChapters;
@@ -148,17 +154,17 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/90 to-ink/60" />
         <nav aria-label="Breadcrumb" className="ks-container flex flex-wrap items-center gap-x-2 pt-3 text-meta text-faint"><Link className="ks-focus inline-flex min-h-12 items-center rounded hover:text-white" to="/">Beranda</Link><span aria-hidden="true">/</span><Link className="ks-focus inline-flex min-h-12 items-center rounded hover:text-white" to="/manga">Katalog</Link><span aria-hidden="true">/</span><span className="line-clamp-1 min-w-0 text-muted">{manga.title}</span></nav>
         <div className="ks-container grid grid-cols-[104px_minmax(0,1fr)] gap-x-3.5 gap-y-5 pb-7 pt-1 min-[400px]:grid-cols-[120px_minmax(0,1fr)] sm:gap-x-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
-          <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-2 backdrop-blur sm:p-3">
+          <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-2 backdrop-blur sm:p-3 md:row-span-2">
             <div className="overflow-hidden rounded-lg">
               {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>}
             </div>
-            <dl className="mt-3 space-y-2 text-meta">
+            <dl className="mt-3 space-y-2 text-xs sm:text-meta">
               {ratingOf(manga.chapters, manga.genres) && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {ratingOf(manga.chapters, manga.genres)}</dd></div>}
               {chapterTotal > 0 && <div className="flex justify-between gap-2"><dt className="text-faint">Chapter</dt><dd className="font-semibold text-white">{chapterTotal}</dd></div>}
               {metadata.status && <div className="flex justify-between gap-2"><dt className="text-faint">Status</dt><dd className="font-semibold text-white">{metadata.status}</dd></div>}
               {metadata.type && <div className="flex justify-between gap-2"><dt className="text-faint">Tipe</dt><dd className="font-semibold text-white">{metadata.type}</dd></div>}
-              {metadata.author && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Penulis</dt><dd className="truncate text-right font-semibold text-white">{metadata.author}</dd></div>}
-              {metadata.artist && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Ilustrator</dt><dd className="truncate text-right font-semibold text-white">{metadata.artist}</dd></div>}
+              {metadata.author && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Penulis</dt><dd className="min-w-0 break-words text-right font-semibold text-white">{metadata.author}</dd></div>}
+              {metadata.artist && <div className="flex justify-between gap-2"><dt className="shrink-0 text-faint">Ilustrator</dt><dd className="min-w-0 break-words text-right font-semibold text-white">{metadata.artist}</dd></div>}
               {metadata.release && <div className="flex justify-between gap-2"><dt className="text-faint">Rilis</dt><dd className="font-semibold text-white">{metadata.release}</dd></div>}
             </dl>
           </div>
@@ -167,17 +173,17 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
             <h1 className="mt-1.5 font-display text-2xl font-extrabold leading-[1.18] tracking-[-0.01em] min-[400px]:text-3xl tracking-tight sm:text-4xl lg:text-5xl">{manga.title}</h1>
             {metadata.otherTitle && <p className="mt-3 line-clamp-1 max-w-3xl text-sm leading-6 text-faint" title={metadata.otherTitle}>{metadata.otherTitle}</p>}
             {metadata.reader && <p className="mt-4 text-sm text-muted">{metadata.reader} pembaca</p>}
-            <div className="mt-5">
+          </div>
+          <div className="col-span-2 min-w-0 md:col-span-1 md:col-start-2">
             {genreList.length ? <div className="flex flex-wrap gap-2">{genreList.map((genre) => <Link key={genre.slug} to={`/manga?genre=${genre.slug}`} className="ks-focus ks-chip">{genre.name}</Link>)}</div> : null}
             {metadata.synopsis ? <><p className="mt-5 max-w-3xl text-body leading-7 text-muted">{showSynopsis || metadata.synopsis.length <= 280 ? metadata.synopsis : `${metadata.synopsis.slice(0, 280).replace(/\s+\S*$/, "")}…`}</p>{metadata.synopsis.length > 220 && <button type="button" onClick={() => setShowSynopsis((v) => !v)} aria-expanded={showSynopsis} className="ks-focus mt-1 inline-flex min-h-12 items-center text-sm font-semibold text-purple-soft hover:text-white">{showSynopsis ? "Sembunyikan" : "Baca selengkapnya"}</button>}</> : <p className="mt-5 text-sm italic text-faint">Sinopsis belum tersedia untuk judul ini.</p>}
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted">
               {metadata.series && <div><dt className="inline text-faint">Seri: </dt><dd className="inline font-medium text-muted">{metadata.series}</dd></div>}
             </dl>
             <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
-              {firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus inline-flex min-h-12 items-center justify-center rounded-lg px-3 text-sm font-semibold text-purple-soft underline-offset-4 hover:underline">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
+              {resume ? <><Link to={`/${resume.chapterId}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Lanjut {resume.label ?? "membaca"}</Link>{firstSlug && firstSlug !== resume.chapterId && <Link to={`/${firstSlug}`} className="ks-focus inline-flex min-h-12 items-center justify-center rounded-lg px-3 text-sm font-semibold text-purple-soft underline-offset-4 hover:underline">Baca dari awal</Link>}</> : firstSlug && latestSlug && firstSlug !== latestSlug ? <><Link to={`/${firstSlug}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca dari awal</Link><Link to={`/${latestSlug}`} className="ks-focus inline-flex min-h-12 items-center justify-center rounded-lg px-3 text-sm font-semibold text-purple-soft underline-offset-4 hover:underline">Chapter terbaru</Link></> : latestSlug ? <Link to={`/${latestSlug}`} className="ks-focus ks-btn-primary col-span-2 w-full sm:w-auto"><svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Baca sekarang</Link> : null}
               <BookmarkButton slug={manga.slug} title={manga.title} cover={cover} chapterLabel={latestSlug ? chapterLabel(latestSlug) : undefined} variant="detail" />
               <ShareButton title={manga.title} url={`${SITE_ORIGIN}/manga/${encodeURIComponent(manga.slug)}`} />
-            </div>
             </div>
           </div>
         </div>
@@ -206,7 +212,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           <ol className="overflow-hidden rounded-xl border border-border bg-ink/30">
             {metaPage.map((chapter, index) => (
               <li key={chapter.slug} className={index > 0 ? "border-t border-border/60" : ""}>
-                <Link className="ks-focus group flex h-16 items-center gap-3 px-4 transition hover:bg-purple/[0.08] sm:gap-4 sm:px-5" to={`/${chapter.slug}`}>
+                <Link className="ks-focus group flex h-16 items-center gap-3 px-3 sm:px-4 transition hover:bg-purple/[0.08] sm:gap-4 sm:px-5" to={`/${chapter.slug}`}>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-faint transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
@@ -220,7 +226,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           <ol className="overflow-hidden rounded-xl border border-border bg-ink/30">
             {dbPage.map((chapter, index) => { const apiChapter = apiChapters.get(chapter.chapterId); return (
               <li key={chapter.id} className={index > 0 ? "border-t border-border/60" : ""}>
-                <Link className="ks-focus group flex h-16 items-center gap-3 px-4 transition hover:bg-purple/[0.08] sm:gap-4 sm:px-5" to={`/${chapter.chapterId}`}>
+                <Link className="ks-focus group flex h-16 items-center gap-3 px-3 sm:px-4 transition hover:bg-purple/[0.08] sm:gap-4 sm:px-5" to={`/${chapter.chapterId}`}>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-faint transition group-hover:border-purple/60 group-hover:bg-purple group-hover:text-white">
                     <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
                   </span>
@@ -234,14 +240,14 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
           </ol>
         ) : <div className="rounded-xl border border-border bg-ink/30 px-6 py-10 text-center"><p className="text-sm text-muted">Chapter untuk judul ini belum tersedia. Bookmark dulu, nanti muncul di sini saat rilis.</p><Link to="/manga" className="ks-focus ks-btn-primary mt-5">Jelajahi katalog</Link></div>}
         {chpageCount > 1 && (
-          <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination chapter">
-            <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}>← Sebelumnya</Link>
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3" aria-label="Pagination chapter">
+            <Link to={pageHref(searchParams, "chpage", chpage - 1)} aria-disabled={chpage <= 1} className={`ks-focus ks-page-btn ${chpage <= 1 ? "pointer-events-none opacity-40" : ""}`}><span aria-hidden="true">←</span><span className="hidden min-[420px]:inline"> Sebelumnya</span></Link>
             {pageWindow(chpage, chpageCount).map((n, i) => n === "…"
               ? <span key={`gap-${i}`} className="px-1 text-faint" aria-hidden="true">…</span>
               : <Link key={n} to={pageHref(searchParams, "chpage", n)} aria-label={`Halaman ${n}`}
                   aria-current={chpage === n ? "page" : undefined}
                   className={`ks-focus ks-page-btn px-0 ${chpage === n ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{n}</Link>)}
-            <Link to={pageHref(searchParams, "chpage", chpage + 1)} aria-disabled={chpage >= chpageCount} className={`ks-focus ks-page-btn ${chpage >= chpageCount ? "pointer-events-none opacity-40" : ""}`}>Berikutnya →</Link>
+            <Link to={pageHref(searchParams, "chpage", chpage + 1)} aria-disabled={chpage >= chpageCount} className={`ks-focus ks-page-btn ${chpage >= chpageCount ? "pointer-events-none opacity-40" : ""}`}><span className="hidden min-[420px]:inline">Berikutnya </span><span aria-hidden="true">→</span></Link>
           </nav>
         )}
        </div>

@@ -15,14 +15,12 @@ const POPULAR_PERIODS = [
 
 export default function PopularSection({
   popular,
-  fallback,
 }: {
   popular: { weekly: PopularItem[]; monthly: PopularItem[]; allTime: PopularItem[] };
-  fallback: PopularItem[];
 }) {
   const [rankingPeriod, setRankingPeriod] = useState(0);
   const popularLists = [popular.weekly, popular.monthly, popular.allTime];
-  const popularList = (popularLists[rankingPeriod]?.length ? popularLists[rankingPeriod] : fallback) ?? [];
+  const popularList = popularLists[rankingPeriod] ?? [];
   return (
     <>
     <section className="ks-panel" aria-labelledby="popular-heading">
@@ -73,7 +71,7 @@ export default function PopularSection({
                   <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-faint border border-white/10"}`}>{index + 1}</span>
                 </div>
                 <div className="min-w-0 flex-1 overflow-hidden">
-                  <span className="line-clamp-2 block text-sm font-bold leading-5 text-white transition-colors group-hover:text-purple-soft">
+                  <span className="line-clamp-2 block min-h-10 text-sm font-bold leading-5 text-white transition-colors group-hover:text-purple-soft">
                     {item.title}
                   </span>
                   <p className="mt-1 line-clamp-1 h-4 text-xs leading-4 text-faint">

@@ -7,18 +7,20 @@ export default function SearchOverlay() {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
   const location = useLocation();
   useEffect(() => { setOpen(false); }, [location.pathname, location.search]);
   useEffect(() => {
-    if (!open || query.trim().length < 2) { setSuggestions([]); setSearched(false); return; }
-    setSearched(false);
+    if (!open || query.trim().length < 2) { setSuggestions([]); setSearched(false); setLoading(false); return; }
+    setSearched(false); setLoading(true);
+    const ctrl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/search-suggest?q=${encodeURIComponent(query.trim())}`)
+      fetch(`/api/search-suggest?q=${encodeURIComponent(query.trim())}`, { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : []))
-        .then((rows) => { setSuggestions(Array.isArray(rows) ? rows : []); setSearched(true); })
-        .catch(() => { setSuggestions([]); setSearched(true); });
+        .then((rows) => { setSuggestions(Array.isArray(rows) ? rows : []); setSearched(true); setLoading(false); })
+        .catch((e) => { if (e?.name !== "AbortError") { setSuggestions([]); setSearched(true); setLoading(false); } });
     }, 200);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); ctrl.abort(); };
   }, [open, query]);
 
   useEffect(() => {
@@ -75,18 +77,19 @@ export default function SearchOverlay() {
               <span aria-hidden="true">×</span>
             </button>
           </form>
-          {searched && suggestions.length === 0 && (
+          {loading && <p className="px-4 py-6 text-center text-sm text-faint" role="status">Mencari…</p>}
+          {!loading && searched && suggestions.length === 0 && (
             <div className="px-4 py-8 text-center">
               <p className="text-sm text-muted">Tidak ada hasil untuk “{query.trim()}”.</p>
               <p className="mt-1 text-xs text-faint">Coba kata kunci lain, atau jelajahi katalog.</p>
               <Link to="/manga" onClick={() => setOpen(false)} className="ks-focus ks-btn-primary mt-4">Jelajahi katalog</Link>
             </div>
           )}
-          {suggestions.length > 0 && (
+          {!loading && suggestions.length > 0 && (
             <ul className="mt-2 max-h-[55dvh] divide-y overflow-y-auto overscroll-contain divide-white/[0.06]" aria-label="Saran pencarian">
               {suggestions.map((s) => (
                 <li key={s.slug}>
-                  <Link to={`/manga/${s.slug}`} onClick={() => setOpen(false)} className="ks-focus flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06]">
+                  <Link to={`/manga/${encodeURIComponent(s.slug)}`} onClick={() => setOpen(false)} className="ks-focus flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06]">
                     {s.cover ? <img referrerPolicy="no-referrer" src={s.cover} alt="" width={32} height={44} className="h-12 w-8 shrink-0 rounded bg-white/[0.08] object-cover" /> : <span className="h-12 w-8 shrink-0 rounded bg-white/[0.08]" aria-hidden="true" />}
                     <span className="truncate text-sm font-semibold text-white">{s.title}</span>
                   </Link>

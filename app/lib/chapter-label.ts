@@ -85,7 +85,10 @@ export function canonicalLatestChapterId(ids: string[]): string | undefined {
 export function parseRating(raw?: string | number | null): number | undefined {
   if (raw === null || raw === undefined || raw === "" || raw === "-") return undefined;
   const n = typeof raw === "number" ? raw : parseFloat(String(raw).replace(",", "."));
-  return Number.isFinite(n) ? n : undefined;
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  // Sources mix 0-10 and 0-100 scales; display/JSON-LD/stars are 0-10.
+  if (n <= 10) return n;
+  return n <= 100 ? n / 10 : undefined;
 }
 
 /** Rating display: one decimal, Indonesian comma ("9" -> "9,0"). */
