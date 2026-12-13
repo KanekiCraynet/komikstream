@@ -29,7 +29,9 @@ export type MangaMetadata = {
  *  bernama Y ini bercerita tentang ..." -> the actual story text. */
 export function cleanSynopsis(raw?: string): string | undefined {
   if (!raw) return undefined;
-  let s = raw.trim();
+  let s = raw.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
   // Any scraper template that ends in "bercerita tentang" within the
   // opening clause is boilerplate, whatever its exact wording
   // ("Baca komik X bahasa Indonesia ...", "Manhwa X yang dibuat ...").
@@ -60,8 +62,8 @@ export function cleanPersonName(raw?: unknown): string | undefined {
   if (!input.trim()) return undefined;
   let text = input
     .replace(/<[^>]*>/g, " ")
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => { const n = parseInt(hex, 16); return n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " "; })
+    .replace(/&#(\d+);/g, (_, dec) => { const n = Number(dec); return n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " "; })
     .replace(/&(?:amp|#38);/gi, "&").replace(/&(?:quot|#34);/gi, '"')
     .replace(/&(?:apos|#39);/gi, "'").replace(/&nbsp;/gi, " ")
     .replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi, " ")
@@ -73,6 +75,12 @@ export function cleanPersonName(raw?: unknown): string | undefined {
   while (label.test(text)) text = text.replace(label, "").trim();
   text = text.replace(/^(?:author|artist|illustrator|penulis|ilustrator|komikus)\s*[:\-–]\s*/i, "");
   text = text.replace(/\b(?:unknown|n\/a|null|none|tidak diketahui)\b/gi, " ").replace(/\s+/g, " ").trim();
+  // Scraper wiki tags: "[Add ...]" leftovers and unbalanced parens
+  // ("DUBU (Redice Studio, DISCIPLES (Redice Studio) [Add, Redice Studio").
+  text = text.replace(/\[\s*add\b[^\]]*\]?/gi, " ").replace(/\[[^\]]*\]/g, " ")
+    .replace(/\s+/g, " ").trim();
+  if ((text.match(/\(/g) ?? []).length !== (text.match(/\)/g) ?? []).length)
+    text = text.replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
   if (!text || /^(?:-|—)$/.test(text)) return undefined;
   const seen = new Set<string>();
   const names = text.split(/\s*(?:,|;|\||\/|&|\band\b|\bdan\b)\s*/i)
@@ -101,8 +109,8 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
     typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined;
   m.synopsis = cleanSynopsis(str(m.synopsis) ?? str(m.description) ?? str(m.summary));
   m.rating = formatRating(m.rating ?? str(m.score));
-  m.author = cleanPersonName(m.author ?? m.authors);
-  m.artist = cleanPersonName(m.artist ?? m.illustrator ?? m.artists);
+  m.author = cleanPersonName(m.author) ?? cleanPersonName(m.authors);
+  m.artist = cleanPersonName(m.artist) ?? cleanPersonName(m.illustrator) ?? cleanPersonName(m.artists);
   delete m.illustrator;
   m.searchAlt = [str(m.otherTitle), str(m.alternativeTitle), str(m.alternativeTitles), str(m.altTitle)]
     .filter(Boolean).join(", ") || undefined;
@@ -115,10 +123,10 @@ export function parseMangaMetadata(raw: unknown): MangaMetadata {
     m.status = /berjalan|ongoing|on going|publishing|updating/.test(st) ? "Berjalan"
       : /tamat|completed|complete|finished|end/.test(st) ? "Tamat" : m.status.trim();
   }
-  if (typeof m.type === "string") {
-    const t = m.type.trim().toLowerCase();
-    m.type = t === "manhwa" ? "Manhwa" : t === "manga" ? "Manga"
-      : t === "manhua" ? "Manhua" : m.type.trim();
+  {
+    const hay = `${typeof m.type === "string" ? m.type : ""} ${JSON.stringify(m.genres ?? "")}`.toLowerCase();
+    m.type = /\bmanhwa\b/.test(hay) ? "Manhwa" : /\bmanhua\b/.test(hay) ? "Manhua"
+      : /\bmanga\b/.test(hay) ? "Manga" : undefined;
   }
   if (typeof m.release === "string") {
     const year = m.release.match(/(?:19|20)\d{2}/);
@@ -174,8 +182,10 @@ export function extractGenres(raw: unknown): GenreItem[] {
         if (seen.has(gslug)) return;
         seen.set(gslug, n); void slug;
       };
-      if (typeof obj.name === "string") add(obj.name, obj.slug);
-      else if (typeof obj.title === "string") add(obj.title, obj.slug);
+      if (!Array.isArray(obj.chapters)) {
+        if (typeof obj.name === "string") add(obj.name, obj.slug);
+        else if (typeof obj.title === "string") add(obj.title, obj.slug);
+      }
       for (const key of ["genres", "items", "tags"]) if (Array.isArray(obj[key])) walk(obj[key]);
     }
   };
@@ -248,8 +258,8 @@ export function slimMetadata(raw: unknown, keepChapters = 3): unknown {
   const head = { ...(raw[0] as Record<string, unknown>) };
   if (typeof head.synopsis === "string") head.synopsis = cleanSynopsis(head.synopsis);
   if (typeof head.description === "string") head.description = cleanSynopsis(head.description);
-  head.author = cleanPersonName(head.author ?? head.authors);
-  head.artist = cleanPersonName(head.artist ?? head.illustrator ?? head.artists);
+  head.author = cleanPersonName(head.author) ?? cleanPersonName(head.authors);
+  head.artist = cleanPersonName(head.artist) ?? cleanPersonName(head.illustrator) ?? cleanPersonName(head.artists);
   delete head.illustrator;
   if (!head.author) delete head.author;
   if (!head.artist) delete head.artist;
@@ -285,4 +295,15 @@ export function latestChapterMeta(chapters: unknown, genres?: unknown) {
     count++;
   }
   return { slug: latest.slug, label: chapterLabelShort([latest.title, latest.slug], latest.number), count };
+}
+
+/** Single genre list for every surface: both blobs, deduped, sorted. */
+export function genresOf(chapters: unknown, genres?: unknown): GenreItem[] {
+  const seen = new Map<string, string>();
+  for (const g of [...extractGenres(genres), ...extractGenres(chapters),
+    ...extractGenres(parseMangaMetadata(chapters).genres),
+    ...extractGenres(parseMangaMetadata(genres).genres)])
+    if (!seen.has(g.slug)) seen.set(g.slug, g.name);
+  return [...seen.entries()].map(([slug, name]) => ({ name, slug }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

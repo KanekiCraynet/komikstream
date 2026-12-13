@@ -109,7 +109,7 @@ function ReaderPage({ url, index, chapterId, horizontal, active }: { url: string
 
   if (failed) {
     return (
-      <div data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} className={`flex min-h-60 w-full shrink-0 snap-start snap-always scroll-mt-[129px] flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
+      <div data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} className={`flex aspect-[1/3] min-h-60 w-full shrink-0 snap-start snap-always scroll-mt-[129px] flex-col items-center justify-center gap-3 bg-elevated px-6 py-10 text-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""}`}>
         <p className="text-sm font-bold text-muted">Halaman {index + 1} gagal dimuat</p>
         <button type="button" tabIndex={hidden ? -1 : undefined} className="ks-btn-ghost min-h-12 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft" onClick={() => { setFailed(false); setLoaded(false); setAttempt(0); setNonce((n) => n + 1); }}>Coba lagi</button>
       </div>
@@ -120,7 +120,7 @@ function ReaderPage({ url, index, chapterId, horizontal, active }: { url: string
     // tabIndex -1: scrollable slides are sequential-focus stops in
     // some browsers, so Tab walked every page; -1 keeps the slide
     // programmatically focusable without joining the tab order.
-    <div ref={wrapRef} data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} className={`relative w-full shrink-0 snap-start snap-always scroll-mt-[129px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[3/4] bg-elevated"}`} aria-busy={!loaded}>
+    <div ref={wrapRef} data-idx={index} tabIndex={horizontal ? -1 : undefined} inert={hidden} aria-hidden={hidden || undefined} className={`relative w-full shrink-0 snap-start snap-always scroll-mt-[129px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-soft ${horizontal ? "ks-no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain" : ""} ${loaded ? "" : horizontal ? "bg-elevated" : "aspect-[1/3] bg-elevated"}`} aria-busy={!loaded}>
       {!loaded && <span className="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-faint">{attempt > 0 ? `Mencoba lagi halaman ${index + 1}…` : `Memuat halaman ${index + 1}…`}</span>}
       <img draggable={false} referrerPolicy="no-referrer" key={`${attempt}-${nonce}`} src={src}
         ref={(img) => { imgRef.current = img; if (img?.complete && img.naturalWidth > 0) setLoaded(true); }}
@@ -191,7 +191,7 @@ function useStoredPage(chapterId: string, totalImages: number, initialPage: numb
   metaRef.current = meta;
   const goTo = useCallback((value: number) => {
     const next = clampPage(value, totalImages);
-    setChapterPage(chapterId, next, metaRef.current);
+    setChapterPage(chapterId, next, { ...metaRef.current, ratio: 0 });
     setPage(next);
     if (authenticated) {
       pendingSync.current = { chapterId, page: next };
@@ -238,6 +238,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
   // Continuous progress 0..1 incl. intra-page scroll: page-only strip
   // sat still through a whole long-strip page, then jumped.
   const [fraction, setFraction] = useState(0);
+  useEffect(() => { setFraction(0); }, [chapterId]);
   const ratioSaveAt = useRef(0);
   const readyRef = useRef(ready);
   readyRef.current = ready;
@@ -512,6 +513,12 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       // bar and storage; do not revert it to the page still passing
       // the centre line while the smooth scroll travels. Once the
       // target is reached, or the scroll settles elsewhere, sync.
+      // Exit race: fast jump then leaving scrolls the page back to
+      // top during navigation; a large regression that has not
+      // settled is not a real re-read, do not persist it.
+      if (idx < pageRef.current - 2 && Date.now() - lastScrollAt.current < 350) {
+        recheck(200); return;
+      }
       const decision = navProgressDecision({
         target: navTarget.current,
         observed: idx,
@@ -731,7 +738,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
         {/* Segmented + select shrink on narrow phones so the three
             columns never overlap: at 320px the old fixed sizes left
             the title column negative and controls spilled over it. */}
-        <div className="relative z-10 mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5 px-2 min-[400px]:gap-2 sm:px-4" style={widthStyle}>
+        <div className="relative z-10 mx-auto grid h-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5 px-2 min-[400px]:gap-2 sm:px-4" >
           <Link to={detailHref ?? "/manga"} className="ks-focus flex min-h-12 w-full min-w-0 items-center gap-1.5 justify-self-stretch rounded-xl px-1.5 transition hover:bg-white/10">
             <span aria-hidden="true" className="shrink-0 text-faint">←</span>
             <span className="min-w-0 flex-1">
@@ -751,7 +758,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
           </select>
         </div>
         {images.length > 0 && (
-          <div style={widthStyle} className="absolute inset-x-0 bottom-0 mx-auto h-0.5 w-full max-w-3xl bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={images.length} aria-valuenow={ready ? page + 1 : undefined} aria-valuetext={ready ? `Halaman ${page + 1} dari ${images.length} (${progressPercent(page, images.length)}%)` : undefined} aria-busy={!ready} aria-label="Kemajuan membaca">
+          <div className="absolute inset-x-0 bottom-0 mx-auto h-0.5 w-full max-w-3xl bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={images.length} aria-valuenow={ready ? page + 1 : undefined} aria-valuetext={ready ? `Halaman ${page + 1} dari ${images.length} (${progressPercent(page, images.length)}%)` : undefined} aria-busy={!ready} aria-label="Kemajuan membaca">
             <div className={`h-full bg-purple transition-[width] duration-300 ${ready ? "" : "animate-pulse"}`} style={{ width: ready ? `${Math.max(((page + 1) / images.length) * 100, fraction * 100)}%` : "12%" }} />
           </div>
         )}
@@ -785,7 +792,7 @@ export default function MangaReader({ chapterId, chapterLabelText, images, tier,
       )}
       {(images.length > 0 || prevChapter || nextChapter || detailHref) && (
         <nav aria-label="Navigasi chapter" className="ks-safe-b fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-black/92 backdrop-blur-xl">
-          <div style={widthStyle} className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_5.5rem_1fr] items-center gap-1 px-2 sm:gap-2 sm:px-6">
+          <div className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_5.5rem_1fr] items-center gap-1 px-2 sm:gap-2 sm:px-6">
             {prevChapter ? (
               <Link to={`/${prevChapter}`} aria-label={`Chapter sebelumnya, ${chapterLabel(prevChapter)}`} className="ks-focus inline-flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-white/10 px-3 text-sm font-bold text-muted transition hover:bg-white/10 hover:text-white">‹ <span className="hidden min-[400px]:inline">Sebelumnya</span><span>{chapterLabelShort(prevChapter)}</span></Link>
             ) : <span aria-hidden="true" className="min-h-12 w-full" />}

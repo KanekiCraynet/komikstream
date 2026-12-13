@@ -104,3 +104,14 @@ describe("mergeCanonicalHistory", () => {
     expect(merged[1].title).toBe("Judul Lokal");
   });
 });
+
+describe("series dedupe title-case variants", () => {
+  it("merges case/slug variants, newest first wins", () => {
+    const list = [
+      { chapterId: "reincarnation-of-suicidal-battle-god-chapter-101-5", page: 1, updatedAt: "2", title: "Reincarnation Of Suicidal Battle God" },
+      { chapterId: "reincarnation-of-suicidal-battle-god-chapter-101", page: 0, updatedAt: "1", title: "Reincarnation of Suicidal Battle God", detailHref: "/manga/reincarnation-of-suicidal-battle-god" },
+    ];
+    expect(dedupeSeries(list)).toHaveLength(1);
+    expect(dedupeSeries(list)[0].chapterId).toContain("101-5");
+  });
+});

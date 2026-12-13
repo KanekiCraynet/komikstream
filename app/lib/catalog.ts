@@ -50,6 +50,16 @@ export function genreHref(params: URLSearchParams, slug: string | null): string 
 }
 
 /** Normalize scraper status spellings (ID + EN) to ongoing/completed. */
+/** Canonical comic type from any spelling/genre-tag ("Manhwa (KR)",
+ *  genre list containing "Manhwa"); "" when unknown. */
+export function normalizeType(raw?: string, genres?: unknown): string {
+  const hay = `${raw ?? ""} ${JSON.stringify(genres ?? "")}`.toLowerCase();
+  if (/\bmanhwa\b/.test(hay)) return "manhwa";
+  if (/\bmanhua\b/.test(hay)) return "manhua";
+  if (/\bmanga\b/.test(hay)) return "manga";
+  return "";
+}
+
 export function normalizeStatus(raw?: string): string {
   const s = (raw ?? "").trim().toLowerCase();
   if (/berjalan|ongoing|on going|publishing|updating/.test(s)) return "ongoing";
@@ -102,6 +112,12 @@ export function canonicalChapterCount(row: CatalogRow): number {
   if (dbCanonical > 0) return Math.max(dbCanonical, row._count?.komikChapters ?? 0);
   return 0;
 }
+/** Highest chapter number shown on cards; "Chapter terbanyak" sorts
+ *  by this so order matches the Ch. N labels users see. */
+export function latestChapterNumber(row: CatalogRow): number {
+  return Math.max(0, ...metadataChapters(row.chapters, row.genres)
+    .map((c) => (typeof c.number === "number" && Number.isFinite(c.number) ? c.number : chapterNumber([c.title, c.slug])) ?? 0));
+}
 export const hasCanonicalChapters = (row: CatalogRow) => canonicalChapterCount(row) > 0;
 
 /** Genres that actually yield results (empty series do not count). */
@@ -115,6 +131,12 @@ export function genresWithResults(rows: CatalogRow[]): GenreItem[] {
   }
   return [...seen.entries()].map(([slug, name]) => ({ name, slug }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Latest-sort key shared by catalog + home: newest chapter date
+ *  quantized to a UTC day, capped today (future = scheduled). */
+export function latestDayKey(t: number, snapshot = Date.now()): number {
+  return Math.min(Math.floor(t / 86_400_000), Math.floor(snapshot / 86_400_000));
 }
 
 export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFilters): T[] {
@@ -135,7 +157,7 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
       ranks.set(row, rank);
     }
     if (f.status && normalizeStatus(meta.status) !== f.status) return false;
-    if (f.type && (meta.type ?? "").trim().toLowerCase() !== f.type) return false;
+    if (f.type && normalizeType(meta.type, [row.genres, meta.genres]) !== f.type) return false;
     return true;
   });
   const rating = (r: T) => parseFloat((ratingOf(r.chapters, r.genres) ?? "").replace(",", ".")) || 0;
@@ -145,7 +167,6 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
   // reshuffling rows across pages (duplicates/gaps). Future-dated
   // chapters are scheduled, not newest.
   const snapshot = Date.now();
-  const day = (t: number) => Math.min(Math.floor(t / 86_400_000), Math.floor(snapshot / 86_400_000));
   const latestCache = new Map<T, number>();
   const latestAt = (r: T) => {
     let v = latestCache.get(r);
@@ -153,7 +174,7 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
       const newest = Math.max(0, ...metadataChapters(r.chapters, r.genres)
         .map((c) => parseChapterDate(c.date ?? c.releaseTime, snapshot)?.getTime() ?? 0));
       const fallback = r.updatedAt ? new Date(r.updatedAt).getTime() || 0 : 0;
-      v = day(newest || fallback);
+      v = latestDayKey(newest || fallback, snapshot);
       latestCache.set(r, v);
     }
     return v;
@@ -170,7 +191,7 @@ export function filterSortCatalog<T extends CatalogRow>(rows: T[], f: CatalogFil
     switch (f.sort) {
       case "rating": return rating(b) - rating(a) || tie(a, b);
       case "az": return tie(a, b);
-      case "chapters": return canonicalChapterCount(b) - canonicalChapterCount(a) || tie(a, b);
+      case "chapters": return latestChapterNumber(b) - latestChapterNumber(a) || canonicalChapterCount(b) - canonicalChapterCount(a) || tie(a, b);
       default: return latestAt(b) - latestAt(a) || tie(a, b);
     }
   });

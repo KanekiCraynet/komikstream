@@ -95,7 +95,7 @@ export default function HistoryPage({ loaderData }: Route.ComponentProps) {
     setGuestItems(local);
     let cancelled = false;
     fetchCanonicalHistory(local)
-      .then((canonical) => { if (!cancelled) setGuestItems(mergeCanonicalHistory(local, canonical)); })
+      .then((canonical) => { if (!cancelled) setGuestItems((prev) => prev ? mergeCanonicalHistory(prev, canonical) : prev); })
       .catch(() => {});
     return () => { cancelled = true; };
   }, [guest]);

@@ -20,7 +20,7 @@ export default function LatestSection({
   return (
     <>
     {/* LATEST UPDATES */}
-    <section aria-labelledby="latest-heading" className="ks-panel">
+    <section id="update-terbaru" aria-labelledby="latest-heading" className="ks-panel scroll-mt-20">
       <div className="ks-section-head">
         <h2 id="latest-heading" className="ks-section-title"><SectionIcon d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />Update terbaru</h2>
         <Link to="/manga" className="ks-focus ks-pill-action">Lihat semua</Link>
@@ -90,18 +90,18 @@ export default function LatestSection({
         <nav className="mt-6 flex items-center justify-center gap-1.5" aria-label="Navigasi halaman update terbaru">
           {latestPage === 1
             ? <span role="link" aria-disabled="true" aria-label="Halaman sebelumnya" className="ks-page-btn px-0 pointer-events-none opacity-40">‹</span>
-            : <Link to={pageHref(searchParams, "latestPage", latestPage - 1)} aria-label="Halaman sebelumnya" className="ks-focus ks-page-btn px-0">‹</Link>}
+            : <Link to={`${pageHref(searchParams, "latestPage", latestPage - 1)}#update-terbaru`} aria-label="Halaman sebelumnya" className="ks-focus ks-page-btn px-0">‹</Link>}
           {[...new Set([1, latestPage - 1, latestPage, latestPage + 1, latestPageCount].filter((n) => n >= 1 && n <= latestPageCount))]
             .sort((a, b) => a - b)
             .flatMap((pageNum, i, arr) => [
               ...(i > 0 && pageNum - arr[i - 1] > 1 ? [<span key={`gap-${pageNum}`} className="px-1 text-faint" aria-hidden="true">…</span>] : []),
-              <Link key={pageNum} to={pageHref(searchParams, "latestPage", pageNum)} aria-label={`Halaman ${pageNum}`}
+              <Link key={pageNum} to={`${pageHref(searchParams, "latestPage", pageNum)}#update-terbaru`} aria-label={`Halaman ${pageNum}`}
                 aria-current={latestPage === pageNum ? "page" : undefined}
                 className={`ks-focus ks-page-btn px-0 ${latestPage === pageNum ? "border-purple bg-purple text-white hover:bg-purple-hover" : ""}`}>{pageNum}</Link>,
             ])}
           {latestPage === latestPageCount
             ? <span role="link" aria-disabled="true" aria-label="Halaman berikutnya" className="ks-page-btn px-0 pointer-events-none opacity-40">›</span>
-            : <Link to={pageHref(searchParams, "latestPage", latestPage + 1)} aria-label="Halaman berikutnya" className="ks-focus ks-page-btn px-0">›</Link>}
+            : <Link to={`${pageHref(searchParams, "latestPage", latestPage + 1)}#update-terbaru`} aria-label="Halaman berikutnya" className="ks-focus ks-page-btn px-0">›</Link>}
         </nav>
       )}
     </section>

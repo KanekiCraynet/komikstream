@@ -4,7 +4,7 @@
 // titles, so repeated runs walk the whole catalog. Idempotent upserts;
 // chapter images stay lazy (reader fetches + caches on first view).
 import { parseImages } from "./manga.server.ts";
-import { cleanPersonName, mergeMetadata, type MangaMetadata, type SankaChapter } from "./manga-types.ts";
+import { cleanPersonName, cleanSynopsis, mergeMetadata, type MangaMetadata, type SankaChapter } from "./manga-types.ts";
 import { isCanonicalChapterId, isUuidChapterId } from "./chapter-label.ts";
 
 export type SyncDb = {
@@ -43,9 +43,9 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
     if (!d || typeof d !== "object") return null;
     return {
       cover: str(d.cover), rating: str(d.rating), otherTitle: str(d.otherTitle),
-      status: str(d.status), type: str(d.type), author: cleanPersonName(str(d.author)), artist: cleanPersonName(str(d.artist) ?? str(d.illustrator)),
+      status: str(d.status), type: str(d.type), author: cleanPersonName(d.author), artist: cleanPersonName(d.artist) ?? cleanPersonName(d.illustrator),
       release: str(d.release), series: str(d.series), reader: str(d.reader),
-      synopsis: str(d.synopsis),
+      synopsis: cleanSynopsis(str(d.synopsis) ?? str(d.description) ?? str(d.summary)),
       genres: Array.isArray(d.genres) ? d.genres.filter((g: any) => g?.title || g?.name) : undefined,
       chapters: chaptersOf(d.chapters),
     };
@@ -56,11 +56,11 @@ export function parseDetail(source: SourceName, body: unknown): SyncDetail | nul
   return {
     cover: str(d.image) ?? str(d.cover), rating: str(d.rating),
     otherTitle: str(det.alternativeTitle), status: str(det.status), type: str(det.type),
-    author: cleanPersonName(str(det.author)), artist: cleanPersonName(str(det.illustrator) ?? str(det.artist)),
+    author: cleanPersonName(det.author), artist: cleanPersonName(det.illustrator) ?? cleanPersonName(det.artist),
     release: str(det.release),
     // Live komikindo field is data.description; synopsis is null at both
     // levels (verified 2026-12-13), so komikindo-only titles never got one.
-    synopsis: str(d.description) ?? str(d.synopsis) ?? str(det.description) ?? str(det.synopsis),
+    synopsis: cleanSynopsis(str(d.description) ?? str(d.synopsis) ?? str(det.description) ?? str(det.synopsis)),
     genres: Array.isArray(d.genres)
       ? d.genres.filter((g: any) => g?.name).map((g: any) => ({ name: g.name, slug: String(g.slug ?? "").replace(/^\/?genres\//, "") }))
       : undefined,
@@ -156,9 +156,12 @@ export async function syncCatalog(
     let detail: SyncDetail | null = null;
     for (const cand of slugCandidates(row.slug, row.title)) {
       detail = await fetchDetail(cand, "bacakomik");
-      if (!detail || detail.chapters.length === 0) {
+      if (!detail || detail.chapters.length === 0 || !detail.synopsis || !detail.author || !detail.artist) {
         await sleep(delayMs);
-        detail = (await fetchDetail(cand, "komikindo")) ?? detail;
+        const alt = await fetchDetail(cand, "komikindo");
+        // Fill missing metadata (synopsis/author/artist) from the
+        // fallback source; chapters stay from the primary when present.
+        detail = alt ? { ...alt, ...Object.fromEntries(Object.entries(detail ?? {}).filter(([, v]) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length))), chapters: detail?.chapters.length ? detail.chapters : alt.chapters } : detail;
       }
       if (detail && detail.chapters.length > 0) break;
       await sleep(delayMs);

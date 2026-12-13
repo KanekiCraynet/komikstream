@@ -18,7 +18,7 @@ describe("parseDetail", () => {
       genres: [{ name: "Action", slug: "/genres/action" }],
       chapters: [{ slug: "x-chapter-1" }],
     }});
-    expect(d?.synopsis).toBe("sinopsis komikindo");
+    expect(d?.synopsis).toBe("Sinopsis komikindo");
     expect(d?.cover).toBe("https://i/x.jpg");
     expect(d?.artist).toBe("A");
     expect(d?.genres?.[0].slug).toBe("action");

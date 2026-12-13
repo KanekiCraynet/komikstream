@@ -11,7 +11,6 @@ import HeroCarousel from "~/components/HeroCarousel";
 import ContinueReading from "~/components/ContinueReading";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
-import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, metadataChapters, slimMetadata } from "~/lib/manga-types";
 import { canonicalPageUrl, offsetForPage, pageCount, parsePage } from "~/lib/pagination";
 import { fillPopular, rankKomikIds, windowStart } from "~/lib/popular";
@@ -19,7 +18,7 @@ import { formatCountId, parseViewCount } from "~/lib/format";
 import { parseRating } from "~/lib/chapter-label";
 import { assignChapterNumbers, chapterLabelShort, formatRating } from "~/lib/chapter-label";
 import { seoMeta, websiteJsonLd } from "~/lib/seo";
-import { dedupeChapters, hasCanonicalChapters, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
+import { dedupeChapters, genresWithResults, hasCanonicalChapters, latestDayKey, parseChapterDate, relativeChapterTime } from "~/lib/catalog";
 
 export const meta: Route.MetaFunction = () =>
   seoMeta({
@@ -155,12 +154,14 @@ export async function loader({ request }: Route.LoaderArgs) {
       return { ...r, metaChapterCount: numbered.length, topChapters: top, latestAt,
         chapters: slimMetadata(r.chapters), genres: slimMetadata(r.genres) };
     });
-  const [all, genres, popular] = await Promise.all([
+  const [all, popular] = await Promise.all([
     prisma.komik.findMany({ select: { ...cardSelect, _count: { select: { komikChapters: true } } },
       orderBy: { updatedAt: "desc" } }).then((rows) => slim(rows.filter(hasCanonicalChapters))),
-    listGenres(),
     loadPopular(),
   ]);
+  // Genre list from the same snapshot as the listing (catalog does
+  // the same); the cached listGenres diverged between pages/loads.
+  const genres = genresWithResults(all);
   // Sparse real tabs are completed from distinct real metrics (rating /
   // newest chapter / views / chapter count), never by copying another tab's list.
   const candidates = all.map((item) => {
@@ -172,7 +173,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const withMetrics = (items: typeof popular.weekly) =>
     items.map((item) => byId.get(item.id) ?? { ...item, rating: 0, views: 0, chaptersCount: 0, latestAt: 0 });
   const filledPopular = {
-    weekly: fillPopular(withMetrics(popular.weekly), candidates, "latestAt", POPULAR_LIMIT),
+    weekly: fillPopular(withMetrics(popular.weekly), candidates, "rating", POPULAR_LIMIT),
     monthly: fillPopular(withMetrics(popular.monthly), candidates, "views", POPULAR_LIMIT),
     allTime: fillPopular(withMetrics(popular.allTime), candidates, "chaptersCount", POPULAR_LIMIT),
   };
@@ -184,10 +185,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const manga = all.slice(0, 24);
   // Update terbaru sorts by the newest chapter's actual date, not the
   // row's sync time; undated series fall back to updatedAt.
+  // Same latest key + tiebreak as catalog "Terbaru" so both lists agree.
   const byChapterDate = [...all].sort((a, b) =>
-    (b.latestAt || new Date(b.updatedAt).getTime()) -
-    (a.latestAt || new Date(a.updatedAt).getTime()) ||
-    a.title.localeCompare(b.title, "id") || a.slug.localeCompare(b.slug));
+    latestDayKey(b.latestAt || new Date(b.updatedAt).getTime()) -
+    latestDayKey(a.latestAt || new Date(a.updatedAt).getTime()) ||
+    a.title.localeCompare(b.title, "id") || a.slug.localeCompare(b.slug) || a.id.localeCompare(b.id));
   const latest = byChapterDate.slice(offsetForPage(latestPage, LATEST_PAGE_SIZE),
     offsetForPage(latestPage, LATEST_PAGE_SIZE) + LATEST_PAGE_SIZE);
   return data({ manga, latest, latestPage, latestPageCount, total, genres, popular: filledPopular }, { headers: publicCacheHeaders(request) });

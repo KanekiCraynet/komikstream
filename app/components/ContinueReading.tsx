@@ -36,15 +36,14 @@ export default function ContinueReading() {
   const [items, setItems] = useState<GuestProgress[]>([]);
   useEffect(() => {
     const guest = listGuestHistory();
-    setItems(dedupeSeries(guest).slice(0, 6));
+    // Full list kept until after canonical/server merges: slicing to 6
+    // first lost the 7th series when dedupe later collapsed entries.
+    let all = guest;
+    let canonical: Awaited<ReturnType<typeof fetchCanonicalHistory>> = [];
     let cancelled = false;
-    fetchCanonicalHistory(guest).then((canonical) => {
-      if (!cancelled) setItems((prev) => dedupeSeries(
-        mergeCanonicalHistory(prev, canonical)).slice(0, 6));
-    }).catch(() => {});
-    // Sync: logged-in readers get server history merged in, and guest
-    // entries newer than the server copy are pushed up (guest -> login
-    // no longer loses Continue). Failures stay guest-only.
+    const render = () => { if (!cancelled) setItems(dedupeSeries(mergeCanonicalHistory(all, canonical)).slice(0, 6)); };
+    render();
+    fetchCanonicalHistory(guest).then((c) => { canonical = c; render(); }).catch(() => {});
     fetch("/api/history").then((r) => (r.ok ? r.json() : null)).then((data) => {
       if (cancelled || !data?.authenticated || !Array.isArray(data.items)) return;
       const server = data.items as GuestProgress[];
@@ -56,8 +55,10 @@ export default function ContinueReading() {
       }
       const merged = [...guest, ...server]
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-      const byChapter = [...new Map(merged.map((e) => [canonicalChapterKey(e.chapterId), e])).values()];
-      if (!cancelled) setItems(dedupeSeries(byChapter).slice(0, 6));
+      const byChapter = new Map<string, GuestProgress>();
+      for (const e of merged) { const k = canonicalChapterKey(e.chapterId); if (!byChapter.has(k)) byChapter.set(k, e); }
+      all = [...byChapter.values()];
+      render();
     }).catch(() => {});
     return () => { cancelled = true; };
   }, []);

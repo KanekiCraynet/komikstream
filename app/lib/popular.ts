@@ -58,14 +58,14 @@ export type PopularCandidate = {
 };
 
 /** Fill a sparse real-data tab from a distinct real metric, never by
- *  copying another tab: weekly=newest chapter, monthly=views,
+ *  copying another tab: weekly=rating, monthly=views,
  *  all-time=chapters. Tie-break is id only: shared secondary metrics
  *  (views/rating) made weekly and monthly converge to identical lists
  *  when ratings were missing (0) in live data. */
 export function fillPopular<T extends PopularCandidate>(
   current: T[],
   candidates: T[],
-  metric: "latestAt" | "views" | "chaptersCount",
+  metric: "latestAt" | "views" | "chaptersCount" | "rating",
   limit = 10,
 ): T[] {
   const seen = new Set(current.map((item) => item.id));

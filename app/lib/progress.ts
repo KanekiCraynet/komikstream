@@ -21,7 +21,7 @@ export interface GuestProgress {
 
 /** Series slug inside a chapterId, minus source numeric prefix. */
 export function seriesSlugFromChapterId(chapterId: string): string {
-  return chapterId.replace(/-chapter-.*$/i, "").replace(/^\d{4,}-/, "");
+  return chapterId.toLowerCase().replace(/-chapter-.*$/i, "").replace(/^\d{4,}-/, "");
 }
 
 /** Human title from a slug ("643859-academys-genius-swordmaster-chapter-166"
@@ -89,17 +89,33 @@ export function getChapterRatio(chapterId: string): number {
   return load().find((entry) => canonicalChapterKey(entry.chapterId) === canonicalChapterKey(chapterId))?.ratio ?? 0;
 }
 
+/** Series identity ignoring case/punctuation: title-case variants
+ *  ("Reincarnation of…" vs "Reincarnation Of…") and slug variants
+ *  (academy-s- vs academys-) are one series, not two. */
+export const seriesKey = (v?: string | null) =>
+  (v ?? "").toLowerCase().replace(/^\/manga\//, "").replace(/^\d{4,}[- ]/, "")
+    .replace(/[^a-z0-9]+/g, "");
+
 /** One entry per series (newest chapter read), for Continue/history. */
 export function dedupeSeries<T extends { chapterId: string; detailHref?: string | null; title?: string | null }>(list: T[]): T[] {
   const seen = new Set<string>();
   return list.filter((e) => {
-    const key = (e.detailHref ? e.detailHref.replace(/^\/manga\//, "").replace(/^\d{4,}-/, "") : "")
-      || seriesSlugFromChapterId(e.chapterId)
-      || (e.title ?? "").trim().toLowerCase();
+    const key = seriesKey(e.title) || seriesKey(e.detailHref)
+      || seriesKey(seriesSlugFromChapterId(e.chapterId));
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+}
+
+/** Newest history entry for a series, matching slug/title variants. */
+export function findSeriesResume<T extends { chapterId: string; detailHref?: string | null; title?: string | null }>(
+  list: T[], slug: string, title?: string | null,
+): T | undefined {
+  const want = new Set([seriesKey(slug), seriesKey(title)].filter(Boolean));
+  return list.find((e) => want.has(seriesKey(e.title))
+    || want.has(seriesKey(e.detailHref))
+    || want.has(seriesKey(seriesSlugFromChapterId(e.chapterId))));
 }
 
 export function setChapterPage(

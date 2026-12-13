@@ -6,9 +6,8 @@ import MangaCard from "~/components/MangaCard";
 import { getCover } from "~/lib/manga-card-helpers";
 import GenrePills from "~/components/GenrePills";
 import { prisma } from "~/lib/db.server";
-import { listGenres } from "~/lib/genres.server";
 import { extractGenres, mergeMetadata, latestChapterMeta, ratingOf, slimMetadata } from "~/lib/manga-types";
-import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, parseCatalogFilters } from "~/lib/catalog";
+import { CATALOG_SORTS, CATALOG_STATUSES, CATALOG_TYPES, filterSortCatalog, genresWithResults, parseCatalogFilters } from "~/lib/catalog";
 import { canonicalPageUrl, offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import PageButton from "~/components/PageButton";
 import { seoMeta, breadcrumbJsonLd } from "~/lib/seo";
@@ -40,7 +39,6 @@ const slimItems = <T extends { chapters: unknown; genres: unknown }>(rows: T[]) 
 export async function loader(args: Route.LoaderArgs) {
   const params = new URL(args.request.url).searchParams;
   const filters = parseCatalogFilters(params);
-  const genres = await listGenres();
   // Genre/status/type/rating live in heterogeneous metadata JSON and
   // zero-canonical series must be hidden, so filter+sort run server-side
   // over the needed columns; client receives only the requested page.
@@ -52,6 +50,7 @@ export async function loader(args: Route.LoaderArgs) {
       _count: { select: { komikChapters: true } },
     },
   });
+  const genres = genresWithResults(rows);
   const filtered = filterSortCatalog(rows, filters);
   const total = filtered.length;
   const totalPages = pageCount(total, PAGE_SIZE);

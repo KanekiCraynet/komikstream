@@ -11,7 +11,7 @@ import { assignChapterNumbers, chapterLabel, isCanonicalChapterId } from "~/lib/
 import { canonicalPageUrl, offsetForPage, pageCount, pageHref, pageWindow, parsePage } from "~/lib/pagination";
 import PageButton from "~/components/PageButton";
 import { chapterMatchesQuery, dedupeChapters, relativeChapterTime } from "~/lib/catalog";
-import { listGuestHistory } from "~/lib/progress";
+import { findSeriesResume, listGuestHistory } from "~/lib/progress";
 import { seoMeta, breadcrumbJsonLd, SITE_ORIGIN } from "~/lib/seo";
 import { formatCountId, formatViewsId } from "~/lib/format";
 import { displayTitle } from "~/lib/title";
@@ -81,7 +81,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     : numbered;
   const filteredPageCount = pageCount(filtered.length, CHAPTER_PAGE_SIZE);
   const canonical = canonicalPageUrl(new URL(request.url), "chpage", filteredPageCount);
-  if (canonical) throw redirect(`${canonical}#chapter-section`, 301);
+  if (canonical) throw redirect(`${canonical.split("#")[0]}#chapter-section`, 301);
   const page = parsePage(new URL(request.url).searchParams.get("chpage"), filteredPageCount);
   const metaSlice = filtered.slice(offsetForPage(page, CHAPTER_PAGE_SIZE), offsetForPage(page, CHAPTER_PAGE_SIZE) + CHAPTER_PAGE_SIZE);
   const slimHead = (raw: unknown) => Array.isArray(raw) && typeof raw[0] === "object" && raw[0] !== null
@@ -89,7 +89,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     : raw;
   return data({ manga: { ...manga, title: displayTitle(manga.title), chapters: slimHead(manga.chapters), genres: slimHead(manga.genres) },
     chapters: chapters.filter((c) => isCanonicalChapterId(c.chapterId)),
-    totalChapters, filteredChapters: filtered.length,
+    totalChapters, latestNumber: Math.max(0, ...numberedAll.map((c) => c.number)), filteredChapters: filtered.length,
     chpage: page, chpageCount: filteredPageCount, chq, chsort,
     latestChapter: (chsort === "old" ? numbered.at(-1) : numbered[0])?.slug ?? (isCanonicalChapterId(latest?.chapterId) ? latest!.chapterId : null),
     firstChapterId: (chsort === "old" ? numbered[0] : numbered.at(-1))?.slug ?? (isCanonicalChapterId(oldest?.chapterId) ? oldest!.chapterId : null) }, { headers: publicCacheHeaders(request) });
@@ -137,14 +137,14 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function MangaPage({ loaderData }: Route.ComponentProps) {
-  const { manga, chapters, totalChapters, filteredChapters, chpage, chpageCount, chq, chsort, latestChapter, firstChapterId } = loaderData;
+  const { manga, chapters, totalChapters, latestNumber, filteredChapters, chpage, chpageCount, chq, chsort, latestChapter, firstChapterId } = loaderData;
   const [searchParams] = useSearchParams();
   const [showSynopsis, setShowSynopsis] = useState(false);
   const [chapterQuery, setChapterQuery] = useState(chq);
   useEffect(() => { setChapterQuery(chq); }, [chq]);
   const [resume, setResume] = useState<{ chapterId: string; label?: string } | null>(null);
   useEffect(() => {
-    const hit = listGuestHistory().find((e) => e.detailHref === `/manga/${manga.slug}`);
+    const hit = findSeriesResume(listGuestHistory(), manga.slug, manga.title);
     if (hit) setResume({ chapterId: hit.chapterId, label: hit.chapterLabel });
   }, [manga.slug]);
   const metadata = mergeMetadata(manga.chapters, manga.genres);
@@ -205,7 +205,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
        <div className="ks-panel">
         <div className="ks-section-head flex-wrap">
           <h2 id="chapter-heading" className="ks-section-title"><span className="ks-section-icon" aria-hidden="true"><svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg></span>Chapter</h2>
-          {chapterTotal > 0 && <span className="rounded-full bg-purple px-3 py-1 text-xs font-bold text-white">{chq ? `${formatCountId(filteredChapters)} hasil` : `${formatCountId(chapterTotal)} chapter`}{chpageCount > 1 ? ` · ${chpage}/${chpageCount}` : ""}</span>}
+          {chapterTotal > 0 && <span className="rounded-full bg-purple px-3 py-1 text-xs font-bold text-white">{chq ? `${formatCountId(filteredChapters)} hasil` : `${formatCountId(chapterTotal)} chapter${latestNumber && latestNumber !== chapterTotal ? ` · terakhir Ch. ${String(latestNumber).replace(".", ",")}` : ""}`}{chpageCount > 1 ? ` · ${chpage}/${chpageCount}` : ""}</span>}
         </div>
         <form method="get" className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-ink/50 px-3.5 focus-within:border-purple">
           <svg className="h-4 w-4 shrink-0 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m20 20-3.5-3.5" /></svg>

@@ -106,6 +106,8 @@ describe("ratingOf (single source: search/catalog/detail)", () => {
 describe("cleanPersonName (illustrator/author sanitize)", () => {
   it("strips labels, tags, urls, dupes, placeholders", () => {
     expect(cleanPersonName("Illustrator: <b>Park Tae Jun</b>")).toBe("Park Tae Jun");
+    expect(cleanPersonName("DUBU (Redice Studio, DISCIPLES (Redice Studio) [Add, Redice Studio")).not.toContain("[");
+    expect(cleanPersonName("DUBU (Redice Studio, DISCIPLES (Redice Studio) [Add, Redice Studio")).not.toContain("(");
     expect(cleanPersonName("Kim Junghyun, Kim Junghyun")).toBe("Kim Junghyun");
     expect(cleanPersonName("Unknown")).toBeUndefined();
     expect(cleanPersonName("-")).toBeUndefined();
