@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatRating } from "~/lib/chapter-label";
 import { extractGenres, mergeMetadata } from "~/lib/manga-types";
+import CoverImage from "~/components/CoverImage";
 import { getCover } from "~/lib/manga-card-helpers";
 import { SectionIcon, Stars } from "./Stars";
 import type { PopularItem } from "./shared";
@@ -66,16 +67,7 @@ export default function PopularSection({
               >
                 <div className="relative flex-shrink-0">
                   <div className="overflow-hidden rounded-md">
-                    {getCover(item.chapters) ? (
-                      <img referrerPolicy="no-referrer"
-                        src={getCover(item.chapters)!}
-                        alt={item.title}
-                        className="h-[74px] w-14 bg-white/[0.07] object-cover transition-transform duration-300 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="h-[74px] w-14 bg-elevated" />
-                    )}
+                    <CoverImage cover={getCover(item.chapters)} title={item.title} className="h-[74px] w-14 bg-white/[0.07] object-cover transition-transform duration-300 group-hover:scale-105" />
                   </div>
                   <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold shadow-lg ${index < 3 ? "bg-purple text-white" : "bg-elevated text-faint border border-white/10"}`}>{index + 1}</span>
                 </div>

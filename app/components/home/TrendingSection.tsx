@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import TrendingRail from "~/components/TrendingRail";
-import { getCover, initials } from "~/lib/manga-card-helpers";
+import CoverImage from "~/components/CoverImage";
+import { getCover } from "~/lib/manga-card-helpers";
 import { mergeMetadata } from "~/lib/manga-types";
 import { SectionIcon, Stars } from "./Stars";
 import { chSlug, labelChapter, type HomeCardItem } from "./shared";
@@ -28,17 +29,7 @@ export default function TrendingSection({ items }: { items: HomeCardItem[] }) {
                 aria-label={`Detail ${item.title}`}
               >
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-white/[0.07] transition duration-300 group-hover:-translate-y-1 group-hover:border-purple/60">
-                  {getCover(item.chapters) ? (
-                    <img referrerPolicy="no-referrer"
-                      src={getCover(item.chapters)!}
-                      alt={item.title}
-                      className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.06]"
-                      loading="lazy"
-                      draggable={false}
-                    />
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-3xl font-extrabold text-purple-soft">{initials(item.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>
-                  )}
+                  <CoverImage cover={getCover(item.chapters)} title={item.title} className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.06]" />
                 </div>
                 <span className="mt-2 line-clamp-2 block min-h-10 text-sm font-semibold leading-5 text-white transition-colors group-hover:text-purple-soft">
                   {item.title}

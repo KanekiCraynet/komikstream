@@ -72,7 +72,7 @@ export async function loader(args: Route.LoaderArgs) {
     const enriched = await enrichHistory(ids);
     return data({ items: ids.map((id) => {
       const e = enriched.get(id);
-      return { chapterId: id, title: e?.title, detailHref: e?.detailHref, totalPages: e?.totalPages, isLatestChapter: e?.isLatestChapter };
+      return { chapterId: id, title: e?.title, detailHref: e?.detailHref, totalPages: e?.totalPages, isLatestChapter: e?.isLatestChapter, cover: e?.cover };
     }) }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const userId = await getCurrentUserId(args);
@@ -94,6 +94,6 @@ export async function loader(args: Route.LoaderArgs) {
     const e = enriched.get(h.contentId);
     return { chapterId: e?.chapterId ?? h.contentId, page: h.lastPage,
       updatedAt: h.updatedAt.toISOString(), title: e?.title,
-      detailHref: e?.detailHref, totalPages: e?.totalPages, isLatestChapter: e?.isLatestChapter };
+      detailHref: e?.detailHref, totalPages: e?.totalPages, isLatestChapter: e?.isLatestChapter, cover: e?.cover };
   }) }, { headers: { "Cache-Control": "private, no-store" } });
 }

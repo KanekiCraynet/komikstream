@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
+import CoverImage from "~/components/CoverImage";
+import { truncateSynopsis } from "~/lib/manga-card-helpers";
 
 export interface HeroSlide {
   id: number | string;
@@ -111,28 +113,19 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-ink to-transparent" />
 
-      <div className="ks-container pb-6 pt-5 sm:pb-8 sm:pt-14"><div>
+      <div className="ks-container pb-5 pt-4 sm:pb-6 sm:pt-10"><div>
         <div key={active.id} role="tabpanel" id={panelId} aria-labelledby={tabId(selectedIndex)} className="ks-fade-up flex items-end gap-3.5 sm:gap-8 lg:gap-10">
           <Link
             to={active.detailHref}
             className="ks-focus group block w-[5.5rem] shrink-0 overflow-hidden rounded-lg border border-border min-[400px]:w-24 sm:w-40 md:w-52"
             aria-label={`Lihat detail ${active.title}`}
           >
-            {active.cover ? (
-              <img referrerPolicy="no-referrer"
-                src={active.cover}
-                alt={`${active.title} cover`}
-                className="aspect-[3/4] w-full bg-white/[0.07] object-cover transition duration-500 group-hover:scale-[1.04]"
-                loading="eager"
-              />
-            ) : (
-              <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-4xl font-extrabold text-purple-soft">{active.title.split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join("")}</span></div>
-            )}
+            <CoverImage cover={active.cover} title={active.title} eager className="aspect-[3/4] w-full bg-white/[0.07] object-cover transition duration-500 group-hover:scale-[1.04]" />
           </Link>
 
           <div className="min-w-0 flex-1 pb-1">
             <p className="ks-eyebrow">Unggulan minggu ini</p>
-            <h1 className="mt-2 line-clamp-3 min-h-[2.24em] font-display text-2xl font-extrabold leading-[1.12] tracking-tight min-[400px]:text-3xl sm:line-clamp-2 sm:min-h-[2.24em] sm:text-5xl">
+            <h1 className="mt-2 line-clamp-3 font-display text-2xl font-extrabold leading-[1.12] tracking-tight min-[400px]:text-3xl sm:line-clamp-2 sm:text-5xl">
               {active.title}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta sm:mt-4 sm:text-sm text-muted">
@@ -145,8 +138,8 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {active.chapterLabel && <span>{active.chapterLabel} terbaru</span>}
 {active.status && <span>{active.status}</span>}
             </div>
-            <p className="mt-2.5 line-clamp-2 min-h-12 max-w-3xl text-sm leading-6 sm:line-clamp-3 text-faint sm:mt-4 sm:min-h-[4.5rem] sm:text-base sm:leading-7">
-              {active.synopsis || "Sinopsis belum tersedia untuk judul ini."}
+            <p className="mt-2.5 line-clamp-2 max-w-3xl text-sm leading-6 sm:line-clamp-3 text-faint sm:mt-3 sm:text-base sm:leading-7">
+              {truncateSynopsis(active.synopsis)}
             </p>
             {!!active.genres?.length && (
               <div className="mt-4 flex min-h-7 flex-wrap gap-1.5">
@@ -200,13 +193,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   : "border-white/30 opacity-90 hover:opacity-100"
               }`}
             >
-              {slide.cover ? (
-                <img referrerPolicy="no-referrer" src={slide.cover} alt="" className="h-full w-full bg-white/[0.07] object-cover" loading="eager" />
-              ) : (
-                <span className="flex h-full items-center justify-center bg-elevated px-1 text-center text-micro font-bold leading-tight">
-                  {slide.title}
-                </span>
-              )}
+              <CoverImage cover={slide.cover} title={slide.title} eager className="h-full w-full bg-white/[0.07] object-cover" />
             </button>
           ))}
         </div>

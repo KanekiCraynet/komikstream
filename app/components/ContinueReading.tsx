@@ -5,6 +5,7 @@ import { fetchCanonicalHistory, upsertHistory } from "~/lib/actions/history";
 import { progressPercent } from "~/lib/progress-utils";
 import { canonicalChapterKey, chapterLabel } from "~/lib/chapter-label";
 import { displayTitle } from "~/lib/title";
+import CoverImage from "~/components/CoverImage";
 
 /** Decorative bar; the adjacent text carries page/percent, so the
  *  bar itself stays out of the accessibility tree. */
@@ -42,8 +43,8 @@ export default function ContinueReading() {
     let canonical: Awaited<ReturnType<typeof fetchCanonicalHistory>> = [];
     let cancelled = false;
     const render = () => { if (!cancelled) setItems(dedupeSeries(mergeCanonicalHistory(all, canonical))
-      // Finished the latest chapter: nothing to continue.
-      .filter((e) => !(e.isLatestChapter && isCompletedProgress(e))).slice(0, 6)); };
+      // 100% = finished chapter: nothing to continue.
+      .filter((e) => !isCompletedProgress(e)).slice(0, 6)); };
     render();
     fetchCanonicalHistory(guest).then((c) => { canonical = c; render(); }).catch(() => {});
     fetch("/api/history").then((r) => (r.ok ? r.json() : null)).then((data) => {
@@ -75,19 +76,22 @@ export default function ContinueReading() {
       </div>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((h) => (
-          <li key={h.chapterId} className="rounded-xl border border-white/[0.08] bg-surface px-4 py-2">
-            <Link to={`/${h.chapterId}`} className="ks-focus flex min-h-12 min-w-0 flex-col justify-center rounded font-medium text-muted transition hover:text-purple-soft">
-              <span className="truncate">{displayTitle(h.title) || h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
-              <span className="text-xs font-normal text-faint">
-                {h.chapterLabel ?? chapterLabel(h.chapterId)} · {progressText(h.page, h.totalPages)}
-              </span>
-              <ReadingProgressBar page={h.page} totalPages={h.totalPages} />
-            </Link>
-            {h.detailHref && (
-              <Link to={h.detailHref} className="ks-focus inline-flex min-h-12 items-center rounded-full px-2 text-xs font-semibold text-faint transition hover:text-white">
-                Detail manga
+          <li key={h.chapterId} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-surface p-2.5">
+            <CoverImage cover={h.cover} title={displayTitle(h.title) || "Manga"} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg bg-white/[0.07] object-cover" />
+            <div className="min-w-0 flex-1">
+              <Link to={`/${h.chapterId}`} className="ks-focus block min-w-0 rounded font-medium text-muted transition hover:text-purple-soft">
+                <span className="block truncate">{displayTitle(h.title) || h.chapterId.replace(/-chapter-[\d.]+$/i, "").replace(/-/g, " ")}</span>
+                <span className="block text-xs font-normal text-faint">
+                  {h.chapterLabel ?? chapterLabel(h.chapterId)} · {progressText(h.page, h.totalPages)}
+                </span>
+                <ReadingProgressBar page={h.page} totalPages={h.totalPages} />
               </Link>
-            )}
+              {h.detailHref && (
+                <Link to={h.detailHref} className="ks-focus mt-1 inline-flex min-h-8 items-center rounded-full text-xs font-semibold text-faint transition hover:text-white">
+                  Detail manga
+                </Link>
+              )}
+            </div>
           </li>
         ))}
       </ul>

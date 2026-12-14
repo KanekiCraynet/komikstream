@@ -2,9 +2,10 @@ import { prisma } from "./db.server";
 import { canonicalChapterKey, chapterNumber } from "./chapter-label";
 import { seriesSlugFromChapterId, titleFromChapterId } from "./progress";
 import { displayTitle } from "./title";
+import { getCover } from "./manga-card-helpers";
 
 export interface EnrichedHistory {
-  chapterId: string; title: string; detailHref?: string; totalPages?: number;
+  chapterId: string; title: string; detailHref?: string; totalPages?: number; cover?: string;
   isLatestChapter?: boolean;
 }
 
@@ -17,7 +18,7 @@ export async function enrichHistory(contentIds: string[]): Promise<Map<string, E
   if (!contentIds.length) return out;
   const chapters = await prisma.komikChapter.findMany({
     where: { chapterId: { in: contentIds } },
-    select: { chapterId: true, images: true, komik: { select: { slug: true, title: true } } },
+    select: { chapterId: true, images: true, komik: { select: { slug: true, title: true, chapters: true } } },
   });
   const byExact = new Map(chapters.map((c) => [c.chapterId, c]));
   const missing = contentIds.filter((id) => !byExact.has(id));
@@ -27,7 +28,7 @@ export async function enrichHistory(contentIds: string[]): Promise<Map<string, E
     s.replace(/(^|-)the(?=-|$)/g, "$1").replace(/-{2,}/g, "-").replace(/^-|-$/g, ""),
     s.replace(/-of-(?!the-)/, "-of-the-")]))];
   const komiks = slugs.length
-    ? await prisma.komik.findMany({ where: { slug: { in: slugVariants } }, select: { id: true, slug: true, title: true } })
+    ? await prisma.komik.findMany({ where: { slug: { in: slugVariants } }, select: { id: true, slug: true, title: true, chapters: true } })
     : [];
   const canonSlug = (s: string) => s.replace(/(^|-)the(?=-|$)/g, "$1").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
   const bySlug = new Map(komiks.map((k) => [canonSlug(k.slug), k]));
@@ -71,6 +72,7 @@ export async function enrichHistory(contentIds: string[]): Promise<Map<string, E
       chapterId: variantIds.get(id) ?? id,
       title: displayTitle(komik?.title) || titleFromChapterId(id),
       detailHref: komik ? `/manga/${komik.slug}` : undefined,
+      cover: getCover(komik?.chapters),
       totalPages: Array.isArray(images) && images.length ? images.length : undefined,
       isLatestChapter: komik ? (chapterNumber(variantIds.get(id) ?? id) ?? -1) >= (latestBySlug.get(komik.slug) ?? Infinity) : undefined,
     });

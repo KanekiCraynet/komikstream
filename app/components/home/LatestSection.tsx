@@ -1,7 +1,8 @@
 import { Link } from "react-router";
-import { formatRating, imgProxy } from "~/lib/chapter-label";
+import { formatRating } from "~/lib/chapter-label";
 import { extractGenres, mergeMetadata } from "~/lib/manga-types";
-import { getCover, initials } from "~/lib/manga-card-helpers";
+import CoverImage from "~/components/CoverImage";
+import { getCover } from "~/lib/manga-card-helpers";
 import { pageHref } from "~/lib/pagination";
 import { SectionIcon } from "./Stars";
 import type { HomeCardItem } from "./shared";
@@ -35,22 +36,7 @@ export default function LatestSection({
                   to={`/manga/${item.slug}`}
                   className="ks-focus group h-[120px] w-[90px] shrink-0 overflow-hidden rounded-lg border border-border"
                 >
-                  {getCover(item.chapters) ? (
-                    <img referrerPolicy="no-referrer"
-                      src={getCover(item.chapters)!}
-                      alt={`${item.title} cover`}
-                      className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.05]"
-                      loading="lazy"
-                      onError={(e) => {
-                        const i = e.currentTarget;
-                        const cover = getCover(item.chapters);
-                        if (!i.dataset.proxied && cover) { i.dataset.proxied = "1"; i.src = imgProxy(cover); }
-                        else { i.onerror = null; i.src = "/images/default-cover.svg"; }
-                      }}
-                    />
-                  ) : (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-elevated" aria-hidden="true"><span className="font-display text-2xl font-extrabold text-purple-soft">{initials(item.title)}</span></div>
-                  )}
+                  <CoverImage cover={getCover(item.chapters)} title={item.title} className="h-full w-full bg-white/[0.07] object-cover object-top transition duration-500 group-hover:scale-[1.05]" />
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <Link to={`/manga/${item.slug}`} className="ks-focus rounded-sm">

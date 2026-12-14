@@ -173,8 +173,8 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
         </div>
       )}
       <main className="flex-1" aria-busy={loading}>{children}</main>
-      <footer data-site-footer className="mt-14 sm:mt-24 border-t border-border bg-surface">
-        <div className="ks-container grid gap-10 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
+      <footer data-site-footer className="mt-8 sm:mt-12 border-t border-border bg-surface">
+        <div className="ks-container grid gap-8 py-8 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <p className="font-display text-lg font-extrabold tracking-tight">Kuro<span className="text-muted">Manga</span></p>
             <p className="mt-3 max-w-sm text-sm leading-6 text-muted">Baca manga, manhwa, dan manhua favoritmu dengan nyaman, kapan saja, tanpa ribet.</p>
@@ -205,7 +205,7 @@ export default function SiteFrame({ genres, children }: { genres: GenreItem[]; c
           </div>
         </div>
       </footer>
-      <BottomNav />
+      {!isReader && <BottomNav />}
     </div>
   );
 }

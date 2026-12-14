@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { chapterLabelShort, formatRating, imgProxy, isCanonicalChapterId } from "~/lib/chapter-label";
+import { chapterLabelShort, formatRating, isCanonicalChapterId } from "~/lib/chapter-label";
 import BookmarkButton from "~/components/BookmarkButton";
-import { initials } from "~/lib/manga-card-helpers";
+import CoverImage from "~/components/CoverImage";
 import { displayTitle } from "~/lib/title";
 
 interface MangaCardProps {
@@ -57,7 +57,7 @@ export default function MangaCard({
         to={`/manga/${slug}`}
         className="ks-focus group flex items-center gap-3 rounded-lg p-1.5 transition hover:bg-hover"
       >
-        {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${title} cover`} width={48} height={64} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-white/[0.07] object-cover" loading={eager ? "eager" : "lazy"} onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} /> : <span className="flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-elevated text-lg font-extrabold text-muted" aria-hidden="true">{initials(title)}</span>}
+        <CoverImage cover={cover} title={title} width={48} height={64} eager={eager} className="h-16 w-12 shrink-0 rounded-lg border border-white/[0.06] bg-white/[0.07] object-cover" />
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-1 text-sm font-semibold text-white transition group-hover:text-purple-soft">
             {title}
@@ -72,20 +72,7 @@ export default function MangaCard({
     <article className="group flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-2.5 transition duration-300 hover:-translate-y-1 hover:border-purple/60">
       <Link to={`/manga/${slug}`} className="ks-focus block rounded-lg">
         <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-white/[0.07]">
-          {cover ? (
-            <img referrerPolicy="no-referrer"
-              src={cover}
-              alt={`${title} cover`}
-              width={300} height={400}
-              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
-              loading={eager ? "eager" : "lazy"} decoding="async" onError={(e)=>{const i=e.currentTarget; if(!i.dataset.proxied){i.dataset.proxied="1"; i.src=imgProxy(cover);}}} fetchPriority={eager ? "high" : undefined}
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-3" aria-hidden="true">
-              <span className="font-display text-4xl font-extrabold tracking-tight text-purple-soft">{initials(title)}</span>
-              <span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span>
-            </div>
-          )}
+          <CoverImage cover={cover} title={title} width={300} height={400} eager={eager} className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]" />
           {type && (
             <span className="absolute left-2 top-2 rounded-md bg-black/75 px-2 py-1 text-micro font-bold uppercase tracking-wider text-white">
               {type}
@@ -105,12 +92,9 @@ export default function MangaCard({
       <p className="mt-0.5 h-5 truncate text-meta leading-5 text-muted">{chapterLabel && isCanonicalChapterId(latestChapter)
         ? <Link to={`/${latestChapter}`} className="ks-focus inline-flex min-h-5 items-center rounded font-semibold text-purple-soft hover:text-white" aria-label={`${title} ${chapterLabel}`}>{chapterLabel}</Link>
         : chapterLabel ?? "\u00a0"}</p>
-      <p className="mt-1 flex h-5 items-center gap-1 truncate text-meta leading-5">
-          {status ? <span className="truncate text-faint">{status}</span> : <span aria-hidden="true">{"\u00a0"}</span>}
-        </p>
-      <p className="mt-0.5 h-4 line-clamp-1 text-xs leading-4 text-faint">{orderedGenres?.length ? <><span className="sr-only">Genre: </span>{orderedGenres.slice(0, 3).join(" · ")}</> : "\u00a0"}</p>
-      <div className="h-3 shrink-0" aria-hidden="true" />
-      <BookmarkButton slug={slug} title={title} cover={cover} chapterLabel={chapterLabel} />
+      {status && <p className="mt-1 truncate text-meta leading-5 text-faint">{status}</p>}
+      {!!orderedGenres?.length && <p className="mt-0.5 line-clamp-1 text-xs leading-4 text-faint"><span className="sr-only">Genre: </span>{orderedGenres.slice(0, 3).join(" · ")}</p>}
+      <div className="mt-auto pt-2"><BookmarkButton slug={slug} title={title} cover={cover} chapterLabel={chapterLabel} /></div>
     </article>
   );
 }

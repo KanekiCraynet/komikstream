@@ -1,3 +1,4 @@
+import CoverImage from "~/components/CoverImage";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
@@ -114,7 +115,7 @@ export default function SearchOverlay() {
               {suggestions.map((s, index) => (
                 <li key={s.slug} id={`search-suggestion-${index}`} role="option" aria-selected={index === activeIndex}>
                   <Link to={`/manga/${encodeURIComponent(s.slug)}`} onClick={() => setOpen(false)} onMouseEnter={() => setActiveIndex(index)} className={`ks-focus flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-white/[0.06] ${index === activeIndex ? "bg-white/[0.08] outline outline-1 outline-purple/60" : ""}`}>
-                    {s.cover ? <img referrerPolicy="no-referrer" src={s.cover} alt="" width={32} height={44} className="h-12 w-8 shrink-0 rounded bg-white/[0.08] object-cover" /> : <span className="h-12 w-8 shrink-0 rounded bg-white/[0.08]" aria-hidden="true" />}
+                    <CoverImage cover={s.cover} title={s.title} width={32} height={44} className="h-12 w-8 shrink-0 rounded bg-white/[0.08] object-cover" />
                     <span className="truncate text-sm font-semibold text-white">{s.title}</span>
                   </Link>
                 </li>

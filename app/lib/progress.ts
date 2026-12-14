@@ -18,6 +18,7 @@ export interface GuestProgress {
    *  the viewport; page alone resumed at the page top). */
   ratio?: number;
   isLatestChapter?: boolean;
+  cover?: string;
 }
 
 /** Series slug inside a chapterId, minus source numeric prefix. */
@@ -185,7 +186,7 @@ export function restoreGuestHistory(entries: GuestProgress[]) {
 }
 
 export interface CanonicalHistoryMeta {
-  chapterId: string; title?: string; detailHref?: string; totalPages?: number;
+  chapterId: string; title?: string; detailHref?: string; totalPages?: number; cover?: string;
   /** Entry chapter is the series' latest chapter in DB. */
   isLatestChapter?: boolean;
 }
@@ -202,6 +203,6 @@ export function mergeCanonicalHistory(
     const c = byKey.get(canonicalChapterKey(e.chapterId));
     if (!c?.detailHref) return e;
     return { ...e, title: c.title || e.title, detailHref: c.detailHref,
-      totalPages: c.totalPages ?? e.totalPages, isLatestChapter: c.isLatestChapter };
+      totalPages: c.totalPages ?? e.totalPages, isLatestChapter: c.isLatestChapter, cover: c.cover ?? e.cover };
   });
 }

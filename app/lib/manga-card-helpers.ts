@@ -28,3 +28,15 @@ export function getLatestChapter(chapters: unknown): string | undefined {
   const value = ranked?.slug ?? ranked?.chapterId ?? head?.chapterId ?? head?.latestChapter;
   return isCanonicalChapterId(value as string) ? (value as string) : undefined;
 }
+
+/** Hero synopsis: pre-truncate so line-clamp never strands a comma
+ *  before its ellipsis ("…,"). Strips trailing punctuation, adds
+ *  one ellipsis only when actually truncated. */
+export function truncateSynopsis(text: string | undefined, max = 220): string {
+  const clean = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!clean) return "Sinopsis belum tersedia untuk judul ini.";
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const atWord = cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : max);
+  return `${atWord.replace(/[\s,;:.\-–—]+$/, "")}…`;
+}

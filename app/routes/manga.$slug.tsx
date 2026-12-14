@@ -3,7 +3,8 @@ import { publicCacheHeaders } from "~/lib/cache-headers";
 import { data, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/manga.$slug";
 import { prisma } from "~/lib/db.server";
-import { getCover, initials } from "~/lib/manga-card-helpers";
+import CoverImage from "~/components/CoverImage";
+import { getCover } from "~/lib/manga-card-helpers";
 import BookmarkButton from "~/components/BookmarkButton";
 import ShareButton from "~/components/ShareButton";
 import { extractGenres, genreSlugify, mergeMetadata, metadataChapters, ratingOf } from "~/lib/manga-types";
@@ -171,7 +172,7 @@ export default function MangaPage({ loaderData }: Route.ComponentProps) {
         <div className="ks-container grid grid-cols-[104px_minmax(0,1fr)] gap-x-3.5 gap-y-5 pb-7 pt-1 min-[400px]:grid-cols-[120px_minmax(0,1fr)] sm:gap-x-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-6 md:grid-cols-[240px_minmax(0,1fr)] md:pb-10 md:pt-4">
           <div className="w-full self-start rounded-xl border border-border bg-surface/90 p-2 backdrop-blur sm:p-3 md:row-span-2">
             <div className="overflow-hidden rounded-lg">
-              {cover ? <img referrerPolicy="no-referrer" src={cover} alt={`${manga.title} cover`} className="aspect-[3/4] w-full bg-white/[0.07] object-cover" /> : <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 bg-elevated" aria-hidden="true"><span className="font-display text-5xl font-extrabold text-purple-soft">{initials(manga.title)}</span><span className="text-micro font-bold uppercase tracking-[0.2em] text-faint">KuroManga</span></div>}
+              <CoverImage cover={cover} title={manga.title} eager className="aspect-[3/4] w-full bg-white/[0.07] object-cover" />
             </div>
             <dl className="mt-3 space-y-2 text-xs sm:text-meta">
               {ratingOf(manga.chapters, manga.genres) && <div className="flex justify-between gap-2"><dt className="text-faint">Rating</dt><dd className="font-bold text-gold">★ {ratingOf(manga.chapters, manga.genres)}</dd></div>}
