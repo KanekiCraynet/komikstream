@@ -10,7 +10,7 @@ Platform baca manga, manhwa, dan manhua berbahasa Indonesia: katalog,
 reader multi-mode, bookmark, riwayat baca, langganan premium (bebas
 iklan), dan web push notification.
 
-**Live: [kuromanga.id](https://kuromanga.id)**
+**Status: paused; not currently deployed.**
 
 ## Fitur
 
